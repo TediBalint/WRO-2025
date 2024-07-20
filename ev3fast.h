@@ -25,15 +25,26 @@ constexpr char OUTPUT_B[] = "ev3-ports:outB"; //!< Motor port B
 constexpr char OUTPUT_C[] = "ev3-ports:outC"; //!< Motor port C
 constexpr char OUTPUT_D[] = "ev3-ports:outD"; //!< Motor port D
 
-std::string rstrip(const std::string& str) {
+std::string rstrip(const std::string& str) 
+{
     auto end = str.find_last_not_of(" \t\n\r\f\v");
     if (end == std::string::npos) {
         return "";
     }
     return str.substr(0, end + 1);
 }
+std::string get_file_content(std::string& filePath)
+{
+    std::ifstream _stream(filePath);
+    std::stringstream buffer;
+    buffer << _stream.rdbuf();
+    std::string file_content = buffer.str();
+    _stream.close(); // might be error here
+    return file_content;
+}
 
-class Sensor{
+class Sensor
+{
     static constexpr char ev3_touch[]      = "lego-ev3-touch";
     static constexpr char ev3_color[]      = "lego-ev3-color";
     static constexpr char ev3_ultrasonic[] = "lego-ev3-us";
@@ -69,6 +80,12 @@ class Sensor{
         {"s32",    {4, "<i"}},
         {"float",  {4, "<f"}}
     };
+
+    private:
+        void pre_open();
+        void pre_read();
+        std::string get_pre_read_string(std::string attr_name) const;
+    
     protected:
         std::unordered_map<std::string, int> _fd;
         
@@ -88,31 +105,28 @@ class Sensor{
         int _units;
         std::string _bin_data_format;
         
-
-        std::string readString(int fd, size_t size);
         void writeString(std::string& path, const char* c_string);
-        void pre_open();
-        void pre_read();
-        std::string get_pre_read_string(std::string attr_name);
-
+        std::string readString(int fd, size_t size) const;
+        
     public:
         Sensor(std::string port);
         ~Sensor();
 
-        std::string get_bin_data_format();
+        std::vector<char>& get_bin_data() const;
+        std::string get_bin_data_format() const;
 
         Sensor& set_command(const char* command);
-        std::string get_value(int n = 0);
-        int get_decimals();  
+        std::string get_commands() const;
 
-        std::string get_mode();
+        int get_decimals() const;  
+
+        std::string get_mode() const;
         Sensor& set_mode(const char* command);
 
-        int Sensor::get_num_values();
-        std::string get_units();
-
-
-
-    }
+        int Sensor::get_num_values() const;
+        std::string get_units() const;
+        std::string get_value(int n = 0) const;
+}    
+    
 
 }
