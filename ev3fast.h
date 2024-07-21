@@ -30,7 +30,7 @@ std::string rstrip(const std::string& str);
 std::string get_file_content(const std::string& filePath);
 
 // time in seconds
-void sleep(const float time);
+void sleep(const double time);
 
 class Sensor
 {
@@ -112,28 +112,56 @@ class GyroSensor : public Sensor {
         static constexpr char MODE_TILT_RATE[] = "TILT-RATE";
 
         GyroSensor(const std::string& port);
-
         int16_t get_angle() const;
         int16_t get_rate() const;
         std::pair<int16_t, int16_t> get_angle_and_rate() const;
         void calibrate_angle();
         void ensure_mode(const char* mode);
-        
     };
     
 
 class Motor
 {
     private:
-        static const std::vector<std::pair<std::string, int>> PRE_OPENS;
-        static constexpr char _DIRECTORY_BASE[] = "/sys/class/tacho-motor/motor";
-        std::vector<std::pair<std::string, std::string>> speed_sp_table;
-        void make_speed_sp_table();
+        
+        void pre_open();
+        void pre_read();
+        std::string get_pre_read_string(const std::string& attr_name) const;
+        int get_pre_read_int(const std::string& attr_name) const;
 
+        void writeString(const std::string& attr_name, const char* c_string);
+        std::string readString(int fd, size_t size) const;
+
+        std::unordered_map<std::string, int> _fd;
+        
+        static const std::vector<std::pair<std::string, int>> PRE_OPENS;
+        static constexpr double _ANGLE_TO_CM = 20.454545; // 360 / 17.6
+        static constexpr char _DIRECTORY_BASE[] = "/sys/class/tacho-motor/motor";
+        static void cache_speed_sp_table();
+        static std::vector<std::pair<const char*, const char*>> speed_sp_table;
+        static bool cached;
+
+        double _max_rps;
+        double _max_rpm;
+        double _max_dps;
+        double _max_dpm;
+
+        // pre_reads
+        std::string _address;
+        std::string _commands;
+        int _count_per_rot;
+        int _count_per_m;
+        int _full_travel_count;        
+        std::string _driver_name;
+        int _max_speed;
+        std::string _stop_actions;
+
+        std::string _directory;
     protected:
         static const std::string _DIRVER_NAME;
         
     public:
+        
         static constexpr char COMMAND_RESET[] = "reset";
         static constexpr char COMMAND_RUN_DIRECT[] = "run-direct";
         static constexpr char COMMAND_RUN_FOREVER[] = "run-forever";
@@ -156,6 +184,65 @@ class Motor
         static constexpr char STOP_ACTION_BRAKE[] = "brake";
         static constexpr char STOP_ACTION_COAST[] = "coast";
         static constexpr char STOP_ACTION_HOLD[] = "hold";
+
+        Motor(const std::string& port);
+        ~Motor();
+
+        Motor& set_command(const char* value);
+
+        int get_duty_cycle() const;
+
+        int get_duty_cycle_sp() const;
+        Motor& set_duty_cycle_sp(const int value);
+
+        bool is_holding() const;
+        bool is_overloaded() const;
+        bool is_ramping() const;
+        bool is_running() const;
+        bool is_stalled() const;
+
+        std::string get_state() const;
+
+        std::string get_polarity() const;
+        Motor& set_polarity(const char* value);
+
+        int get_position_angle() const;
+        Motor& set_position_angle(const int value);
+
+        double get_position_cm() const;
+        Motor& set_position_cm(const double value);
+
+        int get_position_sp() const;
+        Motor& set_position_sp(const int value);
+
+        int get_ramp_down_sp() const;
+        Motor& set_ramp_down_sp(const int value);
+
+        int get_ramp_up_sp() const;
+        Motor& set_ramp_up_sp(const int value);
+
+        int get_speed() const;
+
+        int get_speed_sp() const;
+        Motor& set_speed_sp(const int value);   
+
+        std::string get_stop_action() const;
+        Motor& set_stop_action(const char* value);
+
+        int get_time_sp() const;
+        Motor& set_time_sp(const int value);
+
+        Motor& reset();
+        Motor& run_direct();
+        Motor& run_forever();
+        Motor& run_timed(const int speed_sp, const int time_sp, const char* stop_action = STOP_ACTION_BRAKE);
+        Motor& run_to_abs_pos(const int speed_sp, const int position_sp, const char* stop_action = STOP_ACTION_BRAKE);
+        Motor& run_to_rel_pos(const int speed_sp, const int position_sp, const char* stop_action = STOP_ACTION_BRAKE);
+        Motor& stop(const char* stop_action = "");
+
+        // missing wait, wait_until, wait_until_not_moving
+        // run_forever_async?, stop_async?
+        
 };
 
 class Stopwatch {
