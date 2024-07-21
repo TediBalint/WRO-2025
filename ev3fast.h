@@ -45,48 +45,13 @@ std::string get_file_content(std::string& filePath)
 
 class Sensor
 {
-    static constexpr char ev3_touch[]      = "lego-ev3-touch";
-    static constexpr char ev3_color[]      = "lego-ev3-color";
-    static constexpr char ev3_ultrasonic[] = "lego-ev3-us";
-    static constexpr char ev3_gyro[]       = "lego-ev3-gyro";
-    static constexpr char ev3_infrared[]   = "lego-ev3-ir";
-
-    /*
-    static constexpr char nxt_touch[]      = "lego-nxt-touch";
-    static constexpr char nxt_light[]      = "lego-nxt-light";
-    static constexpr char nxt_sound[]      = "lego-nxt-sound";
-    static constexpr char nxt_ultrasonic[] = "lego-nxt-us";
-    static constexpr char nxt_i2c_sensor[] = "nxt-i2c-sensor";
-    static constexpr char nxt_analog[]     = "nxt-analog";*/
-
-    static constexpr char DIRECTORY_BASE[] = "/sys/class/lego-sensor/sensor";
-
-    const std::vector<std::pair<std::string&, int>> _PRE_OPENS = {
-        {"bin_data", O_RDONLY},
-        {"bin_data_format", O_RDONLY},
-        {"command", O_WRONLY},
-        {"decimals", O_RDONLY},
-        {"mode", O_RDWR},
-        {"num_values", O_RDONLY},
-        {"units", O_RDONLY}
-    };
-    
-    const std::map<std::string, std::pair<int, std::string>> BYTES_FMT = {
-        {"u8",     {1, "<B"}},
-        {"s8",     {1, "<b"}},
-        {"u16",    {2, "<H"}},
-        {"s16",    {2, "<h"}},
-        {"s16_be", {2, ">h"}},
-        {"s32",    {4, "<i"}},
-        {"float",  {4, "<f"}}
-    };
-
     private:
         void pre_open();
         void pre_read();
         std::string get_pre_read_string(std::string attr_name) const;
     
     protected:
+        static const std::string _DIRVER_NAME;
         std::unordered_map<std::string, int> _fd;
         
         std::string _address;
@@ -109,10 +74,23 @@ class Sensor
         std::string readString(int fd, size_t size) const;
         
     public:
-        Sensor(std::string port);
+        
+
+        static constexpr char EV3_TOUCH[]      = "lego-ev3-touch";
+        static constexpr char EV3_COLOR[]      = "lego-ev3-color";
+        static constexpr char EV3_ULTRASONIC[] = "lego-ev3-us";
+        static constexpr char EV3_GYRO[]       = "lego-ev3-gyro";
+        static constexpr char EV3_INFRARED[]   = "lego-ev3-ir";
+
+        static constexpr char DIRECTORY_BASE[] = "/sys/class/lego-sensor/sensor";
+        
+        static const std::vector<std::pair<std::string, int>> _PRE_OPENS;    
+        static const std::unordered_map<std::string, std::pair<int, std::string>> _BYTES_FMT; 
+
+        Sensor(const std::string& port);
         ~Sensor();
 
-        std::vector<char>& get_bin_data() const;
+        std::vector<char> get_bin_data(const std::string& format = "") const;
         std::string get_bin_data_format() const;
 
         Sensor& set_command(const char* command);
@@ -126,7 +104,29 @@ class Sensor
         int Sensor::get_num_values() const;
         std::string get_units() const;
         std::string get_value(int n = 0) const;
+
+        int get_int_value() const;
+        float get_float_value() const;
 }    
     
+class GyroSensor : public Sensor {
+
+    protected:
+        static const std::string _DIRVER_NAME;
+    public:
+        static constexpr char MODE_GYRO_ANG[] = "GYRO-ANG";
+        static constexpr char MODE_GYRO_CAL[] = "GYRO-CAL";
+        static constexpr char MODE_GYRO_FAS[] = "GYRO-FAS";
+        static constexpr char MODE_GYRO_G_A[] = "GYRO-G&A";
+        static constexpr char MODE_GYRO_RATE[] = "GYRO-RATE";
+        static constexpr char MODE_TILT_ANG[] = "TILT-ANGLE";
+        static constexpr char MODE_TILT_RATE[] = "TILT-RATE";
+
+        GyroSensor(const std::string& port);
+
+        // Additional methods specific to GyroSensor
+        void calibrate();
+        std::vector<float> get_angular_velocity() const;
+    }
 
 }

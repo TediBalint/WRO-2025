@@ -5,10 +5,43 @@
 #include <fcntl.h>
 #include <string>
 #include <utility>
+#include <stdexcept>
 
 namespace ev3fast{
+
+    constexpr char Sensor::EV3_TOUCH[];
+    constexpr char Sensor::EV3_COLOR[];
+    constexpr char Sensor::EV3_ULTRASONIC[];
+    constexpr char Sensor::EV3_GYRO[];
+    constexpr char Sensor::EV3_INFRARED[];
+
+    constexpr char Sensor::DIRECTORY_BASE[];
+
+    const std::string Sensor::_DIRVER_NAME = "";
+
+    const std::vector<std::pair<std::string, int>> Sensor::_PRE_OPENS = 
+    {
+        {"bin_data", O_RDONLY},
+        {"bin_data_format", O_RDONLY},
+        {"command", O_WRONLY},
+        {"decimals", O_RDONLY},
+        {"mode", O_RDWR},
+        {"num_values", O_RDONLY},
+        {"units", O_RDONLY}
+    };
+
+    const std::unordered_map<std::string, std::pair<int, std::string>> Sensor::_BYTES_FMT = 
+    {
+        {"u8",     {1, "<B"}},
+        {"s8",     {1, "<b"}},
+        {"u16",    {2, "<H"}},
+        {"s16",    {2, "<h"}},
+        {"s16_be", {2, ">h"}},
+        {"s32",    {4, "<i"}},
+        {"float",  {4, "<f"}}
+    };
     // Sensor Stuff
-    Sensor::Sensor(const std::string port)
+    Sensor::Sensor(const std::string& port)
     {
         for (int i = 0; i < 10; i++)
         {
@@ -92,9 +125,17 @@ namespace ev3fast{
         return result;
     }
 
-    std::vector<char>& get_bin_data() const
+    std::vector<char> Sensor::get_bin_data(const std::string& format = "") const
     {
-
+        int value_size = Sensor::_BYTES_FMT.find(get_bin_data_format())->second.first;
+        int num_bytes = get_num_values() * value_size;
+        std::vector<char> buffer(num_bytes);
+        read(_fd.find("bin_data")->second, buffer.data(), num_bytes);
+        if(!format.empty())
+        {
+            throw std::logic_error("get_bind_data format handling NOT implemented yet"); 
+        }
+        return buffer;
     }
     std::string Sensor::get_bin_data_format() const
     {
@@ -164,13 +205,38 @@ namespace ev3fast{
     }
     std::string Sensor::get_value(int n = 0) const
     {
-        std::string format = binDataFormatGet();
-        int valueSize = getValueSize(format);
-        int numBytes = numValuesGet() * valueSize;
+        std::pair<std::string, std::pair<int, std::string>> format = Sensor::_BYTES_FMT.find(get_bin_data_format());
+        int fd = _fd.find("bin_data")->second;
+        
+        int startByte = n * format.first;
+        lseek(fd, startByte, SEEK_SET);
+        int endByte = startByte + format.first;
         // Assume binary format is same as size of values
-        return readString(_fd.find("bin_data"), numBytes);
+        return readString(fd, endByte - startByte);
     }
-    
+    int Sensor::get_int_value() const // only works if num format is correct
+    {
+        return stoi(get_value());
+    }
+    float Sensor::get_float_value() const // only works if num format is correct
+    {
+        return stof(get_value());
+    }
 
-    
+    // GyroSensor
+
+    const std::string GyroSensor::_DIRVER_NAME = "lego-ev3-gyro";
+
+    constexpr char GyroSensor::MODE_GYRO_ANG[] = "GYRO-ANG";
+    constexpr char GyroSensor::MODE_GYRO_CAL[] = "GYRO-CAL";
+    constexpr char GyroSensor::MODE_GYRO_FAS[] = "GYRO-FAS";
+    constexpr char GyroSensor::MODE_GYRO_G_A[] = "GYRO-G&A";
+    constexpr char GyroSensor::MODE_GYRO_RATE[] = "GYRO-RATE";
+    constexpr char GyroSensor::MODE_TILT_ANG[] = "TILT-ANGLE";
+    constexpr char GyroSensor::MODE_TILT_RATE[] = "TILT-RATE";
+
+    GyroSensor::GyroSensor(const std::string& port)
+    {
+
+    }
 }
