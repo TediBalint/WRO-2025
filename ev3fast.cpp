@@ -363,7 +363,8 @@ namespace ev3fast{
         int fd = _fd.find("bin_data")->second;
         lseek(fd, 0, SEEK_SET);
         int8_t data;
-        return 0;
+        read(fd, &data, sizeof(data));
+        return data;
     }
     int8_t ColorSensor::get_reflected_light_intensity()
     {
@@ -382,7 +383,7 @@ namespace ev3fast{
     }
     std::string ColorSensor::get_color_name()
     {
-        return COLORS[get_color()];
+        return COLORS[int(get_color())];
     }
     // ensure sensor is in MODE_RGB_RAW before calling
     int16_t *ColorSensor::get_raw_data() const
@@ -390,14 +391,15 @@ namespace ev3fast{
         int16_t* outPut = new int16_t[3];
         int fd = _fd.find("bin_data")->second;
         lseek(fd, 0, SEEK_SET);
-        uint8_t* buffer[6];
-        read(fd, buffer, sizeof(buffer));
-        for (size_t i = 0; i < 3; i++)
+        uint8_t buffer[6];
+        read(fd, &buffer, sizeof(buffer));
+        for (int i = 0; i < 3; i++)
         {
             std::memcpy(&outPut[i], buffer + sizeof(outPut[0]) * i, sizeof(outPut[i]));
         }
         return outPut;
     }
+    // ensure sensor is in MODE_RGB_RAW before calling
     int16_t *ColorSensor::get_rgb() const
     {
         int16_t* outPut = get_raw_data();
@@ -837,7 +839,6 @@ namespace ev3fast{
     }
 
 #pragma endregion
-
 #pragma region Stopwatch
     Stopwatch::Stopwatch() : running(false), elapsed(std::chrono::duration<double>::zero()) {}
 
