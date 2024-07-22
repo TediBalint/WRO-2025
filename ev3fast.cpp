@@ -249,6 +249,14 @@ namespace ev3fast{
     {
         return stof(get_value());
     }
+    void Sensor::ensure_mode(const char* mode)
+    {
+        if(_currentMode.c_str() != mode)
+        {
+            set_mode(mode);
+        }
+    }
+
 #pragma endregion
 #pragma region GyroSensor
     const std::string GyroSensor::_DIRVER_NAME = "lego-ev3-gyro";
@@ -304,13 +312,135 @@ namespace ev3fast{
         ensure_mode(MODE_GYRO_ANG);
         sleep(1.5);
     }
-    void GyroSensor::ensure_mode(const char* mode)
+#pragma endregion
+#pragma region ColorSensor
+    const std::string ColorSensor::_DIRVER_NAME = "lego-ev3-color";
+
+    constexpr char ColorSensor::MODE_COL_REFLECT[];
+    constexpr char ColorSensor::MODE_COL_AMBIENT[];
+    constexpr char ColorSensor::MODE_COL_COLOR[];
+    constexpr char ColorSensor::MODE_REF_RAW[];
+    constexpr char ColorSensor::MODE_RGB_RAW[];
+
+    constexpr int ColorSensor::COLOR_NOCOLOR;
+    constexpr int ColorSensor::COLOR_BLACK;
+    constexpr int ColorSensor::COLOR_BLUE;
+    constexpr int ColorSensor::COLOR_GREEN;
+    constexpr int ColorSensor::COLOR_YELLOW;
+    constexpr int ColorSensor::COLOR_RED;
+    constexpr int ColorSensor::COLOR_WHITE;
+    constexpr int ColorSensor::COLOR_BROWN;
+
+    const std::array<std::string, 8> ColorSensor::COLORS = 
     {
-        if(_currentMode.c_str() != mode)
-        {
-            set_mode(mode);
-        }
+        "NoColor",
+        "Black",
+        "Blue",
+        "Green",
+        "Yellow",
+        "Red",
+        "White",
+        "Brown"
+    };
+
+    ColorSensor::ColorSensor(const std::string &port) : Sensor(port)
+    {
+        _red_max = 300;
+        _green_max = 300;
+        _blue_max = 300;
     }
+    // ENSURE SENSOR IS IN CORRECT MODE BEFORE CALLING
+    //
+    // this method can replace reflected_light_intensity, ambient_light_intensity and color properties of ev3fast.py 
+    // however before calling you have to make sure you set the _mode attribute of the colorsensor to the correct value
+    // advantage is that this is lower level, you dont have to call ensure_mode before every call of get_color_value(), just once
+    //
+    // reflected_light_intensity -> MODE_COL_REFLECT
+    // ambient_light_intensity -> MODE_COL_AMBIENT
+    // color -> MODE_COL_COLOR
+    int8_t ColorSensor::get_color_value() const
+    {
+        int fd = _fd.find("bin_data")->second;
+        lseek(fd, 0, SEEK_SET);
+        int8_t data;
+        return 0;
+    }
+    int8_t ColorSensor::get_reflected_light_intensity()
+    {
+        ensure_mode(MODE_COL_REFLECT);
+        return get_color_value();
+    }
+    int8_t ColorSensor::get_ambient_light_intensity()
+    {
+        ensure_mode(MODE_COL_AMBIENT);
+        return get_color_value();
+    }
+    int8_t ColorSensor::get_color()
+    {
+        ensure_mode(MODE_COL_COLOR);
+        return get_color_value();
+    }
+    std::string ColorSensor::get_color_name()
+    {
+        return COLORS[get_color()];
+    }
+    // ensure sensor is in MODE_RGB_RAW before calling
+    int16_t *ColorSensor::get_raw_data() const
+    {
+        int16_t* outPut = new int16_t[3];
+        int fd = _fd.find("bin_data")->second;
+        lseek(fd, 0, SEEK_SET);
+        uint8_t* buffer[6];
+        read(fd, buffer, sizeof(buffer));
+        for (size_t i = 0; i < 3; i++)
+        {
+            std::memcpy(&outPut[i], buffer + sizeof(outPut[0]) * i, sizeof(outPut[i]));
+        }
+        return outPut;
+    }
+    int16_t *ColorSensor::get_rgb() const
+    {
+        int16_t* outPut = get_raw_data();
+        outPut[0] = outPut[0] * 255 / _red_max;
+        outPut[1] = outPut[1] * 255 / _green_max;
+        outPut[2] = outPut[2] * 255 / _blue_max;
+        return outPut;
+    }
+    // ensure sensor is in MODE_RGB_RAW before calling
+    int16_t ColorSensor::get_red() const
+    {
+        int16_t red;
+        int fd = _fd.find("bin_data")->second;
+        lseek(fd, 0, SEEK_SET);
+        read(fd, &red, sizeof(red));
+        return red;
+    }
+    // ensure sensor is in MODE_RGB_RAW before calling
+    int16_t ColorSensor::get_green() const
+    {
+        int16_t green;
+        int fd = _fd.find("bin_data")->second;
+        lseek(fd, 2, SEEK_SET);
+        read(fd, &green, sizeof(green));
+        return green;
+    }
+    // ensure sensor is in MODE_RGB_RAW before calling
+    int16_t ColorSensor::get_blue() const
+    {
+        int16_t blue;
+        int fd = _fd.find("bin_data")->second;
+        lseek(fd, 4, SEEK_SET);
+        read(fd, &blue, sizeof(blue));
+        return blue;
+    }
+    void ColorSensor::calibrate_white()
+    {
+        int16_t* raw = get_raw_data();
+        _red_max = raw[0];
+        _green_max = raw[1];
+        _blue_max = raw[2];
+    }
+
 #pragma endregion
 #pragma region Motor
 
@@ -707,6 +837,7 @@ namespace ev3fast{
     }
 
 #pragma endregion
+
 #pragma region Stopwatch
     Stopwatch::Stopwatch() : running(false), elapsed(std::chrono::duration<double>::zero()) {}
 

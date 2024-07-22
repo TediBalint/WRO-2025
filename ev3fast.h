@@ -96,6 +96,7 @@ class Sensor
 
         int get_int_value();
         float get_float_value();
+        void ensure_mode(const char* mode);
 };
     
 class GyroSensor : public Sensor {
@@ -116,9 +117,59 @@ class GyroSensor : public Sensor {
         int16_t get_rate() const;
         std::pair<int16_t, int16_t> get_angle_and_rate() const;
         void calibrate_angle();
-        void ensure_mode(const char* mode);
+        
     };
-    
+
+class ColorSensor : public Sensor
+{
+    protected:
+        static const std::string _DIRVER_NAME;
+
+        int _red_max;
+        int _green_max;
+        int _blue_max;
+
+    public:
+        static constexpr char MODE_COL_REFLECT[] = "COL-REFLECT";
+        static constexpr char MODE_COL_AMBIENT[] = "COL-AMBIENT";
+        static constexpr char MODE_COL_COLOR[] = "COL-COLOR";
+        static constexpr char MODE_REF_RAW[] = "REF-RAW";
+        static constexpr char MODE_RGB_RAW[] = "RGB-RAW";
+
+        static constexpr int COLOR_NOCOLOR = 0;
+        static constexpr int COLOR_BLACK = 1;
+        static constexpr int COLOR_BLUE = 2;
+        static constexpr int COLOR_GREEN = 3;
+        static constexpr int COLOR_YELLOW = 4;
+        static constexpr int COLOR_RED = 5;
+        static constexpr int COLOR_WHITE = 6;
+        static constexpr int COLOR_BROWN = 7;
+
+        static const std::array<std::string, 8> COLORS;        
+
+        ColorSensor(const std::string& port);
+
+        int8_t get_color_value() const;
+        
+        int8_t get_reflected_light_intensity();
+        int8_t get_ambient_light_intensity();
+        int8_t get_color();
+        std::string get_color_name();
+
+        int16_t* get_raw_data() const;
+        int16_t* get_rgb() const;
+
+        int16_t get_red() const;
+        int16_t get_green() const;
+        int16_t get_blue() const;
+
+        void calibrate_white();
+
+        // arm-linux-gnueabi-g++ -o main test.cpp ev3fast.cpp
+
+
+        
+};
 
 class Motor
 {
