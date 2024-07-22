@@ -26,28 +26,47 @@ constexpr char OUTPUT_B[] = "ev3-ports:outB"; //!< Motor port B
 constexpr char OUTPUT_C[] = "ev3-ports:outC"; //!< Motor port C
 constexpr char OUTPUT_D[] = "ev3-ports:outD"; //!< Motor port D
 
+extern const std::vector<std::pair<std::string, int>> _sensor_pre_opens;
+extern const std::vector<std::pair<std::string, int>> _motor_pre_opens;
+
 std::string rstrip(const std::string& str);
 std::string get_file_content(const std::string& filePath);
 
 // time in seconds
 void sleep(const double time);
 
-class Sensor
-{
-    private:
-        void pre_open();
-        void pre_read();
-        std::string get_pre_read_string(const std::string& attr_name) const;
-    
-    protected:
-        static const std::string _DIRVER_NAME;
-        std::unordered_map<std::string, int> _fd;
-        
-        std::string _address;
-        std::string _driver_name;
-        std::string _modes;
+class Device {
+    public:
+        Device(const std::string& port, const std::string& dir_base, const std::string& driver_name,const std::vector<std::pair<std::string, int>>& _pre_opens);
+        virtual ~Device();
 
+    protected:
+        std::string _DIRECTORY_BASE;
+        std::string _DRIVER_NAME;
+        std::vector<std::pair<std::string, int>> _PRE_OPENS;  
+        void pre_open();
+        virtual void pre_read();
+        
+        std::string get_pre_read_string(const std::string& attr_name) const;
+        int get_pre_read_int(const std::string& attr_name) const;
+
+        void writeString(const std::string& attr_name, const char* c_string);
+        std::string readString(int fd, size_t size) const;
+
+        std::unordered_map<std::string, int> _fd;
         std::string _directory;
+
+        // Replace with your actual class attributes
+        std::string _address;
+        std::string _driver_name;       
+    private:
+        void connect(const std::string& port);
+};
+
+class Sensor : public Device
+{    
+    protected:        
+        std::string _modes;
         std::string _currentMode;
         std::string _bin_data_format_mode;
         std::string _decimals_mode;
@@ -57,27 +76,20 @@ class Sensor
         int _decimals;
         int _num_values;
         std::string _units;
-        std::string _bin_data_format;
-        
-        void writeString(const std::string& path, const char* c_string);
-        std::string readString(int fd, size_t size) const;
-        
-    public:
-        
+        std::string _bin_data_format;       
 
+        void pre_read() override; 
+    public:
         static constexpr char EV3_TOUCH[]      = "lego-ev3-touch";
         static constexpr char EV3_COLOR[]      = "lego-ev3-color";
         static constexpr char EV3_ULTRASONIC[] = "lego-ev3-us";
         static constexpr char EV3_GYRO[]       = "lego-ev3-gyro";
         static constexpr char EV3_INFRARED[]   = "lego-ev3-ir";
-
-        static constexpr char _DIRECTORY_BASE[] = "/sys/class/lego-sensor/sensor";
         
-        static const std::vector<std::pair<std::string, int>> _PRE_OPENS;    
+          
         static const std::unordered_map<std::string, std::pair<int, std::string>> _BYTES_FMT; 
 
-        Sensor(const std::string& port);
-        ~Sensor();
+        Sensor(const std::string& port, const std::string& driver_name);
 
         std::vector<char> get_bin_data(const std::string& format = "");
         std::string get_bin_data_format();
@@ -171,23 +183,12 @@ class ColorSensor : public Sensor
         
 };
 
-class Motor
+class Motor : public Device
 {
     private:
-        
-        void pre_open();
-        void pre_read();
-        std::string get_pre_read_string(const std::string& attr_name) const;
-        int get_pre_read_int(const std::string& attr_name) const;
 
-        void writeString(const std::string& attr_name, const char* c_string);
-        std::string readString(int fd, size_t size) const;
-
-        std::unordered_map<std::string, int> _fd;
-        
         static const std::vector<std::pair<std::string, int>> PRE_OPENS;
         static constexpr double _ANGLE_TO_CM = 20.454545; // 360 / 17.6
-        static constexpr char _DIRECTORY_BASE[] = "/sys/class/tacho-motor/motor";
         static void cache_speed_sp_table();
         static std::vector<std::pair<const char*, const char*>> speed_sp_table;
         static bool cached;
@@ -198,18 +199,15 @@ class Motor
         double _max_dpm;
 
         // pre_reads
-        std::string _address;
         std::string _commands;
         int _count_per_rot;
         int _count_per_m;
         int _full_travel_count;        
-        std::string _driver_name;
         int _max_speed;
         std::string _stop_actions;
 
-        std::string _directory;
     protected:
-        static const std::string _DIRVER_NAME;
+        void pre_read() override;
         
     public:
         
@@ -236,8 +234,7 @@ class Motor
         static constexpr char STOP_ACTION_COAST[] = "coast";
         static constexpr char STOP_ACTION_HOLD[] = "hold";
 
-        Motor(const std::string& port);
-        ~Motor();
+        Motor(const std::string& port, const std::string& driver_name);
 
         Motor& set_command(const char* value);
 
@@ -294,6 +291,11 @@ class Motor
         // missing wait, wait_until, wait_until_not_moving
         // run_forever_async?, stop_async?
         
+};
+class MediumMotor : public Motor
+{
+    public:
+        MediumMotor(const std::string& port);
 };
 
 class Stopwatch {

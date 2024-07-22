@@ -32,18 +32,8 @@ namespace ev3fast{
         usleep(time * 1000000);
     } 
 #pragma endregion
-#pragma region Base Sensor
-    constexpr char Sensor::EV3_TOUCH[];
-    constexpr char Sensor::EV3_COLOR[];
-    constexpr char Sensor::EV3_ULTRASONIC[];
-    constexpr char Sensor::EV3_GYRO[];
-    constexpr char Sensor::EV3_INFRARED[];
-
-    constexpr char Sensor::_DIRECTORY_BASE[];
-
-    const std::string Sensor::_DIRVER_NAME = "";
-
-    const std::vector<std::pair<std::string, int>> Sensor::_PRE_OPENS = 
+#pragma region Constants
+    const std::vector<std::pair<std::string, int>> _sensor_pre_opens = 
     {
         {"bin_data", O_RDONLY},
         {"bin_data_format", O_RDONLY},
@@ -53,19 +43,41 @@ namespace ev3fast{
         {"num_values", O_RDONLY},
         {"units", O_RDONLY}
     };
-
-    const std::unordered_map<std::string, std::pair<int, std::string>> Sensor::_BYTES_FMT = 
-    {
-        {"u8",     {1, "<B"}},
-        {"s8",     {1, "<b"}},
-        {"u16",    {2, "<H"}},
-        {"s16",    {2, "<h"}},
-        {"s16_be", {2, ">h"}},
-        {"s32",    {4, "<i"}},
-        {"float",  {4, "<f"}}
+    const std::vector<std::pair<std::string, int>> _motor_pre_opens = {
+        {"command", O_WRONLY},
+        {"duty_cycle", O_RDONLY},
+        {"duty_cycle_sp", O_RDWR},
+        {"polarity", O_RDWR},
+        {"position", O_RDWR},
+        {"position_sp", O_RDWR},
+        {"ramp_down_sp", O_RDWR},
+        {"ramp_up_sp", O_RDWR},
+        {"speed", O_RDONLY},
+        {"speed_sp", O_RDWR},
+        {"state", O_RDONLY},
+        {"stop_action", O_RDWR},
+        {"time_sp", O_RDWR}
     };
 
-    Sensor::Sensor(const std::string& port)
+#pragma region Device
+
+    Device::Device(const std::string& port, const std::string& dir_base, const std::string& driver_name, 
+               const std::vector<std::pair<std::string, int>>& pre_opens)
+    : _DIRECTORY_BASE(dir_base),  
+      _DRIVER_NAME(driver_name),
+      _PRE_OPENS(pre_opens)  
+    {
+        connect(port);
+        pre_open();
+        pre_read();
+        
+    }
+    Device::~Device() {
+        for (auto& pair : _fd) {
+            close(pair.second);
+        }
+    }
+    void Device::connect(const std::string &port)
     {
         for (int i = 0; i < 10; i++)
         {
@@ -74,7 +86,6 @@ namespace ev3fast{
             {
                 try
                 {
-                    
                     if (get_file_content(directory + "address").find(port) != std::string::npos)
                     {
                         _directory = directory;
@@ -92,20 +103,10 @@ namespace ev3fast{
                 throw std::runtime_error("Port not set for a sensor");
             }
         }
-        
-        pre_read();
-        pre_open();
-        _currentMode = get_file_content(_directory + "mode");
     }
-    Sensor::~Sensor()
+    void Device::pre_open()
     {
-        for (auto& pair : _fd) {
-            close(pair.second);
-        }
-    }
-    void Sensor::pre_open()
-    {
-        for (const auto& _pre_open : Sensor::_PRE_OPENS)
+        for (const auto& _pre_open : _PRE_OPENS)
         {
             std::string full_path = _directory + _pre_open.first;
             int fd = open(full_path.c_str(), _pre_open.second);
@@ -116,13 +117,12 @@ namespace ev3fast{
             _fd[_pre_open.first] = fd;
         }
     }
-    void Sensor::pre_read()
+    void Device::pre_read()
     {
         _address = get_pre_read_string("address");
         _driver_name = get_pre_read_string("driver_name");
-        _modes = get_pre_read_string("modes");
     }
-    std::string Sensor::get_pre_read_string(const std::string& attr_name) const
+    std::string Device::get_pre_read_string(const std::string& attr_name) const
     {
         std::string line;
         std::ifstream _stream(_directory + attr_name);  
@@ -130,12 +130,21 @@ namespace ev3fast{
         _stream.close();
         return rstrip(line);
     }
-
-    void Sensor::writeString(const std::string& attr_name, const char* c_string)
+    int Device::get_pre_read_int(const std::string &attr_name) const
+    {
+        std::string value = get_pre_read_string(attr_name);
+        if(value.empty())
+        {
+            return 0;
+        }
+        return std::stoi(value);
+    }
+    void Device::writeString(const std::string& attr_name, const char* c_string)
     {
         write(_fd.find(attr_name)->second, c_string, strlen(c_string));
     }
-    std::string Sensor::readString(int fd, size_t size) const
+   
+    std::string Device::readString(int fd, size_t size) const
     {
         char* buffer = new char[size + 1];
         ssize_t bytesRead = read(fd, buffer, size);
@@ -149,6 +158,38 @@ namespace ev3fast{
         return result;
     }
 
+
+#pragma endregion
+#pragma region Base Sensor
+    constexpr char Sensor::EV3_TOUCH[];
+    constexpr char Sensor::EV3_COLOR[];
+    constexpr char Sensor::EV3_ULTRASONIC[];
+    constexpr char Sensor::EV3_GYRO[];
+    constexpr char Sensor::EV3_INFRARED[];
+
+    
+
+    const std::unordered_map<std::string, std::pair<int, std::string>> Sensor::_BYTES_FMT = 
+    {
+        {"u8",     {1, "<B"}},
+        {"s8",     {1, "<b"}},
+        {"u16",    {2, "<H"}},
+        {"s16",    {2, "<h"}},
+        {"s16_be", {2, ">h"}},
+        {"s32",    {4, "<i"}},
+        {"float",  {4, "<f"}}
+    };
+
+    void Sensor::pre_read()
+    {
+        Device::pre_read();
+        _modes = get_pre_read_string("modes");
+    }
+    Sensor::Sensor(const std::string &port, const std::string& driver_name) : Device(port, "/sys/class/lego-sensor/sensor", driver_name, _sensor_pre_opens)
+    {
+        _currentMode = get_file_content(_directory + "mode");
+    }
+    
     std::vector<char> Sensor::get_bin_data(const std::string& format)
     {
         int value_size = Sensor::_BYTES_FMT.find(get_bin_data_format())->second.first;
@@ -259,8 +300,6 @@ namespace ev3fast{
 
 #pragma endregion
 #pragma region GyroSensor
-    const std::string GyroSensor::_DIRVER_NAME = "lego-ev3-gyro";
-
     constexpr char GyroSensor::MODE_GYRO_ANG[];
     constexpr char GyroSensor::MODE_GYRO_CAL[];
     constexpr char GyroSensor::MODE_GYRO_FAS[];
@@ -270,7 +309,7 @@ namespace ev3fast{
     constexpr char GyroSensor::MODE_TILT_RATE[];
 
     // IMPORTANT to ensure before that mode is MODE_GYRO_ANG
-    GyroSensor::GyroSensor(const std::string& port) : Sensor(port)
+    GyroSensor::GyroSensor(const std::string& port) : Sensor(port, "lego-ev3-gyro")
     {
         calibrate_angle();
     }
@@ -314,7 +353,6 @@ namespace ev3fast{
     }
 #pragma endregion
 #pragma region ColorSensor
-    const std::string ColorSensor::_DIRVER_NAME = "lego-ev3-color";
 
     constexpr char ColorSensor::MODE_COL_REFLECT[];
     constexpr char ColorSensor::MODE_COL_AMBIENT[];
@@ -343,7 +381,7 @@ namespace ev3fast{
         "Brown"
     };
 
-    ColorSensor::ColorSensor(const std::string &port) : Sensor(port)
+    ColorSensor::ColorSensor(const std::string &port) : Sensor(port, "lego-ev3-color")
     {
         _red_max = 300;
         _green_max = 300;
@@ -469,29 +507,14 @@ namespace ev3fast{
     constexpr char Motor::STOP_ACTION_COAST[];
     constexpr char Motor::STOP_ACTION_HOLD[];
 
-    constexpr char Motor::_DIRECTORY_BASE[];
     constexpr double Motor::_ANGLE_TO_CM;
 
-    const std::string Motor::_DIRVER_NAME = "lego-ev3-m-motor";
     std::vector<std::pair<const char*, const char*>> Motor::speed_sp_table;
     bool Motor::cached = false;
 
-    const std::vector<std::pair<std::string, int>> Motor::PRE_OPENS = {
-        {"command", O_WRONLY},
-        {"duty_cycle", O_RDONLY},
-        {"duty_cycle_sp", O_RDWR},
-        {"polarity", O_RDWR},
-        {"position", O_RDWR},
-        {"position_sp", O_RDWR},
-        {"ramp_down_sp", O_RDWR},
-        {"ramp_up_sp", O_RDWR},
-        {"speed", O_RDONLY},
-        {"speed_sp", O_RDWR},
-        {"state", O_RDONLY},
-        {"stop_action", O_RDWR},
-        {"time_sp", O_RDWR}
-    };
-    Motor::Motor(const std::string& port)
+    
+    
+    Motor::Motor(const std::string& port, const std::string& driver_name) : Device(port, "/sys/class/tacho-motor/motor", driver_name, _motor_pre_opens)
     {
         _max_speed = 1000;
         _count_per_rot = 360;
@@ -500,85 +523,20 @@ namespace ev3fast{
             cache_speed_sp_table();
             cached = true;
         }
-        for (int i = 0; i < 10; i++)
-        {
-            std::string directory = _DIRECTORY_BASE + std::to_string(i) + '/';
-            if(!port.empty())
-            {
-                try
-                {
-                    
-                    if (get_file_content(directory + "address").find(port) != std::string::npos)
-                    {
-                        _directory = directory;
-                        break;
-                    }
-                }
-                catch (const std::exception& e) 
-                {  
-                    std::cerr << "Exception caught: " << e.what() << std::endl;
-                }                
-            }
-            else
-            {
-                // could implement getting sensor based on driver_name
-                throw std::runtime_error("Port not set for a Motor");
-            }
-        }
-        pre_open();
-        pre_read();
-
         _max_rps = static_cast<double>(_max_speed) / static_cast<double>(_count_per_rot);
         _max_rpm = _max_rps * 60;
         _max_dps = _max_rps * 360;
         _max_dpm = _max_rpm * 360;
     }
-    Motor::~Motor()
-    {
-        for (auto& pair : _fd) {
-            close(pair.second);
-        }
-    }
-    void Motor::pre_open()
-    {
-        for (const auto& _pre_open : PRE_OPENS)
-        {
-            std::string full_path = _directory + _pre_open.first;
-            int fd = open(full_path.c_str(), _pre_open.second);
-            if (fd == -1){
-                std::cerr << "Error opening file: " << full_path << '\n';
-                continue;
-            }
-            _fd[_pre_open.first] = fd;
-        }
-    }
     void Motor::pre_read()
     {
-        _address = get_pre_read_string("address");
+        Device::pre_read();
         _commands = get_pre_read_string("commands");
         _count_per_rot = get_pre_read_int("count_per_rot");
         _count_per_m = get_pre_read_int("count_per_m");
         _full_travel_count = get_pre_read_int("full_travel_count");
-        _driver_name = get_pre_read_string("driver_name");
         _max_speed = get_pre_read_int("max_speed");
         _stop_actions = get_pre_read_string("stop_actions");
-    }
-    std::string Motor::get_pre_read_string(const std::string& attr_name) const
-    {
-        std::string line;
-        std::ifstream _stream(_directory + attr_name);  
-        std::getline(_stream, line);
-        _stream.close();
-        return rstrip(line);
-    }
-    int Motor::get_pre_read_int(const std::string &attr_name) const
-    {
-        std::string value = get_pre_read_string(attr_name);
-        if(value.empty())
-        {
-            return 0;
-        }
-        return std::stoi(value);
     }
     void Motor::cache_speed_sp_table()
     {
@@ -593,26 +551,6 @@ namespace ev3fast{
             speed_sp_table.emplace_back(buff1, buff2);
         }
     }
-
-    void Motor::writeString(const std::string& attr_name, const char* c_string)
-    {
-        write(_fd.find(attr_name)->second, c_string, strlen(c_string));
-    }
-
-    std::string Motor::readString(int fd, size_t size) const
-    {
-        char* buffer = new char[size + 1];
-        ssize_t bytesRead = read(fd, buffer, size);
-        if (bytesRead < 0) {
-            delete[] buffer;
-            return "1000000"; // could check error instead but this is quicker
-        }
-        buffer[bytesRead] = '\0';  // Null-terminate the string
-        std::string result(buffer);
-        delete[] buffer;
-        return result;
-    }
-
     Motor &Motor::set_command(const char *command)
     {
         writeString("command", command);
@@ -753,6 +691,10 @@ namespace ev3fast{
     }
     Motor &Motor::set_speed_sp(const int value)
     {
+        for (const auto& open_pre : _fd)
+        {
+            fprintf(stderr, "\nfull_path: %s", open_pre.first.c_str());
+        }
         if(value > 0)
         {
             writeString("speed_sp", speed_sp_table[value].first);
@@ -839,6 +781,9 @@ namespace ev3fast{
     }
 
 #pragma endregion
+#pragma region MediumMotor
+MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"){}
+#pragma endregion
 #pragma region Stopwatch
     Stopwatch::Stopwatch() : running(false), elapsed(std::chrono::duration<double>::zero()) {}
 
@@ -869,4 +814,5 @@ namespace ev3fast{
         }
     }
 #pragma endregion
+    
 }
