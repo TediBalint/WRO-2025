@@ -33,11 +33,19 @@ std::string rstrip(const std::string& str);
 std::string get_file_content(const std::string& filePath);
 
 // time in seconds
+
 void sleep(const double time);
+void sleep(const int time);
+std::string get_memory_usage();
+std::string get_total_memory();
+std::string get_cpu_info();
+
 
 class Device {
     public:
-        Device(const std::string& port, const std::string& dir_base, const std::string& driver_name,const std::vector<std::pair<std::string, int>>& _pre_opens);
+        Device(const std::string& port, const std::string& dir_base, const std::string& driver_name, const std::vector<std::pair<std::string, int>>& pre_opens);
+        Device(const std::string& dir_base, const std::string& name, const std::map<std::string, std::set<std::string>> &match, const std::string& driver_name, const std::vector<std::pair<std::string, int>>& pre_opens);
+        
         virtual ~Device();
 
     protected:
@@ -60,6 +68,7 @@ class Device {
         std::string _address;
         std::string _driver_name;       
     private:
+        void connect(const std::string &dir, const std::string &pattern, const std::map<std::string, std::set<std::string>> &match) noexcept;
         void connect(const std::string& port);
 };
 
@@ -313,5 +322,47 @@ class Stopwatch {
         std::chrono::duration<double> elapsed;
     };
 
+
+// /sys/class/leds
+
+class Led : public Device
+{
+    
+
+    public:
+        Led(const std::string& name);
+
+        int get_max_brightness() const;
+
+        int get_brightness() const;
+        Led& set_brightness(const int value);
+
+        std::string get_triggers() const;
+
+        std::string get_trigger() const;
+        Led& set_trigger(const char* value);
+            
+        // int get_delay_on() const;
+        // Led& set_delay_on(const int value);
+
+        // int get_delay_off() const;
+        // Led& set_delay_off(const int value);
+
+        double get_brightness_pct() const;
+        Led& set_brightness_pct(const double value);
+
+        void on();
+        void off();
+
+        static void all_off();
+        static void set_all(const int red, const int green);
+
+        static Led red_left;
+        static Led red_right;
+        static Led green_left;
+        static Led green_right;
+
+        // void flash(const unsigned on_ms, const unsigned off_ms);
+};
 
 }
