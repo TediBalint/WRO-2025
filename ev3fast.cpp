@@ -1,16 +1,32 @@
 #include "ev3fast.h"
+
+
+#include <string>
+
+#include <cstring>
+
+#include <sstream>
 #include <iostream>
 #include <fstream> 
-#include <unistd.h>
-#include <fcntl.h>
-#include <string>
-#include <sstream>
-#include <cstring>
 #include <utility>
+#include <mutex>
+#include <chrono>
 #include <stdexcept>
 #include <dirent.h>
-#include <sys/stat.h>
+#include <memory>
+
+
+#include <dirent.h>
+#include <sys/mman.h>
+#include <fcntl.h>
+#include <unistd.h>
 #include <stdlib.h>
+#include <errno.h>
+
+#ifndef NO_LINUX_HEADERS
+#  include <linux/fb.h>
+#  include <linux/input.h>
+#endif
 
 namespace ev3fast{
 #pragma region Other Funcs
@@ -74,6 +90,8 @@ namespace ev3fast{
 
 #pragma endregion
 #pragma region Constants
+    static const int bits_per_long = sizeof(long) * 8;
+
     const std::vector<std::pair<std::string, int>> _sensor_pre_opens = 
     {
         {"bin_data", O_RDONLY},
@@ -116,7 +134,7 @@ namespace ev3fast{
         {"technology", O_RDONLY},
         {"type", O_RDONLY},
     };
-
+#pragma endregion
 #pragma region Device
 
     Device::Device(const std::string& port, const std::string& dir_base, const std::string& driver_name, const std::vector<std::pair<std::string, int>>& pre_opens)
@@ -1073,6 +1091,65 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
     PowerSupply PowerSupply::battery;
 
 
+#pragma endregion
+#pragma region Button
+
+    Button::file_descriptor::file_descriptor(const char *path, int flags)
+        : _fd(open(path, flags)){}
+    Button::file_descriptor::~file_descriptor() 
+    {
+        if (_fd != -1) close(_fd);
+    }
+    Button::Button(int bit)
+        : _bit(bit),
+        _buf((KEY_CNT + bits_per_long - 1) / bits_per_long),
+        _fd( new file_descriptor("/dev/input/by-path/platform-gpio_keys-event", O_RDONLY) ){ }
+
+    bool Button::pressed() const 
+    {
+    #ifndef NO_LINUX_HEADERS
+        if (ioctl(*_fd, EVIOCGKEY(_buf.size()), _buf.data()) < 0) 
+        {
+            // handle error
+        }
+    #endif
+        return (_buf[_bit / bits_per_long] & 1 << (_bit % bits_per_long));
+    }
+
+    bool Button::process() 
+    {
+        bool new_state = pressed();
+
+        if (new_state != _state) 
+        {
+            _state = new_state;
+            if (onclick) onclick(new_state);
+            return true;
+        }
+
+        return false;
+    }
+
+    #ifndef NO_LINUX_HEADERS
+    Button Button::back (KEY_BACKSPACE);
+    Button Button::left (KEY_LEFT);
+    Button Button::right(KEY_RIGHT);
+    Button Button::up   (KEY_UP);
+    Button Button::down (KEY_DOWN);
+    Button Button::enter(KEY_ENTER);
+    #endif
+
+    bool Button::process_all() {
+        std::array<bool, 6> changed{{
+            back. process(),
+                left. process(),
+                right.process(),
+                up.   process(),
+                down. process(),
+                enter.process()
+        }};
+        return std::any_of(changed.begin(), changed.end(), [](bool c){ return c; });
+    }
 #pragma endregion
 #pragma region Stopwatch
     Stopwatch::Stopwatch() : running(false), elapsed(std::chrono::duration<double>::zero()) {}
