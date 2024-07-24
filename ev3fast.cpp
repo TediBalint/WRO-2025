@@ -1,6 +1,5 @@
 #include "ev3fast.h"
 
-
 #include <string>
 #include <cstring>
 #include <sstream>
@@ -11,8 +10,8 @@
 #include <chrono>
 #include <stdexcept>
 #include <dirent.h>
+#include <cstdlib>
 
-#include <dirent.h>
 #include <sys/mman.h>
 #include <fcntl.h>
 #include <unistd.h>
@@ -37,7 +36,21 @@ namespace ev3fast
         }
         return str.substr(0, end + 1);
     }
-    std::string get_file_content(const std::string& filePath)
+    char* rstrip(const char * str)
+    {
+        size_t end = strlen(str); - 1;
+        while (end >= 0 && isspace(static_cast<unsigned char>(str[end]))) 
+        {
+            if (end == 0) break;  // Prevent underflow for size_t
+            --end;
+        }
+        char* new_str = new char[end + 2];  // +1 for null terminator
+        strncpy(new_str, str, end + 1);
+        new_str[end + 1] = '\0';  // Null-terminate the new string
+
+        return new_str;
+    }
+    std::string get_file_content(const std::string &filePath)
     {
         std::ifstream _stream(filePath);
         std::stringstream buffer;
@@ -105,7 +118,7 @@ namespace ev3fast
         {"duty_cycle", O_RDONLY},
         {"duty_cycle_sp", O_RDWR},
         {"polarity", O_RDWR},
-        {"position", O_RDWR},
+        // {"position", O_RDWR},
         {"position_sp", O_RDWR},
         {"ramp_down_sp", O_RDWR},
         {"ramp_up_sp", O_RDWR},
@@ -285,6 +298,10 @@ namespace ev3fast
     {
         write(_fd.find(attr_name)->second, c_string, strlen(c_string));
     }
+    void Device::writeString(const int fd, const char* c_string)
+    {
+        write(fd, c_string, strlen(c_string));
+    }
    
     std::string Device::readString(int fd, size_t size) const
     {
@@ -298,6 +315,12 @@ namespace ev3fast
         std::string result(buffer);
         delete[] buffer;
         return result;
+    }
+    char* Device::read_c_string(int fd, size_t size) const
+    {
+        char* buffer = new char[size];
+        read(fd, buffer, size);
+        return buffer;
     }
 
 
@@ -653,8 +676,6 @@ namespace ev3fast
 
     std::vector<std::pair<const char*, const char*>> Motor::speed_sp_table;
     bool Motor::cached = false;
-
-    
     
     Motor::Motor(const std::string& port, const std::string& driver_name) : Device(port, "/sys/class/tacho-motor/motor", driver_name, _motor_pre_opens)
     {
@@ -669,6 +690,9 @@ namespace ev3fast
         _max_rpm = _max_rps * 60;
         _max_dps = _max_rps * 360;
         _max_dpm = _max_rpm * 360;
+
+
+        _position_fd = open((_directory + "position").c_str(), O_RDWR);
     }
     void Motor::pre_read()
     {
@@ -763,17 +787,23 @@ namespace ev3fast
         writeString("polarity", value);
         return *this;
     }
-    int Motor::get_position_angle() const
+    long int Motor::get_position_angle() const
     {
-        int fd = _fd.find("position")->second;
-        lseek(fd, 0, SEEK_SET);
-        return std::stoi(readString(fd, 8));
+        lseek(_position_fd, 0, SEEK_SET);
+        char* end;
+        long int value = std::strtol(read_c_string(_position_fd, 8), &end, 10);
+        return value;
     }
     Motor &Motor::set_position_angle(const int value)
     {
-        char* buffer = new char[5];
-        sprintf(buffer, "%d", value);
-        writeString("position", buffer);
+        if(value >= 0)
+        {
+            writeString(_position_fd, speed_sp_table[value].first);
+        }
+        else
+        {
+            writeString(_position_fd, speed_sp_table[-value].second);
+        }        
         return *this;
     }
     double Motor::get_position_cm() const

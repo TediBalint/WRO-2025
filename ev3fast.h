@@ -9,6 +9,8 @@
 #include <memory>
 #include <chrono>
 
+// arm-linux-gnueabi-g++ -o main test.cpp ev3fast.cpp
+
 namespace ev3fast
 {
 
@@ -25,8 +27,10 @@ constexpr char OUTPUT_D[] = "ev3-ports:outD"; //!< Motor port D
 
 extern const std::vector<std::pair<std::string, int>> _sensor_pre_opens;
 extern const std::vector<std::pair<std::string, int>> _motor_pre_opens;
-
+#pragma endregion
+#pragma region Other Functions
 std::string rstrip(const std::string& str);
+char* rstrip(const char* str);
 std::string get_file_content(const std::string& filePath);
 
 // time in seconds
@@ -58,7 +62,9 @@ class Device
         int get_pre_read_int(const std::string& attr_name) const;
 
         void writeString(const std::string& attr_name, const char* c_string);
+        void writeString(const int fd, const char* c_string);
         std::string readString(int fd, size_t size) const;
+        char* read_c_string(int fd, size_t size) const;
 
         std::unordered_map<std::string, int> _fd;
         std::string _directory;
@@ -186,7 +192,7 @@ class ColorSensor : public Sensor
 
         void calibrate_white();
 
-        // arm-linux-gnueabi-g++ -o main test.cpp ev3fast.cpp
+       
 
 
         
@@ -214,6 +220,8 @@ class Motor : public Device
         int _full_travel_count;        
         int _max_speed;
         std::string _stop_actions;
+
+        int _position_fd;
 
     protected:
         void pre_read() override;
@@ -263,7 +271,7 @@ class Motor : public Device
         std::string get_polarity() const;
         Motor& set_polarity(const char* value);
 
-        int get_position_angle() const;
+        long int get_position_angle() const;
         Motor& set_position_angle(const int value);
 
         double get_position_cm() const;
