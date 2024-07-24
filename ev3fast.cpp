@@ -1,25 +1,56 @@
 #include "ev3fast.h"
+
+#include <string>
+#include <cstring>
+#include <sstream>
 #include <iostream>
 #include <fstream> 
-#include <unistd.h>
-#include <fcntl.h>
-#include <string>
-#include <sstream>
-#include <cstring>
 #include <utility>
+#include <mutex>
+#include <chrono>
 #include <stdexcept>
+#include <dirent.h>
+#include <cstdlib>
 
-namespace ev3fast{
+#include <sys/mman.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <stdlib.h>
+#include <errno.h>
+
+#ifndef NO_LINUX_HEADERS
+#  include <linux/fb.h>
+#  include <linux/input.h>
+#endif
+
+namespace ev3fast
+{
+
 #pragma region Other Funcs
     std::string rstrip(const std::string& str) 
     {
         auto end = str.find_last_not_of(" \t\n\r\f\v");
-        if (end == std::string::npos) {
+        if (end == std::string::npos) 
+        {
             return "";
         }
         return str.substr(0, end + 1);
     }
-    std::string get_file_content(const std::string& filePath)
+    char* rstrip(const char * str)
+    {
+        size_t end = strlen(str); - 1;
+        while (end >= 0 && isspace(static_cast<unsigned char>(str[end]))) 
+        {
+            if (end == 0) break;  // Prevent underflow for size_t
+            --end;
+        }
+        char* new_str = new char[end + 2];  // +1 for null terminator
+        strncpy(new_str, str, end + 1);
+        new_str[end + 1] = '\0';  // Null-terminate the new string
+
+        return new_str;
+    }
+    std::string get_file_content(const std::string &filePath)
     {
         std::ifstream _stream(filePath);
         std::stringstream buffer;
@@ -27,23 +58,52 @@ namespace ev3fast{
         std::string file_content = buffer.str();
         return file_content;
     }
+    void sleep(const int time) 
+    {
+        usleep(time * 1000000);
+    } 
     void sleep(const double time) 
     {
         usleep(time * 1000000);
     } 
+    std::string get_memory_usage() 
+    {
+        std::ifstream procStatus("/proc/self/status");
+        std::string line;
+        while (std::getline(procStatus, line)) 
+        {
+
+            if (line.compare(0, 6, "VmRSS:") == 0) 
+            {
+                return line;
+            }
+        }
+    }
+    std::string get_total_memory() 
+    {
+        std::ifstream memInfo("/proc/meminfo");
+        std::string line;
+        
+        while (std::getline(memInfo, line)) {
+            if (line.compare(0, 9, "MemTotal:") == 0) 
+            {
+                return line;
+            }
+        }
+    }
+    std::string get_cpu_info() 
+    {
+        std::ifstream cpuInfoFile("/proc/cpuinfo");
+        std::stringstream cpuInfoStream;
+        cpuInfoStream << cpuInfoFile.rdbuf(); 
+        return cpuInfoStream.str();
+    }
+
 #pragma endregion
-#pragma region Base Sensor
-    constexpr char Sensor::EV3_TOUCH[];
-    constexpr char Sensor::EV3_COLOR[];
-    constexpr char Sensor::EV3_ULTRASONIC[];
-    constexpr char Sensor::EV3_GYRO[];
-    constexpr char Sensor::EV3_INFRARED[];
+#pragma region Constants
+    static const int bits_per_long = sizeof(long) * 8;
 
-    constexpr char Sensor::_DIRECTORY_BASE[];
-
-    const std::string Sensor::_DIRVER_NAME = "";
-
-    const std::vector<std::pair<std::string, int>> Sensor::_PRE_OPENS = 
+    const std::vector<std::pair<std::string, int>> _sensor_pre_opens = 
     {
         {"bin_data", O_RDONLY},
         {"bin_data_format", O_RDONLY},
@@ -53,19 +113,75 @@ namespace ev3fast{
         {"num_values", O_RDONLY},
         {"units", O_RDONLY}
     };
-
-    const std::unordered_map<std::string, std::pair<int, std::string>> Sensor::_BYTES_FMT = 
-    {
-        {"u8",     {1, "<B"}},
-        {"s8",     {1, "<b"}},
-        {"u16",    {2, "<H"}},
-        {"s16",    {2, "<h"}},
-        {"s16_be", {2, ">h"}},
-        {"s32",    {4, "<i"}},
-        {"float",  {4, "<f"}}
+    const std::vector<std::pair<std::string, int>> _motor_pre_opens = {
+        {"command", O_WRONLY},
+        {"duty_cycle", O_RDONLY},
+        {"duty_cycle_sp", O_RDWR},
+        {"polarity", O_RDWR},
+        // {"position", O_RDWR},
+        {"position_sp", O_RDWR},
+        {"ramp_down_sp", O_RDWR},
+        {"ramp_up_sp", O_RDWR},
+        {"speed", O_RDONLY},
+        {"speed_sp", O_RDWR},
+        {"state", O_RDONLY},
+        {"stop_action", O_RDWR},
+        {"time_sp", O_RDWR}
     };
+    const std::vector<std::pair<std::string, int>> _led_pre_opens
+    {
+        {"max_brightness", O_RDONLY},
+        {"brightness", O_RDWR},
+        {"trigger", O_RDWR},
+        // {"delay_on ", O_RDWR},
+        // {"delay_off ", O_RDWR},
+    };
+    const std::vector<std::pair<std::string, int>> _power_supply_pre_opens
+    {
+        {"current_now", O_RDONLY},
+        {"voltage_now", O_RDONLY},
+        {"voltage_max_design", O_RDONLY},
+        {"voltage_min_design", O_RDONLY},
+        {"technology", O_RDONLY},
+        {"type", O_RDONLY},
+    };
+#pragma endregion
+#pragma region Device
 
-    Sensor::Sensor(const std::string& port)
+    Device::Device(const std::string& port, const std::string& dir_base, const std::string& driver_name, const std::vector<std::pair<std::string, int>>& pre_opens)
+    : _DIRECTORY_BASE(dir_base),  
+      _DRIVER_NAME(driver_name),
+      _PRE_OPENS(pre_opens)  
+    {
+        connect(port);
+        pre_open();
+        pre_read();
+    }
+    Device::Device(const std::string& name, const std::string& dir_base, const std::string& driver_name, const std::vector<std::pair<std::string, int>>& pre_opens, const std::map<std::string, std::set<std::string>> &match)
+        : 
+        _DIRECTORY_BASE(dir_base),  
+      _DRIVER_NAME(driver_name),
+      _PRE_OPENS(pre_opens)  
+    {
+        connect(_DIRECTORY_BASE, name, match);
+        pre_open();
+        // pre_read();
+    }
+    Device::Device(const std::string &directory, const std::string &driver_name, const std::vector<std::pair<std::string, int>> &pre_opens) : 
+    _directory(directory),
+    _DRIVER_NAME(driver_name),
+    _PRE_OPENS(pre_opens)
+    {
+        pre_open();
+        pre_read();
+    }
+    Device::~Device()
+    {
+        for (auto& pair : _fd) {
+            close(pair.second);
+        }
+    }
+    void Device::connect(const std::string &port)
     {
         for (int i = 0; i < 10; i++)
         {
@@ -74,7 +190,6 @@ namespace ev3fast{
             {
                 try
                 {
-                    
                     if (get_file_content(directory + "address").find(port) != std::string::npos)
                     {
                         _directory = directory;
@@ -92,20 +207,61 @@ namespace ev3fast{
                 throw std::runtime_error("Port not set for a sensor");
             }
         }
-        
-        pre_read();
-        pre_open();
-        _currentMode = get_file_content(_directory + "mode");
     }
-    Sensor::~Sensor()
+    void Device::connect(const std::string &dir,const std::string &pattern,const std::map<std::string, std::set<std::string>> &match) noexcept
     {
-        for (auto& pair : _fd) {
-            close(pair.second);
+        using namespace std;
+
+        const size_t pattern_length = pattern.length();
+
+        struct dirent *dp;
+        DIR *dfd;
+
+        if ((dfd = opendir(dir.c_str())) != nullptr) {
+            while ((dp = readdir(dfd)) != nullptr) {
+                if (strncmp(dp->d_name, pattern.c_str(), pattern_length)==0) {
+                    try {
+                        _directory = dir + dp->d_name + '/';
+                        fprintf(stderr, "%s\n\n", _directory.c_str());
+                        bool bMatch = true;
+                        for (auto &m : match) {
+                            const auto &attribute = m.first;
+                            const auto &matches   = m.second;
+                            
+                            const auto strValue   = get_file_content(attribute);
+                            
+
+                            if (!matches.empty() && !matches.begin()->empty() &&
+                                    (matches.find(strValue) == matches.end()))
+                            {
+                                bMatch = false;
+                                break;
+                            }
+                        }
+
+                        if (bMatch) {
+                            closedir(dfd);
+                            return;
+                        }
+                        
+                    } 
+                    catch (const std::exception& e) 
+                    {  
+                        std::cerr << "Exception caught: " << e.what() << std::endl;
+                    } 
+
+                    // _directory.clear();
+                }
+            }
+            // fprintf(stderr, "1");
+            closedir(dfd);
+            // fprintf(stderr, "2");
+
         }
     }
-    void Sensor::pre_open()
+    void Device::pre_open()
     {
-        for (const auto& _pre_open : Sensor::_PRE_OPENS)
+        for (const auto& _pre_open : _PRE_OPENS)
         {
             std::string full_path = _directory + _pre_open.first;
             int fd = open(full_path.c_str(), _pre_open.second);
@@ -116,13 +272,12 @@ namespace ev3fast{
             _fd[_pre_open.first] = fd;
         }
     }
-    void Sensor::pre_read()
+    void Device::pre_read()
     {
         _address = get_pre_read_string("address");
         _driver_name = get_pre_read_string("driver_name");
-        _modes = get_pre_read_string("modes");
     }
-    std::string Sensor::get_pre_read_string(const std::string& attr_name) const
+    std::string Device::get_pre_read_string(const std::string& attr_name) const
     {
         std::string line;
         std::ifstream _stream(_directory + attr_name);  
@@ -130,12 +285,25 @@ namespace ev3fast{
         _stream.close();
         return rstrip(line);
     }
-
-    void Sensor::writeString(const std::string& attr_name, const char* c_string)
+    int Device::get_pre_read_int(const std::string &attr_name) const
+    {
+        std::string value = get_pre_read_string(attr_name);
+        if(value.empty())
+        {
+            return 0;
+        }
+        return std::stoi(value);
+    }
+    void Device::writeString(const std::string& attr_name, const char* c_string)
     {
         write(_fd.find(attr_name)->second, c_string, strlen(c_string));
     }
-    std::string Sensor::readString(int fd, size_t size) const
+    void Device::writeString(const int fd, const char* c_string)
+    {
+        write(fd, c_string, strlen(c_string));
+    }
+   
+    std::string Device::readString(int fd, size_t size) const
     {
         char* buffer = new char[size + 1];
         ssize_t bytesRead = read(fd, buffer, size);
@@ -148,7 +316,45 @@ namespace ev3fast{
         delete[] buffer;
         return result;
     }
+    char* Device::read_c_string(int fd, size_t size) const
+    {
+        char* buffer = new char[size];
+        read(fd, buffer, size);
+        return buffer;
+    }
 
+
+#pragma endregion
+#pragma region Base Sensor
+    constexpr char Sensor::EV3_TOUCH[];
+    constexpr char Sensor::EV3_COLOR[];
+    constexpr char Sensor::EV3_ULTRASONIC[];
+    constexpr char Sensor::EV3_GYRO[];
+    constexpr char Sensor::EV3_INFRARED[];
+
+    
+
+    const std::unordered_map<std::string, std::pair<int, std::string>> Sensor::_BYTES_FMT = 
+    {
+        {"u8",     {1, "<B"}},
+        {"s8",     {1, "<b"}},
+        {"u16",    {2, "<H"}},
+        {"s16",    {2, "<h"}},
+        {"s16_be", {2, ">h"}},
+        {"s32",    {4, "<i"}},
+        {"float",  {4, "<f"}}
+    };
+
+    void Sensor::pre_read()
+    {
+        Device::pre_read();
+        _modes = get_pre_read_string("modes");
+    }
+    Sensor::Sensor(const std::string &port, const std::string& driver_name) : Device(port, "/sys/class/lego-sensor/sensor", driver_name, _sensor_pre_opens)
+    {
+        _currentMode = get_file_content(_directory + "mode");
+    }
+    
     std::vector<char> Sensor::get_bin_data(const std::string& format)
     {
         int value_size = Sensor::_BYTES_FMT.find(get_bin_data_format())->second.first;
@@ -259,8 +465,6 @@ namespace ev3fast{
 
 #pragma endregion
 #pragma region GyroSensor
-    const std::string GyroSensor::_DIRVER_NAME = "lego-ev3-gyro";
-
     constexpr char GyroSensor::MODE_GYRO_ANG[];
     constexpr char GyroSensor::MODE_GYRO_CAL[];
     constexpr char GyroSensor::MODE_GYRO_FAS[];
@@ -270,7 +474,7 @@ namespace ev3fast{
     constexpr char GyroSensor::MODE_TILT_RATE[];
 
     // IMPORTANT to ensure before that mode is MODE_GYRO_ANG
-    GyroSensor::GyroSensor(const std::string& port) : Sensor(port)
+    GyroSensor::GyroSensor(const std::string& port) : Sensor(port, "lego-ev3-gyro")
     {
         calibrate_angle();
     }
@@ -314,7 +518,6 @@ namespace ev3fast{
     }
 #pragma endregion
 #pragma region ColorSensor
-    const std::string ColorSensor::_DIRVER_NAME = "lego-ev3-color";
 
     constexpr char ColorSensor::MODE_COL_REFLECT[];
     constexpr char ColorSensor::MODE_COL_AMBIENT[];
@@ -343,7 +546,7 @@ namespace ev3fast{
         "Brown"
     };
 
-    ColorSensor::ColorSensor(const std::string &port) : Sensor(port)
+    ColorSensor::ColorSensor(const std::string &port) : Sensor(port, "lego-ev3-color")
     {
         _red_max = 300;
         _green_max = 300;
@@ -469,29 +672,12 @@ namespace ev3fast{
     constexpr char Motor::STOP_ACTION_COAST[];
     constexpr char Motor::STOP_ACTION_HOLD[];
 
-    constexpr char Motor::_DIRECTORY_BASE[];
     constexpr double Motor::_ANGLE_TO_CM;
 
-    const std::string Motor::_DIRVER_NAME = "lego-ev3-m-motor";
     std::vector<std::pair<const char*, const char*>> Motor::speed_sp_table;
     bool Motor::cached = false;
-
-    const std::vector<std::pair<std::string, int>> Motor::PRE_OPENS = {
-        {"command", O_WRONLY},
-        {"duty_cycle", O_RDONLY},
-        {"duty_cycle_sp", O_RDWR},
-        {"polarity", O_RDWR},
-        {"position", O_RDWR},
-        {"position_sp", O_RDWR},
-        {"ramp_down_sp", O_RDWR},
-        {"ramp_up_sp", O_RDWR},
-        {"speed", O_RDONLY},
-        {"speed_sp", O_RDWR},
-        {"state", O_RDONLY},
-        {"stop_action", O_RDWR},
-        {"time_sp", O_RDWR}
-    };
-    Motor::Motor(const std::string& port)
+    
+    Motor::Motor(const std::string& port, const std::string& driver_name) : Device(port, "/sys/class/tacho-motor/motor", driver_name, _motor_pre_opens)
     {
         _max_speed = 1000;
         _count_per_rot = 360;
@@ -500,85 +686,23 @@ namespace ev3fast{
             cache_speed_sp_table();
             cached = true;
         }
-        for (int i = 0; i < 10; i++)
-        {
-            std::string directory = _DIRECTORY_BASE + std::to_string(i) + '/';
-            if(!port.empty())
-            {
-                try
-                {
-                    
-                    if (get_file_content(directory + "address").find(port) != std::string::npos)
-                    {
-                        _directory = directory;
-                        break;
-                    }
-                }
-                catch (const std::exception& e) 
-                {  
-                    std::cerr << "Exception caught: " << e.what() << std::endl;
-                }                
-            }
-            else
-            {
-                // could implement getting sensor based on driver_name
-                throw std::runtime_error("Port not set for a Motor");
-            }
-        }
-        pre_open();
-        pre_read();
-
         _max_rps = static_cast<double>(_max_speed) / static_cast<double>(_count_per_rot);
         _max_rpm = _max_rps * 60;
         _max_dps = _max_rps * 360;
         _max_dpm = _max_rpm * 360;
-    }
-    Motor::~Motor()
-    {
-        for (auto& pair : _fd) {
-            close(pair.second);
-        }
-    }
-    void Motor::pre_open()
-    {
-        for (const auto& _pre_open : PRE_OPENS)
-        {
-            std::string full_path = _directory + _pre_open.first;
-            int fd = open(full_path.c_str(), _pre_open.second);
-            if (fd == -1){
-                std::cerr << "Error opening file: " << full_path << '\n';
-                continue;
-            }
-            _fd[_pre_open.first] = fd;
-        }
+
+
+        _position_fd = open((_directory + "position").c_str(), O_RDWR);
     }
     void Motor::pre_read()
     {
-        _address = get_pre_read_string("address");
+        Device::pre_read();
         _commands = get_pre_read_string("commands");
         _count_per_rot = get_pre_read_int("count_per_rot");
         _count_per_m = get_pre_read_int("count_per_m");
         _full_travel_count = get_pre_read_int("full_travel_count");
-        _driver_name = get_pre_read_string("driver_name");
         _max_speed = get_pre_read_int("max_speed");
         _stop_actions = get_pre_read_string("stop_actions");
-    }
-    std::string Motor::get_pre_read_string(const std::string& attr_name) const
-    {
-        std::string line;
-        std::ifstream _stream(_directory + attr_name);  
-        std::getline(_stream, line);
-        _stream.close();
-        return rstrip(line);
-    }
-    int Motor::get_pre_read_int(const std::string &attr_name) const
-    {
-        std::string value = get_pre_read_string(attr_name);
-        if(value.empty())
-        {
-            return 0;
-        }
-        return std::stoi(value);
     }
     void Motor::cache_speed_sp_table()
     {
@@ -593,26 +717,6 @@ namespace ev3fast{
             speed_sp_table.emplace_back(buff1, buff2);
         }
     }
-
-    void Motor::writeString(const std::string& attr_name, const char* c_string)
-    {
-        write(_fd.find(attr_name)->second, c_string, strlen(c_string));
-    }
-
-    std::string Motor::readString(int fd, size_t size) const
-    {
-        char* buffer = new char[size + 1];
-        ssize_t bytesRead = read(fd, buffer, size);
-        if (bytesRead < 0) {
-            delete[] buffer;
-            return "1000000"; // could check error instead but this is quicker
-        }
-        buffer[bytesRead] = '\0';  // Null-terminate the string
-        std::string result(buffer);
-        delete[] buffer;
-        return result;
-    }
-
     Motor &Motor::set_command(const char *command)
     {
         writeString("command", command);
@@ -623,21 +727,26 @@ namespace ev3fast{
     {
         int fd = _fd.find("duty_cycle")->second;
         lseek(fd, 0, SEEK_SET);
-        return std::stoi(readString(fd, 100));
+        return std::stoi(readString(fd, 4));
     }
 
     int Motor::get_duty_cycle_sp() const
     {
         int fd = _fd.find("duty_cycle_sp")->second;
         lseek(fd, 0, SEEK_SET);
-        return std::stoi(readString(fd, 100));
+        return std::stoi(readString(fd, 4));
     }
 
     Motor &Motor::set_duty_cycle_sp(const int value)
     {
-        char* buffer = new char[20];
-        sprintf(buffer, "%d", value);
-        writeString("duty_cycle_sp", buffer);
+        if(value >= 0)
+        {
+            writeString("duty_cycle_sp", speed_sp_table[value].first);
+        }
+        else
+        {
+            writeString("duty_cycle_sp", speed_sp_table[-value].second);
+        }
         return *this;
     }
 
@@ -665,30 +774,36 @@ namespace ev3fast{
     {
         int fd = _fd.find("state")->second;
         lseek(fd, 0, SEEK_SET);
-        return readString(fd, 1024);
+        return readString(fd, 100);
     }
     std::string Motor::get_polarity() const
     {
         int fd = _fd.find("polarity")->second;
         lseek(fd, 0, SEEK_SET);
-        return readString(fd, 100);
+        return readString(fd, 15);
     }
     Motor &Motor::set_polarity(const char *value)
     {
         writeString("polarity", value);
         return *this;
     }
-    int Motor::get_position_angle() const
+    long int Motor::get_position_angle() const
     {
-        int fd = _fd.find("position")->second;
-        lseek(fd, 0, SEEK_SET);
-        return std::stoi(readString(fd, 100));
+        lseek(_position_fd, 0, SEEK_SET);
+        char* end;
+        long int value = std::strtol(read_c_string(_position_fd, 8), &end, 10);
+        return value;
     }
     Motor &Motor::set_position_angle(const int value)
     {
-        char* buffer = new char[5];
-        sprintf(buffer, "%d", value);
-        writeString("position", buffer);
+        if(value >= 0)
+        {
+            writeString(_position_fd, speed_sp_table[value].first);
+        }
+        else
+        {
+            writeString(_position_fd, speed_sp_table[-value].second);
+        }        
         return *this;
     }
     double Motor::get_position_cm() const
@@ -703,7 +818,7 @@ namespace ev3fast{
     {
         int fd = _fd.find("position_sp")->second;
         lseek(fd, 0, SEEK_SET);
-        return std::stoi(readString(fd, 100));
+        return std::stoi(readString(fd, 8));
     }
     Motor &Motor::set_position_sp(const int value)
     {
@@ -716,7 +831,7 @@ namespace ev3fast{
     {
         int fd = _fd.find("ramp_down_sp")->second;
         lseek(fd, 0, SEEK_SET);
-        return std::stoi(readString(fd, 100));
+        return std::stoi(readString(fd, 8));
     }
     Motor &Motor::set_ramp_down_sp(const int value)
     {
@@ -729,7 +844,7 @@ namespace ev3fast{
     {
         int fd = _fd.find("ramp_up_sp")->second;
         lseek(fd, 0, SEEK_SET);
-        return std::stoi(readString(fd, 100));
+        return std::stoi(readString(fd, 8));
     }
 
     Motor &Motor::set_ramp_up_sp(const int value)
@@ -743,13 +858,13 @@ namespace ev3fast{
     {
         int fd = _fd.find("speed")->second;
         lseek(fd, 0, SEEK_SET);
-        return std::stoi(readString(fd, 100));
+        return std::stoi(readString(fd, 5));
     }
     int Motor::get_speed_sp() const
     {
         int fd = _fd.find("speed_sp")->second;
         lseek(fd, 0, SEEK_SET);
-        return std::stoi(readString(fd, 100));
+        return std::stoi(readString(fd, 5));
     }
     Motor &Motor::set_speed_sp(const int value)
     {
@@ -767,7 +882,7 @@ namespace ev3fast{
     {
         int fd = _fd.find("stop_action")->second;
         lseek(fd, 0, SEEK_SET);
-        return readString(fd, 100);
+        return readString(fd, 15);
     }
     Motor &Motor::set_stop_action(const char *value)
     {
@@ -778,7 +893,7 @@ namespace ev3fast{
     {
         int fd = _fd.find("time_sp")->second;
         lseek(fd, 0, SEEK_SET);
-        return std::stoi(readString(fd, 40));
+        return std::stoi(readString(fd, 5));
     }
     Motor &Motor::set_time_sp(const int value)
     {
@@ -826,7 +941,6 @@ namespace ev3fast{
        set_command(COMMAND_RUN_TO_REL_POS);
        return *this;
     }
-
     Motor &Motor::stop(const char *stop_action)
     {
         // maybe remove param and this if for better performance?
@@ -839,6 +953,372 @@ namespace ev3fast{
     }
 
 #pragma endregion
+#pragma region MediumMotor
+MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"){}
+#pragma endregion
+#pragma region Led
+
+    // {"max_brightness", O_RDONLY},
+    // {"brightness", O_RDWR},
+    // {"trigger", O_RDWR},
+    // {"delay_on", O_RDWR},
+    // {"delay_off", O_RDWR},
+
+    Led::Led(const std::string& name) : Device(name, "/sys/class/leds/", "lego-ev3-led", _led_pre_opens, std::map<std::string, std::set<std::string>>()){} // driver_name is probably wrong
+
+    int Led::get_max_brightness() const
+    {
+        int fd = _fd.find("max_brightness")->second;
+        lseek(fd, 0, SEEK_SET);
+        return std::stoi(readString(fd, 4));
+    }
+
+    int Led::get_brightness() const
+    {
+        int fd = _fd.find("brightness")->second;
+        lseek(fd, 0, SEEK_SET);
+        return std::stoi(readString(fd, 4));
+    }
+    Led &Led::set_brightness(const int value)
+    {
+        char* buffer = new char[5];
+        sprintf(buffer, "%d", value);
+        writeString("brightness", buffer);
+        return *this;
+    }
+    std::string Led::get_triggers() const
+    {
+        int fd = _fd.find("trigger")->second;
+        lseek(fd, 0, SEEK_SET);
+        return rstrip(readString(fd, 100));
+    }
+    std::string Led::get_trigger() const
+    {
+        int fd = _fd.find("trigger")->second;
+        lseek(fd, 0, SEEK_SET);
+        return readString(fd, 10);
+    }
+    Led &Led::set_trigger(const char* value)
+    {
+        writeString("trigger", value);
+        return *this;
+    }
+    // int Led::get_delay_on() const
+    // {
+    //     int fd = _fd.find("delay_on")->second;
+    //     lseek(fd, 0, SEEK_SET);
+    //     return std::stoi(readString(fd, 40));
+    // }
+    // Led &Led::set_delay_on(const int value)
+    // {
+    //     char* buffer = new char[5];
+    //     sprintf(buffer, "%d", value);
+    //     writeString("delay_on", buffer);
+    //     return *this;
+    // }
+    // int Led::get_delay_off() const
+    // {
+    //     int fd = _fd.find("delay_off")->second;
+    //     lseek(fd, 0, SEEK_SET);
+    //     return std::stoi(readString(fd, 40));
+    // }
+    // Led &Led::set_delay_off(const int value)
+    // {
+    //     char* buffer = new char[5];
+    //     sprintf(buffer, "%d", value);
+    //     writeString("delay_off", buffer);
+    //     return *this;
+    // }
+    double Led::get_brightness_pct() const
+    {
+        return static_cast<double>(get_brightness()) / get_max_brightness();
+    }
+    Led &Led::set_brightness_pct(double value)
+    {
+        return set_brightness(value * get_max_brightness());
+    }
+    void Led::on()
+    {
+        set_brightness(get_max_brightness()); 
+    }
+    void Led::off()
+    {
+        set_brightness(0);
+    }
+    void Led::all_off()
+    {
+        red_left.off();
+        red_right.off();
+        green_left.off();
+        green_right.off();
+    }
+    void Led::set_all(const int red, const int green)
+    {
+        red_left.set_brightness(red);
+        red_right.set_brightness(red);
+        green_left.set_brightness(green);
+        green_right.set_brightness(green);
+    }
+    Led Led::red_left{"led0:red:brick-status"};
+    Led Led::red_right{"led1:red:brick-status"};
+    Led Led::green_left{"led0:green:brick-status"};
+    Led Led::green_right{"led1:green:brick-status"};
+
+#pragma endregion
+#pragma region PowerSupply
+
+    PowerSupply::PowerSupply() : Device("/sys/class/power_supply/lego-ev3-battery/", "lego-ev3-battery" , _power_supply_pre_opens){}
+
+    // in microamps
+    int PowerSupply::get_measured_current() const
+    {
+        int fd = _fd.find("current_now")->second;
+        lseek(fd, 0, SEEK_SET);
+        return std::stoi(readString(fd, 10));
+    }
+    // in microvolts
+    int PowerSupply::get_measured_voltage() const
+    {
+        int fd = _fd.find("voltage_now")->second;
+        lseek(fd, 0, SEEK_SET);
+        return std::stoi(readString(fd, 10));
+    }
+    int PowerSupply::get_max_voltage() const
+    {
+        int fd = _fd.find("voltage_max_design")->second;
+        lseek(fd, 0, SEEK_SET);
+        return std::stoi(readString(fd, 10));
+    }
+    int PowerSupply::get_min_voltage() const
+    {
+        int fd = _fd.find("voltage_min_design")->second;
+        lseek(fd, 0, SEEK_SET);
+        return std::stoi(readString(fd, 10));
+    }
+    std::string PowerSupply::get_technology() const
+    {
+        int fd = _fd.find("technology")->second;
+        lseek(fd, 0, SEEK_SET);
+        return readString(fd, 10);
+    }
+    std::string PowerSupply::get_type() const
+    {
+        int fd = _fd.find("type")->second;
+        lseek(fd, 0, SEEK_SET);
+        return readString(fd, 10);
+    }
+    double PowerSupply::get_measured_amps() const
+    {
+        return static_cast<double>(get_measured_current()) / 1000000.0;
+    }
+    double PowerSupply::get_measured_volts() const
+    {
+        return static_cast<double>(get_measured_voltage()) / 1000000.0;
+    }
+
+    PowerSupply PowerSupply::battery;
+
+
+#pragma endregion
+#pragma region Button
+
+    Button::file_descriptor::file_descriptor(const char *path, int flags)
+        : _fd(open(path, flags)){}
+    Button::file_descriptor::~file_descriptor() 
+    {
+        if (_fd != -1) close(_fd);
+    }
+    Button::Button(int bit)
+        : _bit(bit),
+        _buf((KEY_CNT + bits_per_long - 1) / bits_per_long),
+        _fd( new file_descriptor("/dev/input/by-path/platform-gpio_keys-event", O_RDONLY) ){ }
+
+    bool Button::pressed() const 
+    {
+    #ifndef NO_LINUX_HEADERS
+        if (ioctl(*_fd, EVIOCGKEY(_buf.size()), _buf.data()) < 0) 
+        {
+            // handle error
+        }
+    #endif
+        return (_buf[_bit / bits_per_long] & 1 << (_bit % bits_per_long));
+    }
+
+    bool Button::process() 
+    {
+        bool new_state = pressed();
+
+        if (new_state != _state) 
+        {
+            _state = new_state;
+            if (onclick) onclick(new_state);
+            return true;
+        }
+
+        return false;
+    }
+
+    #ifndef NO_LINUX_HEADERS
+    Button Button::back (KEY_BACKSPACE);
+    Button Button::left (KEY_LEFT);
+    Button Button::right(KEY_RIGHT);
+    Button Button::up   (KEY_UP);
+    Button Button::down (KEY_DOWN);
+    Button Button::enter(KEY_ENTER);
+    #endif
+
+    bool Button::process_all() {
+        std::array<bool, 6> changed{{
+            back. process(),
+                left. process(),
+                right.process(),
+                up.   process(),
+                down. process(),
+                enter.process()
+        }};
+        return std::any_of(changed.begin(), changed.end(), [](bool c){ return c; });
+    }
+#pragma endregion
+#pragma region Sound
+    void Sound::beep(const std::string &args, bool bSynchronous) 
+    {
+        std::ostringstream cmd;
+        cmd << "/usr/bin/beep " << args;
+        if (!bSynchronous) cmd << " &";
+        std::system(cmd.str().c_str());
+    }
+    void Sound::tone(
+            const std::vector< std::vector<float> > &sequence,
+            bool bSynchronous
+            )
+    {
+        std::ostringstream args;
+        bool first = true;
+
+        for(auto v : sequence) {
+            if (first) 
+            {
+                first = false;
+            } else 
+            {
+                args << " -n";
+            }
+
+            if (v.size() > 0) 
+            {
+                args << " -f " << v[0];
+            } else {
+                continue;
+            }
+
+            if (v.size() > 1) 
+            {
+                args << " -l " << v[1];
+            } else {
+                continue;
+            }
+
+            if (v.size() > 2) 
+            {
+                args << " -D " << v[2];
+            } else {
+                continue;
+            }
+        }
+
+        beep(args.str(), bSynchronous);
+    }
+
+    void Sound::tone(float frequency, float ms, bool bSynchronous) 
+    {
+        tone({{frequency, ms, 0.0f}}, bSynchronous);
+    }
+
+    void Sound::play(const std::string &soundfile, bool bSynchronous) 
+    {
+        std::ostringstream cmd;
+        cmd << "/usr/bin/aplay -q " << soundfile;
+
+        if (!bSynchronous) cmd << " &";
+
+        std::system(cmd.str().c_str());
+    }
+
+    void Sound::speak(const std::string &text, bool bSynchronous) 
+    {
+        std::ostringstream cmd;
+
+        cmd << "/usr/bin/espeak -a 200 --stdout \"" << text << "\""
+            << " | /usr/bin/aplay -q";
+
+        if (!bSynchronous) cmd << " &";
+
+        std::system(cmd.str().c_str());
+    }
+#pragma endregion
+#pragma region Lcd
+    Lcd::Lcd() :
+        _fb(nullptr), _fbsize(0), _llength(0), _xres(0), _yres(0), _bpp(0)
+    {
+        init();
+    }
+
+    //-----------------------------------------------------------------------------
+    Lcd::~Lcd() 
+    {
+        deinit();
+    }
+
+    //-----------------------------------------------------------------------------
+    void Lcd::fill(unsigned char pixel) 
+    {
+        if (_fb && _fbsize) 
+        {
+            memset(_fb, pixel, _fbsize);
+        }
+    }
+
+    //-----------------------------------------------------------------------------
+    void Lcd::init() 
+    {
+        using namespace std;
+
+    #ifdef _LINUX_FB_H
+        int fbf = open("/dev/fb0", O_RDWR);
+        if (fbf < 0)
+            return;
+
+        fb_fix_screeninfo i;
+        if (ioctl(fbf, FBIOGET_FSCREENINFO, &i) < 0)
+            return;
+
+        _fbsize  = i.smem_len;
+        _llength = i.line_length;
+
+        _fb = (unsigned char*)mmap(NULL, _fbsize, PROT_READ|PROT_WRITE, MAP_SHARED, fbf, 0);
+        if (_fb == nullptr)
+            return;
+
+        fb_var_screeninfo v;
+
+        if (ioctl(fbf, FBIOGET_VSCREENINFO, &v) < 0)
+            return;
+
+        _xres = v.xres;
+        _yres = v.yres;
+        _bpp  = v.bits_per_pixel;
+    #endif
+    }
+    void Lcd::deinit() 
+    {
+        if (_fb) 
+        {
+            munmap(_fb, 0);
+        }
+
+        _fbsize = 0;
+    }
+#pragma endregion
 #pragma region Stopwatch
     Stopwatch::Stopwatch() : running(false), elapsed(std::chrono::duration<double>::zero()) {}
 
@@ -848,19 +1328,16 @@ namespace ev3fast{
             startTime = std::chrono::steady_clock::now();
         }
     }
-
     void Stopwatch::stop() {
         if (running) {
             elapsed += std::chrono::steady_clock::now() - startTime;
             running = false;
         }
     }
-
     void Stopwatch::reset() {
         running = false;
         elapsed = std::chrono::duration<double>::zero();
     }
-
     double Stopwatch::elapsedSeconds() const {
         if (running) {
             return elapsed.count() + std::chrono::duration<double>(std::chrono::steady_clock::now() - startTime).count();
@@ -869,4 +1346,5 @@ namespace ev3fast{
         }
     }
 #pragma endregion
+
 }

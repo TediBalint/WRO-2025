@@ -2,20 +2,19 @@
 
 #include <map>
 #include <set>
-#include <string>
-#include <tuple>
 #include <vector>
 #include <algorithm>
 #include <unordered_map>
-#include <unistd.h>  
-#include <utility>
-#include <fcntl.h>
-#include <fstream>
+#include <functional>
+#include <memory>
 #include <chrono>
-#include <sstream>
 
-namespace ev3fast{
+// arm-linux-gnueabi-g++ -o main test.cpp ev3fast.cpp
 
+namespace ev3fast
+{
+
+#pragma region Constants
 constexpr char INPUT_1[]  = "ev3-ports:in1";  //!< Sensor port 1
 constexpr char INPUT_2[]  = "ev3-ports:in2";  //!< Sensor port 2
 constexpr char INPUT_3[]  = "ev3-ports:in3";  //!< Sensor port 3
@@ -26,28 +25,62 @@ constexpr char OUTPUT_B[] = "ev3-ports:outB"; //!< Motor port B
 constexpr char OUTPUT_C[] = "ev3-ports:outC"; //!< Motor port C
 constexpr char OUTPUT_D[] = "ev3-ports:outD"; //!< Motor port D
 
+extern const std::vector<std::pair<std::string, int>> _sensor_pre_opens;
+extern const std::vector<std::pair<std::string, int>> _motor_pre_opens;
+#pragma endregion
+#pragma region Other Functions
 std::string rstrip(const std::string& str);
+char* rstrip(const char* str);
 std::string get_file_content(const std::string& filePath);
 
 // time in seconds
+
 void sleep(const double time);
+void sleep(const int time);
+std::string get_memory_usage();
+std::string get_total_memory();
+std::string get_cpu_info();
+#pragma endregion
+#pragma region Class Headers
 
-class Sensor
+class Device 
 {
-    private:
-        void pre_open();
-        void pre_read();
-        std::string get_pre_read_string(const std::string& attr_name) const;
-    
-    protected:
-        static const std::string _DIRVER_NAME;
-        std::unordered_map<std::string, int> _fd;
-        
-        std::string _address;
-        std::string _driver_name;
-        std::string _modes;
+    public:
+        Device(const std::string& port, const std::string& dir_base, const std::string& driver_name, const std::vector<std::pair<std::string, int>>& pre_opens);
+        Device(const std::string& name, const std::string& dir_base, const std::string& driver_name, const std::vector<std::pair<std::string, int>>& pre_opens, const std::map<std::string, std::set<std::string>> &match);
+        Device(const std::string& directory, const std::string& driver_name, const std::vector<std::pair<std::string, int>>& pre_opens);
+        virtual ~Device();
 
+    protected:
+        std::string _DIRECTORY_BASE;
+        std::string _DRIVER_NAME;
+        std::vector<std::pair<std::string, int>> _PRE_OPENS;  
+        void pre_open();
+        virtual void pre_read();
+        
+        std::string get_pre_read_string(const std::string& attr_name) const;
+        int get_pre_read_int(const std::string& attr_name) const;
+
+        void writeString(const std::string& attr_name, const char* c_string);
+        void writeString(const int fd, const char* c_string);
+        std::string readString(int fd, size_t size) const;
+        char* read_c_string(int fd, size_t size) const;
+
+        std::unordered_map<std::string, int> _fd;
         std::string _directory;
+
+        // Replace with your actual class attributes
+        std::string _address;
+        std::string _driver_name;       
+    private:
+        void connect(const std::string &dir, const std::string &pattern, const std::map<std::string, std::set<std::string>> &match) noexcept;
+        void connect(const std::string& port);
+};
+
+class Sensor : public Device
+{    
+    protected:        
+        std::string _modes;
         std::string _currentMode;
         std::string _bin_data_format_mode;
         std::string _decimals_mode;
@@ -57,27 +90,20 @@ class Sensor
         int _decimals;
         int _num_values;
         std::string _units;
-        std::string _bin_data_format;
-        
-        void writeString(const std::string& path, const char* c_string);
-        std::string readString(int fd, size_t size) const;
-        
-    public:
-        
+        std::string _bin_data_format;       
 
+        void pre_read() override; 
+    public:
         static constexpr char EV3_TOUCH[]      = "lego-ev3-touch";
         static constexpr char EV3_COLOR[]      = "lego-ev3-color";
         static constexpr char EV3_ULTRASONIC[] = "lego-ev3-us";
         static constexpr char EV3_GYRO[]       = "lego-ev3-gyro";
         static constexpr char EV3_INFRARED[]   = "lego-ev3-ir";
-
-        static constexpr char _DIRECTORY_BASE[] = "/sys/class/lego-sensor/sensor";
         
-        static const std::vector<std::pair<std::string, int>> _PRE_OPENS;    
+          
         static const std::unordered_map<std::string, std::pair<int, std::string>> _BYTES_FMT; 
 
-        Sensor(const std::string& port);
-        ~Sensor();
+        Sensor(const std::string& port, const std::string& driver_name);
 
         std::vector<char> get_bin_data(const std::string& format = "");
         std::string get_bin_data_format();
@@ -99,7 +125,8 @@ class Sensor
         void ensure_mode(const char* mode);
 };
     
-class GyroSensor : public Sensor {
+class GyroSensor : public Sensor 
+{
 
     protected:
         static const std::string _DIRVER_NAME;
@@ -165,29 +192,18 @@ class ColorSensor : public Sensor
 
         void calibrate_white();
 
-        // arm-linux-gnueabi-g++ -o main test.cpp ev3fast.cpp
+       
 
 
         
 };
 
-class Motor
+class Motor : public Device
 {
     private:
-        
-        void pre_open();
-        void pre_read();
-        std::string get_pre_read_string(const std::string& attr_name) const;
-        int get_pre_read_int(const std::string& attr_name) const;
 
-        void writeString(const std::string& attr_name, const char* c_string);
-        std::string readString(int fd, size_t size) const;
-
-        std::unordered_map<std::string, int> _fd;
-        
         static const std::vector<std::pair<std::string, int>> PRE_OPENS;
         static constexpr double _ANGLE_TO_CM = 20.454545; // 360 / 17.6
-        static constexpr char _DIRECTORY_BASE[] = "/sys/class/tacho-motor/motor";
         static void cache_speed_sp_table();
         static std::vector<std::pair<const char*, const char*>> speed_sp_table;
         static bool cached;
@@ -198,18 +214,17 @@ class Motor
         double _max_dpm;
 
         // pre_reads
-        std::string _address;
         std::string _commands;
         int _count_per_rot;
         int _count_per_m;
         int _full_travel_count;        
-        std::string _driver_name;
         int _max_speed;
         std::string _stop_actions;
 
-        std::string _directory;
+        int _position_fd;
+
     protected:
-        static const std::string _DIRVER_NAME;
+        void pre_read() override;
         
     public:
         
@@ -236,8 +251,7 @@ class Motor
         static constexpr char STOP_ACTION_COAST[] = "coast";
         static constexpr char STOP_ACTION_HOLD[] = "hold";
 
-        Motor(const std::string& port);
-        ~Motor();
+        Motor(const std::string& port, const std::string& driver_name);
 
         Motor& set_command(const char* value);
 
@@ -257,7 +271,7 @@ class Motor
         std::string get_polarity() const;
         Motor& set_polarity(const char* value);
 
-        int get_position_angle() const;
+        long int get_position_angle() const;
         Motor& set_position_angle(const int value);
 
         double get_position_cm() const;
@@ -295,8 +309,150 @@ class Motor
         // run_forever_async?, stop_async?
         
 };
+class MediumMotor : public Motor
+{
+    public:
+        MediumMotor(const std::string& port);
+};
 
-class Stopwatch {
+class Led : public Device
+{
+    public:
+        Led(const std::string& name);
+
+        int get_max_brightness() const;
+
+        int get_brightness() const;
+        Led& set_brightness(const int value);
+
+        std::string get_triggers() const;
+
+        std::string get_trigger() const;
+        Led& set_trigger(const char* value);
+            
+        // int get_delay_on() const;
+        // Led& set_delay_on(const int value);
+
+        // int get_delay_off() const;
+        // Led& set_delay_off(const int value);
+
+        double get_brightness_pct() const;
+        Led& set_brightness_pct(const double value);
+
+        void on();
+        void off();
+
+        static void all_off();
+        static void set_all(const int red, const int green);
+
+        static Led red_left;
+        static Led red_right;
+        static Led green_left;
+        static Led green_right;
+
+        // void flash(const unsigned on_ms, const unsigned off_ms);
+};
+
+class PowerSupply : public Device
+{
+    public:
+        PowerSupply();
+
+        int get_measured_current() const;
+        int get_measured_voltage() const;
+
+        int get_max_voltage() const;
+        int get_min_voltage() const;
+        
+        std::string get_technology() const;
+        std::string get_type() const;
+
+        double get_measured_amps() const;
+        double get_measured_volts() const;
+
+        static PowerSupply battery;
+};
+
+class Button
+{
+    public:
+        Button(int bit);
+
+        bool pressed() const;
+
+        std::function<void(bool)> onclick;
+
+        bool process();
+
+        static Button back;
+        static Button left;
+        static Button right;
+        static Button up;
+        static Button down;
+        static Button enter;
+
+        static bool process_all();
+
+    private:
+        int _bit;
+        bool _state = false;
+        std::vector<unsigned long> _buf;
+
+        struct file_descriptor {
+            int _fd;
+
+            file_descriptor(const char *path, int flags);
+            ~file_descriptor();
+            operator int() { return _fd; }
+        };
+
+        std::shared_ptr<file_descriptor> _fd;
+};
+
+class Sound 
+{
+    public:
+        static void beep(const std::string &args = "", bool bSynchronous = false);
+        static void tone(float frequency, float ms, bool bSynchronous = false);
+        static void tone(const std::vector< std::vector<float> > &sequence, bool bSynchronous = false);
+        static void play(const std::string &soundfile, bool bSynchronous = false);
+        static void speak(const std::string &text, bool bSynchronous = false);
+};
+
+class Lcd 
+{
+    public:
+        Lcd();
+        ~Lcd();
+
+        bool is_available() const { return _fb != nullptr; }
+
+        uint32_t get_resolution_x()   const { return _xres; }
+        uint32_t get_resolution_y()   const { return _yres; }
+        uint32_t get_bits_per_pixel() const { return _bpp; }
+
+        uint32_t get_frame_buffer_size() const { return _fbsize; }
+        uint32_t get_line_length()       const { return _llength; }
+
+        unsigned char *get_frame_buffer() { return _fb; }
+
+        void fill(unsigned char pixel);
+
+    protected:
+        void init();
+        void deinit();
+
+    private:
+        unsigned char *_fb;
+        uint32_t _fbsize;
+        uint32_t _llength;
+        uint32_t _xres;
+        uint32_t _yres;
+        uint32_t _bpp;
+};
+
+class Stopwatch 
+{
     public:
         Stopwatch();
 
@@ -310,6 +466,6 @@ class Stopwatch {
         std::chrono::time_point<std::chrono::steady_clock> startTime;
         std::chrono::duration<double> elapsed;
     };
-
+#pragma endregion
 
 }
