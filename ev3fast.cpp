@@ -107,6 +107,15 @@ namespace ev3fast{
         // {"delay_on ", O_RDWR},
         // {"delay_off ", O_RDWR},
     };
+    const std::vector<std::pair<std::string, int>> _power_supply_pre_opens
+    {
+        {"current_now", O_RDONLY},
+        {"voltage_now", O_RDONLY},
+        {"voltage_max_design", O_RDONLY},
+        {"voltage_min_design", O_RDONLY},
+        {"technology", O_RDONLY},
+        {"type", O_RDONLY},
+    };
 
 #pragma region Device
 
@@ -118,9 +127,8 @@ namespace ev3fast{
         connect(port);
         pre_open();
         pre_read();
-        
     }
-    Device::Device(const std::string& dir_base, const std::string& name, const std::map<std::string, std::set<std::string>> &match, const std::string& driver_name, const std::vector<std::pair<std::string, int>>& pre_opens)
+    Device::Device(const std::string& name, const std::string& dir_base, const std::string& driver_name, const std::vector<std::pair<std::string, int>>& pre_opens, const std::map<std::string, std::set<std::string>> &match)
         : 
         _DIRECTORY_BASE(dir_base),  
       _DRIVER_NAME(driver_name),
@@ -130,7 +138,16 @@ namespace ev3fast{
         pre_open();
         // pre_read();
     }
-    Device::~Device() {
+    Device::Device(const std::string &directory, const std::string &driver_name, const std::vector<std::pair<std::string, int>> &pre_opens) : 
+    _directory(directory),
+    _DRIVER_NAME(driver_name),
+    _PRE_OPENS(pre_opens)
+    {
+        pre_open();
+        pre_read();
+    }
+    Device::~Device()
+    {
         for (auto& pair : _fd) {
             close(pair.second);
         }
@@ -176,7 +193,7 @@ namespace ev3fast{
                 if (strncmp(dp->d_name, pattern.c_str(), pattern_length)==0) {
                     try {
                         _directory = dir + dp->d_name + '/';
-                       
+                        fprintf(stderr, "%s\n\n", _directory.c_str());
                         bool bMatch = true;
                         for (auto &m : match) {
                             const auto &attribute = m.first;
@@ -901,20 +918,20 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
     // {"delay_on", O_RDWR},
     // {"delay_off", O_RDWR},
 
-    Led::Led(const std::string& name) : Device("/sys/class/leds/", name, std::map<std::string, std::set<std::string>>(), "IDK", _led_pre_opens){}
+    Led::Led(const std::string& name) : Device(name, "/sys/class/leds/", "lego-ev3-led", _led_pre_opens, std::map<std::string, std::set<std::string>>()){} // driver_name is probably wrong
 
     int Led::get_max_brightness() const
     {
         int fd = _fd.find("max_brightness")->second;
         lseek(fd, 0, SEEK_SET);
-        return std::stoi(readString(fd, 32));
+        return std::stoi(readString(fd, 4));
     }
 
     int Led::get_brightness() const
     {
         int fd = _fd.find("brightness")->second;
         lseek(fd, 0, SEEK_SET);
-        return std::stoi(readString(fd, 32));
+        return std::stoi(readString(fd, 4));
     }
     Led &Led::set_brightness(const int value)
     {
@@ -927,13 +944,13 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
     {
         int fd = _fd.find("trigger")->second;
         lseek(fd, 0, SEEK_SET);
-        return rstrip(readString(fd, 1024));
+        return rstrip(readString(fd, 100));
     }
     std::string Led::get_trigger() const
     {
         int fd = _fd.find("trigger")->second;
         lseek(fd, 0, SEEK_SET);
-        return readString(fd, 100);
+        return readString(fd, 10);
     }
     Led &Led::set_trigger(const char* value)
     {
@@ -1002,6 +1019,61 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
     Led Led::green_right{"led1:green:brick-status"};
 
 #pragma endregion
+#pragma region PowerSupply
+
+    PowerSupply::PowerSupply() : Device("/sys/class/power_supply/lego-ev3-battery/", "lego-ev3-battery" , _power_supply_pre_opens){}
+
+    // in microamps
+    int PowerSupply::get_measured_current() const
+    {
+        int fd = _fd.find("current_now")->second;
+        lseek(fd, 0, SEEK_SET);
+        return std::stoi(readString(fd, 10));
+    }
+    // in microvolts
+    int PowerSupply::get_measured_voltage() const
+    {
+        int fd = _fd.find("voltage_now")->second;
+        lseek(fd, 0, SEEK_SET);
+        return std::stoi(readString(fd, 10));
+    }
+    int PowerSupply::get_max_voltage() const
+    {
+        int fd = _fd.find("voltage_max_design")->second;
+        lseek(fd, 0, SEEK_SET);
+        return std::stoi(readString(fd, 10));
+    }
+    int PowerSupply::get_min_voltage() const
+    {
+        int fd = _fd.find("voltage_min_design")->second;
+        lseek(fd, 0, SEEK_SET);
+        return std::stoi(readString(fd, 10));
+    }
+    std::string PowerSupply::get_technology() const
+    {
+        int fd = _fd.find("technology")->second;
+        lseek(fd, 0, SEEK_SET);
+        return readString(fd, 10);
+    }
+    std::string PowerSupply::get_type() const
+    {
+        int fd = _fd.find("type")->second;
+        lseek(fd, 0, SEEK_SET);
+        return readString(fd, 10);
+    }
+    double PowerSupply::get_measured_amps() const
+    {
+        return static_cast<double>(get_measured_current()) / 1000000.0;
+    }
+    double PowerSupply::get_measured_volts() const
+    {
+        return static_cast<double>(get_measured_voltage()) / 1000000.0;
+    }
+
+    PowerSupply PowerSupply::battery;
+
+
+#pragma endregion
 #pragma region Stopwatch
     Stopwatch::Stopwatch() : running(false), elapsed(std::chrono::duration<double>::zero()) {}
 
@@ -1011,19 +1083,16 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
             startTime = std::chrono::steady_clock::now();
         }
     }
-
     void Stopwatch::stop() {
         if (running) {
             elapsed += std::chrono::steady_clock::now() - startTime;
             running = false;
         }
     }
-
     void Stopwatch::reset() {
         running = false;
         elapsed = std::chrono::duration<double>::zero();
     }
-
     double Stopwatch::elapsedSeconds() const {
         if (running) {
             return elapsed.count() + std::chrono::duration<double>(std::chrono::steady_clock::now() - startTime).count();
@@ -1032,5 +1101,7 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
         }
     }
 #pragma endregion
+
     
+
 }

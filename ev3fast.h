@@ -41,11 +41,12 @@ std::string get_total_memory();
 std::string get_cpu_info();
 
 
-class Device {
+class Device 
+{
     public:
         Device(const std::string& port, const std::string& dir_base, const std::string& driver_name, const std::vector<std::pair<std::string, int>>& pre_opens);
-        Device(const std::string& dir_base, const std::string& name, const std::map<std::string, std::set<std::string>> &match, const std::string& driver_name, const std::vector<std::pair<std::string, int>>& pre_opens);
-        
+        Device(const std::string& name, const std::string& dir_base, const std::string& driver_name, const std::vector<std::pair<std::string, int>>& pre_opens, const std::map<std::string, std::set<std::string>> &match);
+        Device(const std::string& directory, const std::string& driver_name, const std::vector<std::pair<std::string, int>>& pre_opens);
         virtual ~Device();
 
     protected:
@@ -120,7 +121,8 @@ class Sensor : public Device
         void ensure_mode(const char* mode);
 };
     
-class GyroSensor : public Sensor {
+class GyroSensor : public Sensor 
+{
 
     protected:
         static const std::string _DIRVER_NAME;
@@ -307,28 +309,8 @@ class MediumMotor : public Motor
         MediumMotor(const std::string& port);
 };
 
-class Stopwatch {
-    public:
-        Stopwatch();
-
-        void start();
-        void stop();
-        void reset();
-        double elapsedSeconds() const;
-
-    private:
-        bool running;
-        std::chrono::time_point<std::chrono::steady_clock> startTime;
-        std::chrono::duration<double> elapsed;
-    };
-
-
-// /sys/class/leds
-
 class Led : public Device
 {
-    
-
     public:
         Led(const std::string& name);
 
@@ -364,5 +346,42 @@ class Led : public Device
 
         // void flash(const unsigned on_ms, const unsigned off_ms);
 };
+
+class PowerSupply : public Device
+{
+    public:
+        PowerSupply();
+
+        int get_measured_current() const;
+        int get_measured_voltage() const;
+
+        int get_max_voltage() const;
+        int get_min_voltage() const;
+        
+        std::string get_technology() const;
+        std::string get_type() const;
+
+        double get_measured_amps() const;
+        double get_measured_volts() const;
+
+        static PowerSupply battery;
+};
+
+class Stopwatch 
+{
+    public:
+        Stopwatch();
+
+        void start();
+        void stop();
+        void reset();
+        double elapsedSeconds() const;
+
+    private:
+        bool running;
+        std::chrono::time_point<std::chrono::steady_clock> startTime;
+        std::chrono::duration<double> elapsed;
+    };
+
 
 }
