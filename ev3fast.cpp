@@ -2,9 +2,7 @@
 
 
 #include <string>
-
 #include <cstring>
-
 #include <sstream>
 #include <iostream>
 #include <fstream> 
@@ -26,7 +24,9 @@
 #  include <linux/input.h>
 #endif
 
-namespace ev3fast{
+namespace ev3fast
+{
+
 #pragma region Other Funcs
     std::string rstrip(const std::string& str) 
     {
@@ -1150,7 +1150,8 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
     }
 #pragma endregion
 #pragma region Sound
-    void Sound::beep(const std::string &args, bool bSynchronous) {
+    void Sound::beep(const std::string &args, bool bSynchronous) 
+    {
         std::ostringstream cmd;
         cmd << "/usr/bin/beep " << args;
         if (!bSynchronous) cmd << " &";
@@ -1165,25 +1166,30 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
         bool first = true;
 
         for(auto v : sequence) {
-            if (first) {
+            if (first) 
+            {
                 first = false;
-            } else {
+            } else 
+            {
                 args << " -n";
             }
 
-            if (v.size() > 0) {
+            if (v.size() > 0) 
+            {
                 args << " -f " << v[0];
             } else {
                 continue;
             }
 
-            if (v.size() > 1) {
+            if (v.size() > 1) 
+            {
                 args << " -l " << v[1];
             } else {
                 continue;
             }
 
-            if (v.size() > 2) {
+            if (v.size() > 2) 
+            {
                 args << " -D " << v[2];
             } else {
                 continue;
@@ -1193,11 +1199,13 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
         beep(args.str(), bSynchronous);
     }
 
-    void Sound::tone(float frequency, float ms, bool bSynchronous) {
+    void Sound::tone(float frequency, float ms, bool bSynchronous) 
+    {
         tone({{frequency, ms, 0.0f}}, bSynchronous);
     }
 
-    void Sound::play(const std::string &soundfile, bool bSynchronous) {
+    void Sound::play(const std::string &soundfile, bool bSynchronous) 
+    {
         std::ostringstream cmd;
         cmd << "/usr/bin/aplay -q " << soundfile;
 
@@ -1206,7 +1214,8 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
         std::system(cmd.str().c_str());
     }
 
-    void Sound::speak(const std::string &text, bool bSynchronous) {
+    void Sound::speak(const std::string &text, bool bSynchronous) 
+    {
         std::ostringstream cmd;
 
         cmd << "/usr/bin/espeak -a 200 --stdout \"" << text << "\""
@@ -1215,6 +1224,69 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
         if (!bSynchronous) cmd << " &";
 
         std::system(cmd.str().c_str());
+    }
+#pragma endregion
+#pragma region Lcd
+    Lcd::Lcd() :
+        _fb(nullptr), _fbsize(0), _llength(0), _xres(0), _yres(0), _bpp(0)
+    {
+        init();
+    }
+
+    //-----------------------------------------------------------------------------
+    Lcd::~Lcd() 
+    {
+        deinit();
+    }
+
+    //-----------------------------------------------------------------------------
+    void Lcd::fill(unsigned char pixel) 
+    {
+        if (_fb && _fbsize) 
+        {
+            memset(_fb, pixel, _fbsize);
+        }
+    }
+
+    //-----------------------------------------------------------------------------
+    void Lcd::init() 
+    {
+        using namespace std;
+
+    #ifdef _LINUX_FB_H
+        int fbf = open("/dev/fb0", O_RDWR);
+        if (fbf < 0)
+            return;
+
+        fb_fix_screeninfo i;
+        if (ioctl(fbf, FBIOGET_FSCREENINFO, &i) < 0)
+            return;
+
+        _fbsize  = i.smem_len;
+        _llength = i.line_length;
+
+        _fb = (unsigned char*)mmap(NULL, _fbsize, PROT_READ|PROT_WRITE, MAP_SHARED, fbf, 0);
+        if (_fb == nullptr)
+            return;
+
+        fb_var_screeninfo v;
+
+        if (ioctl(fbf, FBIOGET_VSCREENINFO, &v) < 0)
+            return;
+
+        _xres = v.xres;
+        _yres = v.yres;
+        _bpp  = v.bits_per_pixel;
+    #endif
+    }
+    void Lcd::deinit() 
+    {
+        if (_fb) 
+        {
+            munmap(_fb, 0);
+        }
+
+        _fbsize = 0;
     }
 #pragma endregion
 #pragma region Stopwatch
@@ -1244,7 +1316,5 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
         }
     }
 #pragma endregion
-
-    
 
 }

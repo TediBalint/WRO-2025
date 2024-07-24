@@ -2,22 +2,17 @@
 
 #include <map>
 #include <set>
-#include <string>
-#include <tuple>
 #include <vector>
 #include <algorithm>
 #include <unordered_map>
-#include <unistd.h>  
-#include <utility>
 #include <functional>
-#include <fcntl.h>
-#include <fstream>
-#include <chrono>
 #include <memory>
-#include <sstream>
+#include <chrono>
 
-namespace ev3fast{
+namespace ev3fast
+{
 
+#pragma region Constants
 constexpr char INPUT_1[]  = "ev3-ports:in1";  //!< Sensor port 1
 constexpr char INPUT_2[]  = "ev3-ports:in2";  //!< Sensor port 2
 constexpr char INPUT_3[]  = "ev3-ports:in3";  //!< Sensor port 3
@@ -41,7 +36,8 @@ void sleep(const int time);
 std::string get_memory_usage();
 std::string get_total_memory();
 std::string get_cpu_info();
-
+#pragma endregion
+#pragma region Class Headers
 
 class Device 
 {
@@ -405,7 +401,8 @@ class Button
         std::shared_ptr<file_descriptor> _fd;
 };
 
-class Sound {
+class Sound 
+{
     public:
         static void beep(const std::string &args = "", bool bSynchronous = false);
         static void tone(float frequency, float ms, bool bSynchronous = false);
@@ -414,6 +411,37 @@ class Sound {
         static void speak(const std::string &text, bool bSynchronous = false);
 };
 
+class Lcd 
+{
+    public:
+        Lcd();
+        ~Lcd();
+
+        bool is_available() const { return _fb != nullptr; }
+
+        uint32_t get_resolution_x()   const { return _xres; }
+        uint32_t get_resolution_y()   const { return _yres; }
+        uint32_t get_bits_per_pixel() const { return _bpp; }
+
+        uint32_t get_frame_buffer_size() const { return _fbsize; }
+        uint32_t get_line_length()       const { return _llength; }
+
+        unsigned char *get_frame_buffer() { return _fb; }
+
+        void fill(unsigned char pixel);
+
+    protected:
+        void init();
+        void deinit();
+
+    private:
+        unsigned char *_fb;
+        uint32_t _fbsize;
+        uint32_t _llength;
+        uint32_t _xres;
+        uint32_t _yres;
+        uint32_t _bpp;
+};
 
 class Stopwatch 
 {
@@ -430,6 +458,6 @@ class Stopwatch
         std::chrono::time_point<std::chrono::steady_clock> startTime;
         std::chrono::duration<double> elapsed;
     };
-
+#pragma endregion
 
 }
