@@ -13,8 +13,6 @@
 #include <chrono>
 #include <stdexcept>
 #include <dirent.h>
-#include <memory>
-
 
 #include <dirent.h>
 #include <sys/mman.h>
@@ -1149,6 +1147,74 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
                 enter.process()
         }};
         return std::any_of(changed.begin(), changed.end(), [](bool c){ return c; });
+    }
+#pragma endregion
+#pragma region Sound
+    void Sound::beep(const std::string &args, bool bSynchronous) {
+        std::ostringstream cmd;
+        cmd << "/usr/bin/beep " << args;
+        if (!bSynchronous) cmd << " &";
+        std::system(cmd.str().c_str());
+    }
+    void Sound::tone(
+            const std::vector< std::vector<float> > &sequence,
+            bool bSynchronous
+            )
+    {
+        std::ostringstream args;
+        bool first = true;
+
+        for(auto v : sequence) {
+            if (first) {
+                first = false;
+            } else {
+                args << " -n";
+            }
+
+            if (v.size() > 0) {
+                args << " -f " << v[0];
+            } else {
+                continue;
+            }
+
+            if (v.size() > 1) {
+                args << " -l " << v[1];
+            } else {
+                continue;
+            }
+
+            if (v.size() > 2) {
+                args << " -D " << v[2];
+            } else {
+                continue;
+            }
+        }
+
+        beep(args.str(), bSynchronous);
+    }
+
+    void Sound::tone(float frequency, float ms, bool bSynchronous) {
+        tone({{frequency, ms, 0.0f}}, bSynchronous);
+    }
+
+    void Sound::play(const std::string &soundfile, bool bSynchronous) {
+        std::ostringstream cmd;
+        cmd << "/usr/bin/aplay -q " << soundfile;
+
+        if (!bSynchronous) cmd << " &";
+
+        std::system(cmd.str().c_str());
+    }
+
+    void Sound::speak(const std::string &text, bool bSynchronous) {
+        std::ostringstream cmd;
+
+        cmd << "/usr/bin/espeak -a 200 --stdout \"" << text << "\""
+            << " | /usr/bin/aplay -q";
+
+        if (!bSynchronous) cmd << " &";
+
+        std::system(cmd.str().c_str());
     }
 #pragma endregion
 #pragma region Stopwatch
