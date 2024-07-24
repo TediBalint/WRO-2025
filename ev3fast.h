@@ -15,18 +15,16 @@ namespace ev3fast
 {
 
 #pragma region Constants
-constexpr char INPUT_1[]  = "ev3-ports:in1";  //!< Sensor port 1
-constexpr char INPUT_2[]  = "ev3-ports:in2";  //!< Sensor port 2
-constexpr char INPUT_3[]  = "ev3-ports:in3";  //!< Sensor port 3
-constexpr char INPUT_4[]  = "ev3-ports:in4";  //!< Sensor port 4
+constexpr char INPUT_1[]  = "ev3-ports:in1";  // Sensor port 1
+constexpr char INPUT_2[]  = "ev3-ports:in2";  // Sensor port 2
+constexpr char INPUT_3[]  = "ev3-ports:in3";  // Sensor port 3
+constexpr char INPUT_4[]  = "ev3-ports:in4";  // Sensor port 4
 
-constexpr char OUTPUT_A[] = "ev3-ports:outA"; //!< Motor port A
-constexpr char OUTPUT_B[] = "ev3-ports:outB"; //!< Motor port B
-constexpr char OUTPUT_C[] = "ev3-ports:outC"; //!< Motor port C
-constexpr char OUTPUT_D[] = "ev3-ports:outD"; //!< Motor port D
+constexpr char OUTPUT_A[] = "ev3-ports:outA"; // Motor port A
+constexpr char OUTPUT_B[] = "ev3-ports:outB"; // Motor port B
+constexpr char OUTPUT_C[] = "ev3-ports:outC"; // Motor port C
+constexpr char OUTPUT_D[] = "ev3-ports:outD"; // Motor port D
 
-extern const std::vector<std::pair<std::string, int>> _sensor_pre_opens;
-extern const std::vector<std::pair<std::string, int>> _motor_pre_opens;
 #pragma endregion
 #pragma region Other Functions
 std::string rstrip(const std::string& str);
@@ -46,32 +44,29 @@ std::string get_cpu_info();
 class Device 
 {
     public:
-        Device(const std::string& port, const std::string& dir_base, const std::string& driver_name, const std::vector<std::pair<std::string, int>>& pre_opens);
-        Device(const std::string& name, const std::string& dir_base, const std::string& driver_name, const std::vector<std::pair<std::string, int>>& pre_opens, const std::map<std::string, std::set<std::string>> &match);
-        Device(const std::string& directory, const std::string& driver_name, const std::vector<std::pair<std::string, int>>& pre_opens);
+        Device(const std::string& port, const std::string& dir_base, const std::string& driver_name);
+        Device(const std::string& name, const std::string& dir_base, const std::string& driver_name, const std::map<std::string, std::set<std::string>> &match);
+        Device(const std::string& directory, const std::string& driver_name);
         virtual ~Device();
-
     protected:
         std::string _DIRECTORY_BASE;
         std::string _DRIVER_NAME;
-        std::vector<std::pair<std::string, int>> _PRE_OPENS;  
-        void pre_open();
+
+        int open_fd(const std::string& name, const int flag);
+
         virtual void pre_read();
-        
         std::string get_pre_read_string(const std::string& attr_name) const;
         int get_pre_read_int(const std::string& attr_name) const;
 
-        void writeString(const std::string& attr_name, const char* c_string);
         void writeString(const int fd, const char* c_string);
         std::string readString(int fd, size_t size) const;
         char* read_c_string(int fd, size_t size) const;
 
-        std::unordered_map<std::string, int> _fd;
         std::string _directory;
 
         // Replace with your actual class attributes
         std::string _address;
-        std::string _driver_name;       
+        std::string _driver_name;   
     private:
         void connect(const std::string &dir, const std::string &pattern, const std::map<std::string, std::set<std::string>> &match) noexcept;
         void connect(const std::string& port);
@@ -79,7 +74,16 @@ class Device
 
 class Sensor : public Device
 {    
+    
     protected:        
+        int _fd_bin_data;
+        int _fd_bin_data_format;
+        int _fd_command;
+        int _fd_decimals;
+        int _fd_mode;
+        int _fd_num_values;
+        int _fd_units;
+
         std::string _modes;
         std::string _currentMode;
         std::string _bin_data_format_mode;
@@ -104,7 +108,7 @@ class Sensor : public Device
         static const std::unordered_map<std::string, std::pair<int, std::string>> _BYTES_FMT; 
 
         Sensor(const std::string& port, const std::string& driver_name);
-
+        ~Sensor() override;
         std::vector<char> get_bin_data(const std::string& format = "");
         std::string get_bin_data_format();
 
@@ -200,13 +204,26 @@ class ColorSensor : public Sensor
 
 class Motor : public Device
 {
-    private:
 
-        static const std::vector<std::pair<std::string, int>> PRE_OPENS;
+    private:
         static constexpr double _ANGLE_TO_CM = 20.454545; // 360 / 17.6
         static void cache_speed_sp_table();
         static std::vector<std::pair<const char*, const char*>> speed_sp_table;
         static bool cached;
+
+        int _fd_command;
+        int _fd_duty_cycle;
+        int _fd_duty_cycle_sp;
+        int _fd_polarity;
+        int _fd_position;
+        int _fd_position_sp;
+        int _fd_ramp_down_sp;
+        int _fd_ramp_up_sp;
+        int _fd_speed;
+        int _fd_speed_sp;
+        int _fd_state;
+        int _fd_stop_action;
+        int _fd_time_sp;
 
         double _max_rps;
         double _max_rpm;
@@ -252,6 +269,8 @@ class Motor : public Device
         static constexpr char STOP_ACTION_HOLD[] = "hold";
 
         Motor(const std::string& port, const std::string& driver_name);
+        ~Motor() override;
+
 
         Motor& set_command(const char* value);
 
@@ -317,8 +336,17 @@ class MediumMotor : public Motor
 
 class Led : public Device
 {
+   
+    private:
+        int _fd_max_brightness;
+        int _fd_brightness;
+        int _fd_trigger;
+        int _fd_delay_on;
+        int _fd_delay_off;
+
     public:
         Led(const std::string& name);
+        ~Led() override;
 
         int get_max_brightness() const;
 
@@ -342,6 +370,8 @@ class Led : public Device
         void on();
         void off();
 
+        // void flash(const unsigned on_ms, const unsigned off_ms);
+
         static void all_off();
         static void set_all(const int red, const int green);
 
@@ -349,15 +379,21 @@ class Led : public Device
         static Led red_right;
         static Led green_left;
         static Led green_right;
-
-        // void flash(const unsigned on_ms, const unsigned off_ms);
+        
 };
 
 class PowerSupply : public Device
 {
+    private:
+        int _fd_current_now;
+        int _fd_voltage_now;
+        int _fd_voltage_max_design;
+        int _fd_voltage_min_design;
+        int _fd_technology;
+        int _fd_type;
     public:
         PowerSupply();
-
+        ~PowerSupply() override;
         int get_measured_current() const;
         int get_measured_voltage() const;
 
