@@ -18,7 +18,7 @@ main()
     int i = 0;
     while (sw.elapsedSeconds() < secs)
     {
-        left_motor.get_speed_sp();
+        int j = left_motor.get_position_angle();
         i++;
     }
     fprintf(stderr, "Motor Loop ran %d times / second\n", i / secs);

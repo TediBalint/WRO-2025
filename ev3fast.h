@@ -15,15 +15,15 @@ namespace ev3fast
 {
 
 #pragma region Constants
-constexpr char INPUT_1[]  = "ev3-ports:in1";  //!< Sensor port 1
-constexpr char INPUT_2[]  = "ev3-ports:in2";  //!< Sensor port 2
-constexpr char INPUT_3[]  = "ev3-ports:in3";  //!< Sensor port 3
-constexpr char INPUT_4[]  = "ev3-ports:in4";  //!< Sensor port 4
+constexpr char INPUT_1[]  = "ev3-ports:in1";  // Sensor port 1
+constexpr char INPUT_2[]  = "ev3-ports:in2";  // Sensor port 2
+constexpr char INPUT_3[]  = "ev3-ports:in3";  // Sensor port 3
+constexpr char INPUT_4[]  = "ev3-ports:in4";  // Sensor port 4
 
-constexpr char OUTPUT_A[] = "ev3-ports:outA"; //!< Motor port A
-constexpr char OUTPUT_B[] = "ev3-ports:outB"; //!< Motor port B
-constexpr char OUTPUT_C[] = "ev3-ports:outC"; //!< Motor port C
-constexpr char OUTPUT_D[] = "ev3-ports:outD"; //!< Motor port D
+constexpr char OUTPUT_A[] = "ev3-ports:outA"; // Motor port A
+constexpr char OUTPUT_B[] = "ev3-ports:outB"; // Motor port B
+constexpr char OUTPUT_C[] = "ev3-ports:outC"; // Motor port C
+constexpr char OUTPUT_D[] = "ev3-ports:outD"; // Motor port D
 
 #pragma endregion
 #pragma region Other Functions
