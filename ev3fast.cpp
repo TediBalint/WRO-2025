@@ -13,6 +13,7 @@
 #include <cstdlib>
 
 #include <sys/mman.h>
+#include <sys/stat.h>
 #include <fcntl.h>
 #include <unistd.h>
 #include <stdlib.h>
@@ -22,6 +23,8 @@
 #  include <linux/fb.h>
 #  include <linux/input.h>
 #endif
+
+// arm-linux-gnueabi-g++ -o main benchmarks.cpp ev3fast.cpp
 
 namespace ev3fast
 {
@@ -97,6 +100,19 @@ namespace ev3fast
         std::stringstream cpuInfoStream;
         cpuInfoStream << cpuInfoFile.rdbuf(); 
         return cpuInfoStream.str();
+    }
+    int fast_atoi( const char * str )
+    {
+        int val = 0;
+        while( *str ) {
+            // if(*str == ' ' || *str == '\n')
+            if(*str == '\n') 
+            {
+                return val;
+            }
+            val = val*10 + (*str++ - '0');
+        }
+        return val;
     }
 
 #pragma endregion
@@ -229,15 +245,12 @@ namespace ev3fast
         }
         return std::stoi(value);
     }
-    void Device::writeString(const int fd, const char* c_string)
-    {
-        write(fd, c_string, strlen(c_string));
-    }
+    
    
     std::string Device::readString(int fd, size_t size) const
     {
         char* buffer = new char[size + 1];
-        ssize_t bytesRead = read(fd, buffer, size);
+        ssize_t bytesRead = pread(fd, buffer, size, 0);
         if (bytesRead < 0) {
             delete[] buffer;
             return "1000000"; // could check error instead but this is quicker
@@ -250,7 +263,7 @@ namespace ev3fast
     char* Device::read_c_string(int fd, size_t size) const
     {
         char* buffer = new char[size];
-        read(fd, buffer, size);
+        pread(fd, buffer, size, 0);
         return buffer;
     }
 
@@ -609,17 +622,17 @@ namespace ev3fast
 
     constexpr double Motor::_ANGLE_TO_CM;
 
-    std::vector<std::pair<const char*, const char*>> Motor::speed_sp_table;
-    bool Motor::cached = false;
+    std::vector<std::pair<const char*, const char*>> Motor::_cache_table;
+    bool Motor::_cached = false;
     
     Motor::Motor(const std::string& port, const std::string& driver_name) : Device(port, "/sys/class/tacho-motor/motor", driver_name)
     {
         _max_speed = 1000;
         _count_per_rot = 360;
-        if(!Motor::cached)
+        if(!Motor::_cached)
         {
-            cache_speed_sp_table();
-            cached = true;
+            cache_table();
+            _cached = true;
         }
         _max_rps = static_cast<double>(_max_speed) / static_cast<double>(_count_per_rot);
         _max_rpm = _max_rps * 60;
@@ -665,205 +678,25 @@ namespace ev3fast
         _max_speed = get_pre_read_int("max_speed");
         _stop_actions = get_pre_read_string("stop_actions");
     }
-    void Motor::cache_speed_sp_table()
+    void Motor::cache_table()
     {
         const char* zero = "0";
-        speed_sp_table.emplace_back(zero, zero);
+        _cache_table.emplace_back(zero, zero);
         for (int j = 1; j < 1600; j++)
         {
             char* buff1 = new char[4];
             char* buff2 = new char[5];
             sprintf(buff1, "%d", j);
             sprintf(buff2, "%d", -j);
-            speed_sp_table.emplace_back(buff1, buff2);
+            _cache_table.emplace_back(buff1, buff2);
         }
     }
-    Motor &Motor::set_command(const char *command)
-    {        writeString(_fd_command, command);
-        return *this;
-    }
-
-    int Motor::get_duty_cycle() const
-    {
-        lseek(_fd_duty_cycle, 0, SEEK_SET);
-        return std::stoi(readString(_fd_duty_cycle, 4));
-    }
-
-    int Motor::get_duty_cycle_sp() const
-    {
-        lseek(_fd_duty_cycle_sp, 0, SEEK_SET);
-        return std::stoi(readString(_fd_duty_cycle_sp, 4));
-    }
-
-    Motor &Motor::set_duty_cycle_sp(const int value)
-    {
-        if(value >= 0)
-        {
-            writeString(_fd_duty_cycle_sp, speed_sp_table[value].first);
-        }
-        else
-        {
-            writeString(_fd_duty_cycle_sp, speed_sp_table[-value].second);
-        }
-        return *this;
-    }
-    bool Motor::is_holding() const
-    {
-        return get_state().find(STATE_HOLDING) != std::string::npos;
-    }
-    bool Motor::is_overloaded() const
-    {
-        return get_state().find(STATE_OVERLOADED) != std::string::npos;
-    }
-    bool Motor::is_ramping() const
-    {
-       return get_state().find(STATE_RAMPING) != std::string::npos;
-    }
-    bool Motor::is_running() const
-    {
-        return get_state().find(STATE_RUNNING) != std::string::npos;
-    }
-    bool Motor::is_stalled() const
-    {
-        return get_state().find(STATE_STALLED) != std::string::npos;
-    }
-    std::string Motor::get_state() const
-    {
-        lseek(_fd_state, 0, SEEK_SET);
-        return readString(_fd_state, 15);
-    }
-    std::string Motor::get_polarity() const
-    {
-        lseek(_fd_polarity, 0, SEEK_SET);
-        return readString(_fd_polarity, 15);
-    }
-    Motor &Motor::set_polarity(const char *value)
-    {
-        writeString(_fd_polarity, value);
-        return *this;
-    }
-    long int Motor::get_position_angle() const
-    {
-        lseek(_fd_position, 0, SEEK_SET);
-        char* end;
-        long int value = std::strtol(read_c_string(_fd_position, 8), &end, 10);
-        return value;
-    }
-    Motor &Motor::set_position_angle(const int value)
-    {
-        if(value >= 0)
-        {
-            writeString(_fd_position, speed_sp_table[value].first);
-        }
-        else
-        {
-            writeString(_fd_position, speed_sp_table[-value].second);
-        }        
-        return *this;
-    }
-    double Motor::get_position_cm() const
-    {
-        return get_position_angle() / _ANGLE_TO_CM;
-    }
-    Motor &Motor::set_position_cm(const double value)
-    {
-        return set_position_angle(value * _ANGLE_TO_CM);
-    }
-    int Motor::get_position_sp() const
-    {
-        lseek(_fd_position_sp, 0, SEEK_SET);
-        return std::stoi(readString(_fd_position_sp, 8));
-    }
-    Motor &Motor::set_position_sp(const int value)
-    {
-        char* buffer = new char[5];
-        sprintf(buffer, "%d", value);
-        writeString(_fd_position_sp, buffer);
-        return *this;
-    }
-    int Motor::get_ramp_down_sp() const
-    {
-        lseek(_fd_ramp_down_sp, 0, SEEK_SET);
-        return std::stoi(readString(_fd_ramp_down_sp, 5));
-    }
-    Motor &Motor::set_ramp_down_sp(const int value)
-    {
-        char* buffer = new char[5];
-        sprintf(buffer, "%d", value);
-        writeString(_fd_ramp_down_sp, buffer);
-        return *this;
-    }
-    int Motor::get_ramp_up_sp() const
-    {
-        lseek(_fd_ramp_up_sp, 0, SEEK_SET);
-        return std::stoi(readString(_fd_ramp_up_sp, 5));
-    }
-    Motor &Motor::set_ramp_up_sp(const int value)
-    {
-        char* buffer = new char[5];
-        sprintf(buffer, "%d", value);
-        writeString(_fd_ramp_up_sp, buffer);
-        return *this;
-    }
-    int Motor::get_speed() const
-    {
-        lseek(_fd_speed, 0, SEEK_SET);
-        return std::stoi(readString(_fd_speed, 5));
-    }
-    int Motor::get_speed_sp() const
-    {
-        lseek(_fd_speed_sp, 0, SEEK_SET);
-        return std::stoi(readString(_fd_speed_sp, 5));
-    }
-    Motor &Motor::set_speed_sp(const int value)
-    {
-        if(value > 0)
-        {
-            writeString(_fd_speed_sp, speed_sp_table[value].first);
-        }
-        else
-        {
-            writeString(_fd_speed_sp, speed_sp_table[-value].second);
-        }
-        return *this;
-    }
-    std::string Motor::get_stop_action() const
-    {
-        lseek(_fd_stop_action, 0, SEEK_SET);
-        return readString(_fd_stop_action, 15);
-    }
-    Motor &Motor::set_stop_action(const char *value)
-    {
-        writeString(_fd_stop_action, value);
-        return *this;
-    }
-    int Motor::get_time_sp() const
-    {
-        lseek(_fd_time_sp, 0, SEEK_SET);
-        return std::stoi(readString(_fd_time_sp, 5));
-    }
-    Motor &Motor::set_time_sp(const int value)
-    {
-        char* buffer = new char[5];
-        sprintf(buffer, "%d", value);
-        writeString(_fd_time_sp, buffer);
-        return *this;
-    }
-    Motor& Motor::reset()
-    {
-        set_command(COMMAND_RESET);
-        return *this;
-    }
-    Motor &Motor::run_direct()
-    {
-        set_command(COMMAND_RUN_DIRECT);
-        return *this;
-    }
-    Motor &Motor::run_forever()
-    {
-        set_command(COMMAND_RUN_FOREVER);
-        return *this;
-    }
+    
+       
+    
+    
+    
+    
     Motor &Motor::run_timed(const int speed_sp, const int time_sp, const char *stop_action)
     {
         set_speed_sp(speed_sp);
@@ -888,16 +721,8 @@ namespace ev3fast
        set_command(COMMAND_RUN_TO_REL_POS);
        return *this;
     }
-    Motor &Motor::stop(const char *stop_action)
-    {
-        // maybe remove param and this if for better performance?
-        if(stop_action != "")
-        {
-            set_stop_action(stop_action);
-        }
-        set_command(COMMAND_STOP);
-        return *this;
-    }
+    
+    
 
 #pragma endregion
 #pragma region MediumMotor

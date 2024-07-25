@@ -8,6 +8,8 @@
 #include <functional>
 #include <memory>
 #include <chrono>
+#include <unistd.h>
+#include <cstring>
 
 // arm-linux-gnueabi-g++ -o main test.cpp ev3fast.cpp
 
@@ -30,14 +32,13 @@ constexpr char OUTPUT_D[] = "ev3-ports:outD"; // Motor port D
 std::string rstrip(const std::string& str);
 char* rstrip(const char* str);
 std::string get_file_content(const std::string& filePath);
-
 // time in seconds
-
 void sleep(const double time);
 void sleep(const int time);
 std::string get_memory_usage();
 std::string get_total_memory();
 std::string get_cpu_info();
+int fast_atoi( const char * str );
 #pragma endregion
 #pragma region Class Headers
 
@@ -58,7 +59,7 @@ class Device
         std::string get_pre_read_string(const std::string& attr_name) const;
         int get_pre_read_int(const std::string& attr_name) const;
 
-        void writeString(const int fd, const char* c_string);
+        inline void writeString(const int fd, const char* c_string){write(fd, c_string, strlen(c_string));}
         std::string readString(int fd, size_t size) const;
         char* read_c_string(int fd, size_t size) const;
 
@@ -207,9 +208,20 @@ class Motor : public Device
 
     private:
         static constexpr double _ANGLE_TO_CM = 20.454545; // 360 / 17.6
-        static void cache_speed_sp_table();
-        static std::vector<std::pair<const char*, const char*>> speed_sp_table;
-        static bool cached;
+        static void cache_table();
+        inline const char* get_cached_value(const int value) const
+        {
+            if(value >= 0)
+            {
+                return _cache_table[value].first;
+            }
+            else
+            {
+                return _cache_table[value].second;
+            }
+        }
+        static std::vector<std::pair<const char*, const char*>> _cache_table;
+        static bool _cached;
 
         int _fd_command;
         int _fd_duty_cycle;
@@ -224,6 +236,9 @@ class Motor : public Device
         int _fd_state;
         int _fd_stop_action;
         int _fd_time_sp;
+
+        size_t _position_length;
+        const char* _position_addr;
 
         double _max_rps;
         double _max_rpm;
@@ -271,58 +286,201 @@ class Motor : public Device
         Motor(const std::string& port, const std::string& driver_name);
         ~Motor() override;
 
+        inline Motor& set_command(const char *command)
+        {        
+            writeString(_fd_command, command);
+            return *this;
+        }
 
-        Motor& set_command(const char* value);
+        inline int get_duty_cycle() const
+        {
+            return fast_atoi(read_c_string(_fd_duty_cycle, 4));
+        }
+        
+        inline int get_duty_cycle_sp() const
+        {
+            return fast_atoi(read_c_string(_fd_duty_cycle_sp, 4));
+        }
+        inline Motor& set_duty_cycle_sp(const int value)
+        {
+            writeString(_fd_duty_cycle_sp, get_cached_value(value));
+            return *this;
+        }
 
-        int get_duty_cycle() const;
+        inline bool is_holding() const
+        {
+            return get_state().find(STATE_HOLDING) != std::string::npos;
+        }
+        inline bool is_overloaded() const
+        {
+            return get_state().find(STATE_OVERLOADED) != std::string::npos;
+        }
+        inline bool is_ramping() const
+        {
+        return get_state().find(STATE_RAMPING) != std::string::npos;
+        }
+        inline bool is_running() const
+        {
+            return get_state().find(STATE_RUNNING) != std::string::npos;
+        }
+        inline bool is_stalled() const
+        {
+            return get_state().find(STATE_STALLED) != std::string::npos;
+        }
 
-        int get_duty_cycle_sp() const;
-        Motor& set_duty_cycle_sp(const int value);
+        inline std::string get_state() const
+        {
+            return readString(_fd_state, 15);
+        }
 
-        bool is_holding() const;
-        bool is_overloaded() const;
-        bool is_ramping() const;
-        bool is_running() const;
-        bool is_stalled() const;
+        inline std::string get_polarity() const
+        {
+            return readString(_fd_polarity, 15);
+        }
+        inline Motor& set_polarity(const char *value)
+        {
+            writeString(_fd_polarity, value);
+            return *this;
+        } 
 
-        std::string get_state() const;
+        inline int get_position_angle() const 
+        {
+            return fast_atoi(read_c_string(_fd_position, 8));
+        }
+        inline Motor& set_position_angle(const int value)
+        {
+            writeString(_fd_position, get_cached_value(value));
+            return *this;
+        }
+        inline Motor& reset_position()
+        {
+            writeString(_fd_position, "0");
+        }
+        
+        inline Motor& set_position_cm(const double value)
+        {
+            return set_position_angle(value * _ANGLE_TO_CM);
+        }
+        inline double get_position_cm() const
+        {
+            return get_position_angle() / _ANGLE_TO_CM;
+        }
 
-        std::string get_polarity() const;
-        Motor& set_polarity(const char* value);
+        inline int get_position_sp() const
+        {
+            return fast_atoi(read_c_string(_fd_position_sp, 8));
+        }
+        inline Motor& set_position_sp(const int value)
+        {
+            writeString(_fd_position_sp, get_cached_value(value));
+            return *this;
+        }
 
-        long int get_position_angle() const;
-        Motor& set_position_angle(const int value);
+        inline int get_ramp_down_sp() const
+        {
+            return fast_atoi(read_c_string(_fd_ramp_down_sp, 5));
+        }
+        inline Motor& set_ramp_down_sp(const int value)
+        {
+            writeString(_fd_ramp_down_sp, get_cached_value(value));
+            return *this;
+        }
 
-        double get_position_cm() const;
-        Motor& set_position_cm(const double value);
+        inline int get_ramp_up_sp() const
+        {
+            return fast_atoi(read_c_string(_fd_ramp_up_sp, 5));
+        }
+        inline Motor& set_ramp_up_sp(const int value)
+        {
+            writeString(_fd_ramp_up_sp, get_cached_value(value));
+            return *this;
+        }  
 
-        int get_position_sp() const;
-        Motor& set_position_sp(const int value);
+        inline int get_speed() const
+        {
+            return fast_atoi(read_c_string(_fd_speed, 5));
+        }
 
-        int get_ramp_down_sp() const;
-        Motor& set_ramp_down_sp(const int value);
+        inline int get_speed_sp() const 
+        {
+            return fast_atoi(read_c_string(_fd_speed_sp, 5));
+        }
+        inline Motor& set_speed_sp(const int value)
+        {
+            writeString(_fd_speed_sp, get_cached_value(value));
+            return *this;
+        }
 
-        int get_ramp_up_sp() const;
-        Motor& set_ramp_up_sp(const int value);
+        inline std::string get_stop_action() const
+        {
+            return readString(_fd_stop_action, 10);
+        }
+        inline Motor& set_stop_action(const char *value)
+        {
+            writeString(_fd_stop_action, value);
+            return *this;
+        }
 
-        int get_speed() const;
+        inline int get_time_sp() const
+        {
+            return fast_atoi(read_c_string(_fd_position_sp, 5));
+        }
+        inline Motor& set_time_sp(const int value)
+        {
+            writeString(_fd_time_sp, get_cached_value(value));
+            return *this;
+        }
 
-        int get_speed_sp() const;
-        Motor& set_speed_sp(const int value);   
+        inline Motor& reset()
+        {
+            set_command(COMMAND_RESET);
+            return *this;
+        }
+        inline Motor& run_direct()
+        {
+            set_command(COMMAND_RUN_DIRECT);
+            return *this;
+        }
+        inline Motor& run_forever()
+        {
+            set_command(COMMAND_RUN_FOREVER);
+            return *this;
+        }
+        inline Motor& run_timed()
+        {
+            set_command(COMMAND_RUN_TIMED);
+            return *this;
+        }
+        inline Motor& run_to_abs_pos()
+        {
+            set_command(COMMAND_RUN_TO_ABS_POS);
+            return *this;
+        }
+        inline Motor& run_to_rel_pos()
+        {
+            set_command(COMMAND_RUN_TO_REL_POS);
+            return *this;
+        }
 
-        std::string get_stop_action() const;
-        Motor& set_stop_action(const char* value);
-
-        int get_time_sp() const;
-        Motor& set_time_sp(const int value);
-
-        Motor& reset();
-        Motor& run_direct();
-        Motor& run_forever();
         Motor& run_timed(const int speed_sp, const int time_sp, const char* stop_action = STOP_ACTION_BRAKE);
         Motor& run_to_abs_pos(const int speed_sp, const int position_sp, const char* stop_action = STOP_ACTION_BRAKE);
         Motor& run_to_rel_pos(const int speed_sp, const int position_sp, const char* stop_action = STOP_ACTION_BRAKE);
-        Motor& stop(const char* stop_action = "");
+
+        inline Motor& stop(const char *stop_action = "")
+        {
+            if(stop_action != "")
+            {
+                set_stop_action(stop_action);
+            }
+            set_command(COMMAND_STOP);
+            return *this;
+        }
+        inline Motor& stop()
+        {
+            set_command(COMMAND_STOP);
+            return *this;
+        }
+
 
         // missing wait, wait_until, wait_until_not_moving
         // run_forever_async?, stop_async?
