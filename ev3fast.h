@@ -12,7 +12,7 @@
 #include <cstring>
 
 
-// arm-linux-gnueabi-g++ -o main test.cpp ev3fast.cpp
+// arm-linux-gnueabi-g++ -Wno-psabi -o main GyroSensorTest.cpp ev3fast.cpp robot.cpp
 
 namespace ev3fast
 {
@@ -47,6 +47,7 @@ int fast_atoi( const char * str );
 class Cache
 {
     public:
+        static const std::string ANLGE_SPEED_DIFF_FILE_NAME;
         static void make_int_char_cache_table(const int size);
         static void make_angle_speed_diff_table();
 
@@ -61,12 +62,18 @@ class Cache
                 return int_to_char_table[-value].second;
             }
         }
-        static inline const double get_angle_diff_for_speed_diff(const int speed)
+        // caches value for every 10 multiply (0, 10, 20, 30.. 3200) as max speed is 1600 (max speed diff is 2 * 1600)
+        //
+        // you can acces the corresponding values if you DIVIDE THESE BY 10 (0,1,2,3, 320)
+        //
+        // this function however does that for you
+        static inline const double get_angle_speed_diff(const int speed)
         {
-            return speed;
+            return angle_speed_diff_table[abs(speed / 10)];
         }
     private:
         static std::vector<std::pair<const char*, const char*>> int_to_char_table;
+        static std::vector<double> angle_speed_diff_table;
 
 };
 class Device 

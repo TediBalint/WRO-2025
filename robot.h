@@ -18,6 +18,7 @@ class MoveMotors
 
         MoveMotors(const string& left_motor_port, const string& right_motor_port);
         void RunBothMotors(const int left_speed, const int right_speed);
+        void SleepUntilAbsSpeed(const int speed, const int offset = 5) const;
         
         void SetStopAction(const char* stop_action); 
         void StopBothMotors();
@@ -57,7 +58,9 @@ class Debugger
         string get_log_file_name() const;
         void open_file();
 
-        mutable ofstream outFile;
+        mutable ofstream out_file;
+
+    // need to add lcd functionalities later
 
 };
 // class Robot : public MoveMotors

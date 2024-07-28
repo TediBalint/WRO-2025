@@ -24,12 +24,17 @@
 #  include <linux/input.h>
 #endif
 
-// arm-linux-gnueabi-g++ -o main benchmarks.cpp ev3fast.cpp
+// arm-linux-gnueabi-g++ -Wno-psabi -o main GyroSensorTest.cpp ev3fast.cpp robot.cpp
 
 namespace ev3fast
 {
 #pragma region Cache
+
+    const std::string Cache::ANLGE_SPEED_DIFF_FILE_NAME = "angle_speed_diff_table.txt";
+
     std::vector<std::pair<const char*, const char*>> Cache::int_to_char_table;
+    std::vector<double> Cache::angle_speed_diff_table;
+
     void Cache::make_int_char_cache_table(const int size)
     {
         const char* zero = "0";
@@ -42,6 +47,24 @@ namespace ev3fast
             sprintf(buff2, "%d", -j);
             int_to_char_table.emplace_back(buff1, buff2);
         }
+    }
+    void Cache::make_angle_speed_diff_table()
+    {
+        std::ifstream file(ANLGE_SPEED_DIFF_FILE_NAME);
+
+        if (!file.is_open()) 
+        {
+            fprintf(stderr, "Error opening file: %s\n", ANLGE_SPEED_DIFF_FILE_NAME.c_str());
+            return;
+        }
+
+        std::string line;
+        while (std::getline(file, line)) 
+        {
+            angle_speed_diff_table.push_back(std::stod(line));
+        }
+
+        file.close();
     }
 #pragma endregion
 #pragma region Other Funcs

@@ -30,6 +30,13 @@ namespace Robot
         leftMotor.run_forever();
         rightMotor.run_forever();
     }
+    void MoveMotors::SleepUntilAbsSpeed(const int speed, const int offset) const
+    {
+        while (abs(leftMotor.get_speed() < abs(speed) - offset) || abs(rightMotor.get_speed() < abs(speed) - offset))
+        {
+        }
+        
+    }
     void MoveMotors::SetStopAction(const char *stop_action)
     {
         leftMotor.set_stop_action(stop_action);
@@ -74,6 +81,7 @@ namespace Robot
     }
 #pragma endregion
 #pragma region Debugger
+
     Debugger::Debugger()
     {
         ensure_log_dir();
@@ -83,22 +91,25 @@ namespace Robot
     }
     Debugger::Debugger(const string &file_name) : log_file_name(file_name)
     {
-        ensure_log_dir();
         open_file();
         DebugText("Log Started");
     }
     Debugger::~Debugger()
     {
-        if (outFile.is_open())
+        if(!_cache.empty())
         {
-            outFile.close();
+            DebugCachedText();
+        }
+        if (out_file.is_open())
+        {
+            out_file.close();
         }
     }
     void Debugger::DebugText(const string &text) const
     {
-        if (outFile.is_open()) 
+        if (out_file.is_open()) 
         {
-            outFile << text;
+            out_file << text;
         }
         else
         {
@@ -176,8 +187,8 @@ namespace Robot
     }
     void Debugger::open_file()
     {
-        outFile.open(log_file_name, ios::app);
-        if (!outFile) 
+        out_file.open(log_file_name, ios::app);
+        if (!out_file) 
         {
             fprintf(stderr, "Error opening file for logging: %s\n", log_file_name.c_str());
         }

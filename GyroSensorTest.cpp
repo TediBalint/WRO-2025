@@ -15,6 +15,7 @@ void PositionPerGyroAngleSim();
 void GyroPredictionTest();
 void GyroPredictionTest2();
 void MotorUpdateTest();
+void SpeedPerGyroAngleSim();
 
 main()
 {
@@ -66,6 +67,63 @@ void MotorUpdateTest()
 
 }
 
+
+void SpeedPerGyroAngleSim()
+{
+    Debugger debugger(Cache::ANLGE_SPEED_DIFF_FILE_NAME);
+    MoveMotors move_motors(OUTPUT_C, OUTPUT_B);
+    GyroSensor gyro(INPUT_4);
+    
+    Stopwatch sw;
+    double measure_time = 0.5; 
+
+    for (int i = 0; i < 1600; i+= 10)
+    {
+        if(i < 200)
+        {
+            debugger.CacheText("0.0;" + to_string(PowerSupply::battery.get_measured_volts()) + "\n");
+        }
+        else
+        {
+            if(i > 1200) measure_time = 0.1;
+            else if(i > 1000) measure_time = 0.2;
+            else if(i > 800) measure_time = 0.3; 
+            move_motors.SleepUntilAbsSpeed(i);
+
+            int last_gyro_angle = 0;
+            int gyro_angle = 0;
+
+            int count = 0;
+            double sum = 0.0;
+
+            sw.reset();
+            sw.start();
+            while (sw.elapsedSeconds() < measure_time)
+            {
+                gyro_angle = gyro.get_angle();
+                if(gyro_angle == last_gyro_angle)
+                {
+                    continue;
+                }
+                else
+                {
+                    int diff = abs(last_gyro_angle - gyro_angle);
+                    sum += diff;
+                    count++;
+                }
+
+                last_gyro_angle = gyro_angle;
+            }
+            sw.stop();
+
+            string debug_text = to_string(sum/count) + ";" + to_string(PowerSupply::battery.get_measured_volts()) + "\n";
+            debugger.CacheText(debug_text);
+
+        }
+    }
+    debugger.DebugCachedText();
+    
+}
 void GyroPredictionTest2()
 {
     MoveMotors move_motors(OUTPUT_C, OUTPUT_B);
@@ -99,7 +157,7 @@ void GyroPredictionTest2()
         }
         else
         {
-            actual_angle = gyro_angle + tick_count / last_tick_count * Cache::get_angle_diff_for_speed_diff(move_motors.GetSpeedDiff());
+            actual_angle = gyro_angle + tick_count / last_tick_count * Cache::get_angle_speed_diff(move_motors.GetSpeedDiff());
         }
         last_gyro_angle = gyro_angle;
         fprintf(stderr, "%f\n", actual_angle);
