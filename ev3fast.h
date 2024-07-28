@@ -11,12 +11,14 @@
 #include <unistd.h>
 #include <cstring>
 
+
 // arm-linux-gnueabi-g++ -o main test.cpp ev3fast.cpp
 
 namespace ev3fast
 {
 
 #pragma region Constants
+constexpr int CACHE_SIZE = 10000;
 constexpr char INPUT_1[]  = "ev3-ports:in1";  // Sensor port 1
 constexpr char INPUT_2[]  = "ev3-ports:in2";  // Sensor port 2
 constexpr char INPUT_3[]  = "ev3-ports:in3";  // Sensor port 3
@@ -42,6 +44,31 @@ int fast_atoi( const char * str );
 #pragma endregion
 #pragma region Class Headers
 
+class Cache
+{
+    public:
+        static void make_int_char_cache_table(const int size);
+        static void make_angle_speed_diff_table();
+
+        static inline const char* get_cached_char(const int value)
+        {
+            if(value >= 0)
+            {
+                return int_to_char_table[value].first;
+            }
+            else
+            {
+                return int_to_char_table[-value].second;
+            }
+        }
+        static inline const double get_angle_diff_for_speed_diff(const int speed)
+        {
+            return speed;
+        }
+    private:
+        static std::vector<std::pair<const char*, const char*>> int_to_char_table;
+
+};
 class Device 
 {
     public:
@@ -59,13 +86,13 @@ class Device
         std::string get_pre_read_string(const std::string& attr_name) const;
         int get_pre_read_int(const std::string& attr_name) const;
 
-        inline void writeString(const int fd, const char* c_string){write(fd, c_string, strlen(c_string));}
-        std::string readString(int fd, size_t size) const;
-        char* read_c_string(int fd, size_t size) const;
+        inline void write_c_string(const int fd, const char* c_string){write(fd, c_string, strlen(c_string));}
+       
+        std::string readString(int fd, size_t size, int startByte = 0) const;
+        char* read_c_string(int fd, size_t size, int startByte = 0) const;
 
         std::string _directory;
 
-        // Replace with your actual class attributes
         std::string _address;
         std::string _driver_name;   
     private:
@@ -105,7 +132,6 @@ class Sensor : public Device
         static constexpr char EV3_GYRO[]       = "lego-ev3-gyro";
         static constexpr char EV3_INFRARED[]   = "lego-ev3-ir";
         
-          
         static const std::unordered_map<std::string, std::pair<int, std::string>> _BYTES_FMT; 
 
         Sensor(const std::string& port, const std::string& driver_name);
@@ -148,6 +174,7 @@ class GyroSensor : public Sensor
         int16_t get_angle() const;
         int16_t get_rate() const;
         std::pair<int16_t, int16_t> get_angle_and_rate() const;
+        int16_t get_fast_rate() const;
         void calibrate_angle();
         
     };
@@ -208,21 +235,7 @@ class Motor : public Device
 
     private:
         static constexpr double _ANGLE_TO_CM = 20.454545; // 360 / 17.6
-        static void cache_table();
-        inline const char* get_cached_value(const int value) const
-        {
-            if(value >= 0)
-            {
-                return _cache_table[value].first;
-            }
-            else
-            {
-                return _cache_table[value].second;
-            }
-        }
-        static std::vector<std::pair<const char*, const char*>> _cache_table;
-        static bool _cached;
-
+        
         int _fd_command;
         int _fd_duty_cycle;
         int _fd_duty_cycle_sp;
@@ -252,8 +265,6 @@ class Motor : public Device
         int _full_travel_count;        
         int _max_speed;
         std::string _stop_actions;
-
-        int _position_fd;
 
     protected:
         void pre_read() override;
@@ -288,7 +299,7 @@ class Motor : public Device
 
         inline Motor& set_command(const char *command)
         {        
-            writeString(_fd_command, command);
+            write_c_string(_fd_command, command);
             return *this;
         }
 
@@ -303,7 +314,7 @@ class Motor : public Device
         }
         inline Motor& set_duty_cycle_sp(const int value)
         {
-            writeString(_fd_duty_cycle_sp, get_cached_value(value));
+            write_c_string(_fd_duty_cycle_sp, Cache::get_cached_char(value));
             return *this;
         }
 
@@ -339,22 +350,19 @@ class Motor : public Device
         }
         inline Motor& set_polarity(const char *value)
         {
-            writeString(_fd_polarity, value);
+            write_c_string(_fd_polarity, value);
             return *this;
         } 
 
-        inline int get_position_angle() const 
-        {
-            return fast_atoi(read_c_string(_fd_position, 8));
-        }
+        inline int get_position_angle() const {return std::atoi(read_c_string(_fd_position, 8));}
         inline Motor& set_position_angle(const int value)
         {
-            writeString(_fd_position, get_cached_value(value));
+            write_c_string(_fd_position, Cache::get_cached_char(value));
             return *this;
         }
         inline Motor& reset_position()
         {
-            writeString(_fd_position, "0");
+            write_c_string(_fd_position, "0");
         }
         
         inline Motor& set_position_cm(const double value)
@@ -366,13 +374,10 @@ class Motor : public Device
             return get_position_angle() / _ANGLE_TO_CM;
         }
 
-        inline int get_position_sp() const
-        {
-            return fast_atoi(read_c_string(_fd_position_sp, 8));
-        }
+        inline int get_position_sp() const{return fast_atoi(read_c_string(_fd_position_sp, 8));}
         inline Motor& set_position_sp(const int value)
         {
-            writeString(_fd_position_sp, get_cached_value(value));
+            write_c_string(_fd_position_sp, Cache::get_cached_char(value));
             return *this;
         }
 
@@ -382,7 +387,7 @@ class Motor : public Device
         }
         inline Motor& set_ramp_down_sp(const int value)
         {
-            writeString(_fd_ramp_down_sp, get_cached_value(value));
+            write_c_string(_fd_ramp_down_sp, Cache::get_cached_char(value));
             return *this;
         }
 
@@ -392,7 +397,7 @@ class Motor : public Device
         }
         inline Motor& set_ramp_up_sp(const int value)
         {
-            writeString(_fd_ramp_up_sp, get_cached_value(value));
+            write_c_string(_fd_ramp_up_sp, Cache::get_cached_char(value));
             return *this;
         }  
 
@@ -407,7 +412,7 @@ class Motor : public Device
         }
         inline Motor& set_speed_sp(const int value)
         {
-            writeString(_fd_speed_sp, get_cached_value(value));
+            write_c_string(_fd_speed_sp, Cache::get_cached_char(value));
             return *this;
         }
 
@@ -417,7 +422,7 @@ class Motor : public Device
         }
         inline Motor& set_stop_action(const char *value)
         {
-            writeString(_fd_stop_action, value);
+            write_c_string(_fd_stop_action, value);
             return *this;
         }
 
@@ -427,7 +432,7 @@ class Motor : public Device
         }
         inline Motor& set_time_sp(const int value)
         {
-            writeString(_fd_time_sp, get_cached_value(value));
+            write_c_string(_fd_time_sp, Cache::get_cached_char(value));
             return *this;
         }
 
@@ -466,12 +471,9 @@ class Motor : public Device
         Motor& run_to_abs_pos(const int speed_sp, const int position_sp, const char* stop_action = STOP_ACTION_BRAKE);
         Motor& run_to_rel_pos(const int speed_sp, const int position_sp, const char* stop_action = STOP_ACTION_BRAKE);
 
-        inline Motor& stop(const char *stop_action = "")
+        inline Motor& stop(const char *stop_action)
         {
-            if(stop_action != "")
-            {
-                set_stop_action(stop_action);
-            }
+            set_stop_action(stop_action);
             set_command(COMMAND_STOP);
             return *this;
         }
