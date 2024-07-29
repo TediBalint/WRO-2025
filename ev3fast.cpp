@@ -30,6 +30,7 @@ namespace ev3fast
 {
 #pragma region Cache
 
+    const std::string Cache::CACHE_DIR_BASE = "Cache_Values";
     const std::string Cache::ANLGE_SPEED_DIFF_FILE_NAME = "angle_speed_diff_table.txt";
 
     std::vector<std::pair<const char*, const char*>> Cache::int_to_char_table;
@@ -143,7 +144,6 @@ namespace ev3fast
     {
         int val = 0;
         while( *str ) {
-            // if(*str == ' ' || *str == '\n')
             if(*str == '\n') 
             {
                 return val;
@@ -331,6 +331,7 @@ namespace ev3fast
     }
     Sensor::Sensor(const std::string &port, const std::string &driver_name) : Device(port, "/sys/class/lego-sensor/sensor", driver_name)
     {
+        _port = port;
         _currentMode = get_file_content(_directory + "mode");
         _fd_bin_data = open_fd("bin_data", O_RDONLY);
         _fd_bin_data_format = open_fd("bin_data_format", O_RDONLY);
@@ -507,6 +508,9 @@ namespace ev3fast
 #pragma endregion
 #pragma region ColorSensor
 
+    const std::string ColorSensor::REFL_CALIB_FILE_NAME_BASE = "reflection_values";
+    const std::string ColorSensor::COL_CALIB_FILE_NAME_BASE = "color_values";
+
     constexpr char ColorSensor::MODE_COL_REFLECT[];
     constexpr char ColorSensor::MODE_COL_AMBIENT[];
     constexpr char ColorSensor::MODE_COL_COLOR[];
@@ -539,6 +543,8 @@ namespace ev3fast
         _red_max = 300;
         _green_max = 300;
         _blue_max = 300;
+        load_col_calib_data();
+        load_refl_calib_data();
     }
     // ENSURE SENSOR IS IN CORRECT MODE BEFORE CALLING
     //
@@ -551,7 +557,6 @@ namespace ev3fast
     // color -> MODE_COL_COLOR
     int8_t ColorSensor::get_color_value() const
     {
-        
         int8_t data;
         pread(_fd_bin_data, &data, sizeof(data), 0);
         return data;
@@ -617,12 +622,66 @@ namespace ev3fast
         pread(_fd_bin_data, &blue, sizeof(blue), 4);
         return blue;
     }
-    void ColorSensor::calibrate_white()
+    int16_t ColorSensor::get_calibration_reflection_data() const
     {
+        ensure_mode(MODE_REF_RAW);
+        int16_t val;
+        pread(_fd_bin_data, &val, 2, 0);
+        return val;
+    }
+    void ColorSensor::calibrate_colors()
+    {
+        Button::ButtonPress();
+        Sound::speak("White");
+        Button::ButtonPress();
         int16_t* raw = get_raw_data();
         _red_max = raw[0];
         _green_max = raw[1];
         _blue_max = raw[2];
+
+        std::ofstream stream(Cache::CACHE_DIR_BASE + COL_CALIB_FILE_NAME_BASE + _port + ".txt");
+
+        stream << _red_max << "\n" << _green_max << "\n" << _blue_max;
+        stream.close();
+
+        fprintf(stderr, "red: %d\ngreen: %d\nblue: %d\n", _red_max, _green_max, _blue_max);
+    }
+    void ColorSensor::calibrate_reflection()
+    {
+        Button::ButtonPress();
+        Sound::speak("White");
+        Button::ButtonPress();
+        _white_value = get_calibration_reflection_data();
+        Sound::speak("Black");
+        Button::ButtonPress();
+        _black_value = get_calibration_reflection_data();
+        
+        std::ofstream stream(Cache::CACHE_DIR_BASE + REFL_CALIB_FILE_NAME_BASE + _port + ".txt");
+
+        stream << _white_value << "\n" << _black_value;
+        stream.close();
+
+        fprintf(stderr, "White: %d\nBlack: %d\n", _white_value, _black_value);
+    }
+    void ColorSensor::load_refl_calib_data()
+    {
+        std::ifstream stream(Cache::CACHE_DIR_BASE + REFL_CALIB_FILE_NAME_BASE + _port + ".txt");
+        std::string text;
+        getline(stream, text);
+        _white_value = std::stoi(text);
+        getline(stream, text);
+        _black_value = std::stoi(text);
+    }
+    void ColorSensor::load_col_calib_data()
+    {
+        std::ifstream stream(Cache::CACHE_DIR_BASE + COL_CALIB_FILE_NAME_BASE + _port + ".txt");
+        std::string text;
+        getline(stream, text);
+        _red_max = std::stoi(text);
+        getline(stream, text);
+        _green_max = std::stoi(text);
+        getline(stream, text);
+        _blue_max = std::stoi(text);
     }
 
 #pragma endregion
@@ -866,27 +925,22 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
     // in microvolts
     int PowerSupply::get_measured_voltage() const
     {
-        lseek(_fd_voltage_now, 0, SEEK_SET);
         return fast_atoi(read_c_string(_fd_voltage_now, 10));
     }
     int PowerSupply::get_max_voltage() const
     {
-        lseek(_fd_voltage_max_design, 0, SEEK_SET);
         return fast_atoi(read_c_string(_fd_voltage_max_design, 10));
     }
     int PowerSupply::get_min_voltage() const
     {
-        lseek(_fd_voltage_min_design, 0, SEEK_SET);
         return fast_atoi(read_c_string(_fd_voltage_min_design, 10));
     }
     std::string PowerSupply::get_technology() const
     {
-        lseek(_fd_technology, 0, SEEK_SET);
         return readString(_fd_technology, 10);
     }
     std::string PowerSupply::get_type() const
     {
-        lseek(_fd_type, 0, SEEK_SET);
         return readString(_fd_type, 10);
     }
     double PowerSupply::get_measured_amps() const
@@ -959,6 +1013,12 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
                 enter.process()
         }};
         return std::any_of(changed.begin(), changed.end(), [](bool c){ return c; });
+    }
+    void Button::ButtonPress()
+    {
+        while (!enter.pressed())
+        {
+        }
     }
 #pragma endregion
 #pragma region Sound

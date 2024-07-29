@@ -47,6 +47,7 @@ int fast_atoi( const char * str );
 class Cache
 {
     public:
+        static const std::string CACHE_DIR_BASE;
         static const std::string ANLGE_SPEED_DIFF_FILE_NAME;
         static void make_int_char_cache_table(const int size);
         static void make_angle_speed_diff_table();
@@ -110,7 +111,9 @@ class Device
 class Sensor : public Device
 {    
     
-    protected:        
+    protected:
+        std::string _port;
+
         int _fd_bin_data;
         int _fd_bin_data_format;
         int _fd_command;
@@ -118,7 +121,7 @@ class Sensor : public Device
         int _fd_mode;
         int _fd_num_values;
         int _fd_units;
-
+        
         std::string _modes;
         std::string _currentMode;
         std::string _bin_data_format_mode;
@@ -165,7 +168,6 @@ class Sensor : public Device
     
 class GyroSensor : public Sensor 
 {
-
     protected:
         static const std::string _DIRVER_NAME;
     public:
@@ -188,13 +190,19 @@ class GyroSensor : public Sensor
 
 class ColorSensor : public Sensor
 {
-    protected:
+    
+    private:
+        static const std::string REFL_CALIB_FILE_NAME_BASE;
+        static const std::string COL_CALIB_FILE_NAME_BASE;
         static const std::string _DIRVER_NAME;
+
+        int _white_value;
+        int _black_value;
 
         int _red_max;
         int _green_max;
         int _blue_max;
-
+        
     public:
         static constexpr char MODE_COL_REFLECT[] = "COL-REFLECT";
         static constexpr char MODE_COL_AMBIENT[] = "COL-AMBIENT";
@@ -229,7 +237,12 @@ class ColorSensor : public Sensor
         int16_t get_green() const;
         int16_t get_blue() const;
 
-        void calibrate_white();
+        int16_t get_calibration_reflection_data() const;
+        void calibrate_colors();
+        void calibrate_reflection();
+
+        void load_refl_calib_data();
+        void load_col_calib_data();
 
        
 
@@ -595,6 +608,8 @@ class Button
         static Button enter;
 
         static bool process_all();
+
+        static void ButtonPress() const;
 
     private:
         int _bit;
