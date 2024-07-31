@@ -10,8 +10,7 @@
 #include <chrono>
 #include <unistd.h>
 #include <cstring>
-
-
+#include <math.h>
 // arm-linux-gnueabi-g++ -Wno-psabi -o main GyroSensorTest.cpp ev3fast.cpp robot.cpp
 
 namespace ev3fast
@@ -33,6 +32,7 @@ constexpr char OUTPUT_D[] = "ev3-ports:outD"; // Motor port D
 #pragma region Other Functions
 std::string rstrip(const std::string& str);
 char* rstrip(const char* str);
+std::vector<std::string> split(const std::string &s, char delimiter);
 std::string get_file_content(const std::string& filePath);
 // time in seconds
 void sleep(const double time);
@@ -168,8 +168,9 @@ class Sensor : public Device
     
 class GyroSensor : public Sensor 
 {
-    protected:
+    private:
         static const std::string _DIRVER_NAME;
+        int _offset;
     public:
         static constexpr char MODE_GYRO_ANG[] = "GYRO-ANG";
         static constexpr char MODE_GYRO_CAL[] = "GYRO-CAL";
@@ -180,12 +181,17 @@ class GyroSensor : public Sensor
         static constexpr char MODE_TILT_RATE[] = "TILT-RATE";
 
         GyroSensor(const std::string& port);
-        int16_t get_angle() const;
+        int16_t get_angle_raw() const;
         int16_t get_rate() const;
         std::pair<int16_t, int16_t> get_angle_and_rate() const;
         int16_t get_fast_rate() const;
+
         void calibrate_angle();
         
+        inline int get_angle() const{return get_angle_raw() - _offset;}
+        inline void calibrate_on_wall(){_offset = get_rounded_angle(90) - get_angle();}
+
+        inline int get_rounded_angle(const int round_to_next_angle) const{return std::round(get_angle() / round_to_next_angle) * round_to_next_angle;}
     };
 
 class ColorSensor : public Sensor
@@ -237,14 +243,14 @@ class ColorSensor : public Sensor
         int16_t get_green() const;
         int16_t get_blue() const;
 
-        int16_t get_calibration_reflection_data() const;
+        int16_t get_calibration_reflection_data();
         void calibrate_colors();
         void calibrate_reflection();
 
         void load_refl_calib_data();
         void load_col_calib_data();
 
-       
+       int get_reflection();
 
 
         
@@ -374,7 +380,7 @@ class Motor : public Device
             return *this;
         } 
 
-        inline int get_position_angle() const {return std::atoi(read_c_string(_fd_position, 8));}
+        inline int get_position_angle() const {return fast_atoi(read_c_string(_fd_position, 8));}
         inline Motor& set_position_angle(const int value)
         {
             write_c_string(_fd_position, Cache::get_cached_char(value));
@@ -609,7 +615,7 @@ class Button
 
         static bool process_all();
 
-        static void ButtonPress() const;
+        static void ButtonPress();
 
     private:
         int _bit;
@@ -637,9 +643,34 @@ class Sound
         static void speak(const std::string &text, bool bSynchronous = false);
 };
 
+
+// height: 128 width: 178 ? 
+class Font
+{
+    public:
+        Font(const char* font_bits, const int letter_width, const int letter_height, const int res = 16);
+        
+        const int _letter_width;
+        const int _letter_height;
+        const int _res; // dont know what this is
+
+        inline bool get_pixel(int x, int y) const
+        {
+            return (_font[(x >> 3) + (y * _res)] & (1 << (x & 7))) >> (x & 7);
+        }
+
+        static Font Large;
+        static Font Normal;
+        static Font Small;
+
+    private:
+        const char* _font;
+};
+
 class Lcd 
 {
     public:
+
         Lcd();
         ~Lcd();
 
@@ -652,21 +683,31 @@ class Lcd
         uint32_t get_frame_buffer_size() const { return _fbsize; }
         uint32_t get_line_length()       const { return _llength; }
 
-        unsigned char *get_frame_buffer() { return _fb; }
+        uint32_t *get_frame_buffer() { return _fb; }
 
         void fill(unsigned char pixel);
+        void set_font(const Font* font);
+
+        inline void set_pixel(const int32_t x, const int32_t y, const uint32_t color)
+        {
+            fprintf(stderr, "x = %d y = %d index = %d\n",x, y,x + y * (get_line_length() / (get_bits_per_pixel() / 16)));
+            _fb[x + y * (get_line_length() / (get_bits_per_pixel() / 8))] = color;
+        }
+        void display_text(const int32_t x, const int32_t y, const char* text, const uint32_t color = 0x00000000);
 
     protected:
         void init();
         void deinit();
 
     private:
-        unsigned char *_fb;
+        uint32_t *_fb;
         uint32_t _fbsize;
         uint32_t _llength;
         uint32_t _xres;
         uint32_t _yres;
         uint32_t _bpp;
+
+        const Font* _font;
 };
 
 class Stopwatch 

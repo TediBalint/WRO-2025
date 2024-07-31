@@ -20,7 +20,8 @@ namespace Robot
     MoveMotors::MoveMotors(const string& left_motor_port, const string& right_motor_port)
     : leftMotor(left_motor_port), rightMotor(right_motor_port)
     {
-        leftMotor.set_polarity(MediumMotor::POLARITY_INVERSED);
+        
+        rightMotor.set_polarity(MediumMotor::POLARITY_INVERSED);
         SetRamp(500, 100);
         ResetPosition();
     }
@@ -32,7 +33,7 @@ namespace Robot
     }
     void MoveMotors::SleepUntilAbsSpeed(const int speed, const int offset) const
     {
-        while (abs(leftMotor.get_speed() < abs(speed) - offset) || abs(rightMotor.get_speed() < abs(speed) - offset))
+        while (abs(leftMotor.get_speed()) < abs(speed) - offset || abs(rightMotor.get_speed()) < abs(speed) - offset)
         {
         }
         
@@ -86,13 +87,15 @@ namespace Robot
     {
         ensure_log_dir();
         log_file_name = get_log_file_name();
+        fprintf(stderr, "%s\n", log_file_name.c_str());
         open_file();
         DebugText("Log Started\n");
     }
     Debugger::Debugger(const string &file_name) : log_file_name(file_name)
     {
+        ensure_log_dir();
         open_file();
-        DebugText("Log Started");
+        DebugText("Log Started\n");
     }
     Debugger::~Debugger()
     {
@@ -119,20 +122,37 @@ namespace Robot
     void Debugger::CacheText(const string &text)
     {
         _cache += text;
+        if(text.length() > MAX_CACHE_SIZE)
+        {
+            DebugCachedText();
+        }
     }
-    void Debugger::DebugCachedText()
+    string Debugger::DebugCachedText()
     {
+        string tmp = _cache;
         DebugText(_cache);
         _cache = "";
+        return tmp;
+    }
+    void Debugger::EnsureDir(const string &dir_name)
+    {
+        if (!directory_exists(dir_name)) 
+        {
+            mkdir(dir_name.c_str(), 0777);
+        }
+    }
+    void Debugger::EnsureDir(const char *dir_name)
+    {
+        if (!directory_exists(dir_name)) 
+        {
+            mkdir(dir_name, 0777);
+        }
     }
     void Debugger::ensure_log_dir()
     {
-        if (!directory_exists(LOG_DIR)) 
-        {
-            mkdir(LOG_DIR, 0777);
-        }
+        EnsureDir(LOG_DIR);
     }
-    bool Debugger::directory_exists(const string &path) const
+    bool Debugger::directory_exists(const string &path)
     {
         struct stat info;
         if (stat(path.c_str(), &info) != 0) {
@@ -142,7 +162,7 @@ namespace Robot
         }
         return false;
     }
-    bool Debugger::directory_exists(const char* path) const
+    bool Debugger::directory_exists(const char* path)
     {
         struct stat info;
         if (stat(path, &info) != 0) {
@@ -187,7 +207,7 @@ namespace Robot
     }
     void Debugger::open_file()
     {
-        out_file.open(log_file_name, ios::app);
+        out_file.open(log_file_name, ios::out | ios::trunc);
         if (!out_file) 
         {
             fprintf(stderr, "Error opening file for logging: %s\n", log_file_name.c_str());

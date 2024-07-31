@@ -9,8 +9,6 @@ using namespace std;
 using namespace ev3fast;
 using namespace Robot;
 
-
-
 void PositionPerGyroAngleSim();
 void GyroPredictionTest();
 void GyroPredictionTest2();
@@ -21,14 +19,16 @@ main()
 {
     constexpr int CACHE_SIZE = 10000;
     Cache::make_int_char_cache_table(CACHE_SIZE);
-    // GyroPredictionTest();
-    GyroPredictionTest2();
+    Debugger debugger;
+    debugger.DebugText("text");
+    debugger.DebugText("more text");
+    
     return 0;
 }
 
 void PositionPerGyroAngleSim()
 {
-    MoveMotors move_motors(OUTPUT_C, OUTPUT_B);
+    MoveMotors move_motors(OUTPUT_B, OUTPUT_C);
     GyroSensor sensor(INPUT_4);
 
     int sum = 0;
@@ -40,7 +40,7 @@ void PositionPerGyroAngleSim()
             int _positin_diff;
             move_motors.TurnAnglesLeft(i, 50);
             sleep(0.5);
-            int gyro_angle = sensor.get_angle();
+            int gyro_angle = sensor.get_angle_raw();
             fprintf(stderr, "%d\n", gyro_angle);
             if(abs(gyro_angle) == 1)
             {
@@ -57,8 +57,8 @@ void PositionPerGyroAngleSim()
 }
 void MotorUpdateTest()
 {
-    MoveMotors move_motors(OUTPUT_C, OUTPUT_B);
-    move_motors.RunBothMotors(-1000,1000);
+    MoveMotors move_motors(OUTPUT_B, OUTPUT_C);
+    move_motors.leftMotor.set_speed_sp(-300).run_forever();
     while (true)
     {
         fprintf(stderr, "%d\n", move_motors.leftMotor.get_position_angle());
@@ -70,28 +70,39 @@ void MotorUpdateTest()
 
 void SpeedPerGyroAngleSim()
 {
-    Debugger debugger(Cache::ANLGE_SPEED_DIFF_FILE_NAME);
-    MoveMotors move_motors(OUTPUT_C, OUTPUT_B);
+    Debugger::EnsureDir(Cache::CACHE_DIR_BASE);
+    Debugger debugger(Cache::CACHE_DIR_BASE + "/" + Cache::ANLGE_SPEED_DIFF_FILE_NAME);
+    
+    MoveMotors move_motors(OUTPUT_B, OUTPUT_C);
+    move_motors.SetStopAction(MediumMotor::STOP_ACTION_COAST);
+
     GyroSensor gyro(INPUT_4);
     
     Stopwatch sw;
     double measure_time = 0.5; 
-
-    for (int i = 0; i < 1600; i+= 10)
+    
+    // 1200 folott nagyon inkonzisztens a motor
+    for (int i = 0; i <= 1200; i+= 5)
     {
+        fprintf(stderr, "%d\n", i);
         if(i < 200)
         {
             debugger.CacheText("0.0;" + to_string(PowerSupply::battery.get_measured_volts()) + "\n");
         }
         else
         {
-            if(i > 1200) measure_time = 0.1;
-            else if(i > 1000) measure_time = 0.2;
-            else if(i > 800) measure_time = 0.3; 
+            if(i % 100 == 0)    
+            {
+                fprintf(stderr, "Debugged: %s\n", debugger.DebugCachedText().c_str());
+            }
+            // if(i > 1200) measure_time = 0.1;
+            // else if(i > 1000) measure_time = 0.2;
+            // else if(i > 800) measure_time = 0.3; 
+            move_motors.RunBothMotors(-i, i);
             move_motors.SleepUntilAbsSpeed(i);
 
-            int last_gyro_angle = 0;
-            int gyro_angle = 0;
+            int last_gyro_angle = gyro.get_angle_raw();
+            int gyro_angle = gyro.get_angle_raw();
 
             int count = 0;
             double sum = 0.0;
@@ -100,7 +111,7 @@ void SpeedPerGyroAngleSim()
             sw.start();
             while (sw.elapsedSeconds() < measure_time)
             {
-                gyro_angle = gyro.get_angle();
+                gyro_angle = gyro.get_angle_raw();
                 if(gyro_angle == last_gyro_angle)
                 {
                     continue;
@@ -120,13 +131,15 @@ void SpeedPerGyroAngleSim()
             debugger.CacheText(debug_text);
 
         }
-    }
-    debugger.DebugCachedText();
+    }   
+    move_motors.StopBothMotors();
+    // sleep(30);
+    
     
 }
 void GyroPredictionTest2()
 {
-    MoveMotors move_motors(OUTPUT_C, OUTPUT_B);
+    MoveMotors move_motors(OUTPUT_B, OUTPUT_C);
     GyroSensor sensor(INPUT_4);
     Stopwatch sw;
 
@@ -146,7 +159,7 @@ void GyroPredictionTest2()
     {
         tick_count++;
         run_count++;
-        int gyro_angle = sensor.get_angle();
+        int gyro_angle = sensor.get_angle_raw();
 
         if(last_gyro_angle != gyro_angle)
         {
@@ -168,7 +181,7 @@ void GyroPredictionTest2()
 
 void GyroPredictionTest()
 {
-    MoveMotors move_motors(OUTPUT_C, OUTPUT_B);
+    MoveMotors move_motors(OUTPUT_B, OUTPUT_C);
     GyroSensor sensor(INPUT_4);
     Stopwatch sw;
     sensor.calibrate_angle();
@@ -184,7 +197,7 @@ void GyroPredictionTest()
     while (sw.elapsedSeconds() < secs)
     {
         i++;
-        int gyro_angle = sensor.get_angle();
+        int gyro_angle = sensor.get_angle_raw();
         int position_diff = move_motors.GetPositionDiff();
         if(last_gyro_angle != gyro_angle)
         {

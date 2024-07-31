@@ -9,6 +9,7 @@ using namespace ev3fast;
 
 main()
 {
+    
     Cache::make_int_char_cache_table(CACHE_SIZE);
     MediumMotor left_motor(OUTPUT_C);
     GyroSensor gyro(INPUT_4);

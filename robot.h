@@ -44,17 +44,20 @@ class Debugger
         ~Debugger();
         void DebugText(const string& text) const;
         void CacheText(const string& text);
-        void DebugCachedText();
+        string DebugCachedText();
+        static void EnsureDir(const string& dir_name);
+        static void EnsureDir(const char* dir_name);
 
     private:
         string log_file_name; 
 
         static constexpr const char* LOG_DIR = "./log";
+        static constexpr const int MAX_CACHE_SIZE = 4000;
         string _cache;
 
         void ensure_log_dir();
-        bool directory_exists(const char* path) const;
-        bool directory_exists(const string& path) const;
+        static bool directory_exists(const char* path);
+        static bool directory_exists(const string& path);
         string get_log_file_name() const;
         void open_file();
 

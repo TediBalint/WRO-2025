@@ -19,6 +19,11 @@
 #include <stdlib.h>
 #include <errno.h>
 
+#include "large_font.xbm"
+#include "normal_font.xbm"
+#include "small_font.xbm"
+
+
 #ifndef NO_LINUX_HEADERS
 #  include <linux/fb.h>
 #  include <linux/input.h>
@@ -92,6 +97,16 @@ namespace ev3fast
 
         return new_str;
     }
+    std::vector<std::string> split(const std::string &s, char delimiter) 
+    {
+        std::vector<std::string> tokens;
+        std::string token;
+        std::istringstream tokenStream(s);
+        while (std::getline(tokenStream, token, delimiter)) {
+            tokens.push_back(token);
+        }
+        return tokens;
+    }
     std::string get_file_content(const std::string &filePath)
     {
         std::ifstream _stream(filePath);
@@ -142,15 +157,23 @@ namespace ev3fast
     }
     int fast_atoi( const char * str )
     {
+        
+        int sign = 1;
+        if (*str == '-')
+        {
+            sign = -1;
+            *str++;
+        }
+
         int val = 0;
         while( *str ) {
             if(*str == '\n') 
             {
-                return val;
+                return val * sign;
             }
             val = val*10 + (*str++ - '0');
         }
-        return val;
+        return val * sign;
     }
 
 #pragma endregion
@@ -467,7 +490,7 @@ namespace ev3fast
     {
         calibrate_angle();
     }
-    int16_t GyroSensor::get_angle() const 
+    int16_t GyroSensor::get_angle_raw() const 
     {
         int16_t value;
         pread(_fd_bin_data, &value, sizeof(value), 0);
@@ -622,7 +645,7 @@ namespace ev3fast
         pread(_fd_bin_data, &blue, sizeof(blue), 4);
         return blue;
     }
-    int16_t ColorSensor::get_calibration_reflection_data() const
+    int16_t ColorSensor::get_calibration_reflection_data()
     {
         ensure_mode(MODE_REF_RAW);
         int16_t val;
@@ -682,6 +705,12 @@ namespace ev3fast
         _green_max = std::stoi(text);
         getline(stream, text);
         _blue_max = std::stoi(text);
+    }
+
+    int ColorSensor::get_reflection()
+    {
+        int diff = _black_value - _white_value;
+        return (_black_value - get_reflected_light_intensity()) * 100 / diff;
     }
 
 #pragma endregion
@@ -1098,20 +1127,35 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
         std::system(cmd.str().c_str());
     }
 #pragma endregion
+#pragma region Font
+
+
+    Font::Font(const char *font_bits, const int letter_width, const int letter_height, const int res) :
+    _font(font_bits),
+    _letter_width(letter_width),
+    _letter_height(letter_height),
+    _res(res)
+    {
+    }
+
+    Font Font::Large{large_font_bits, 16, 16, 32};
+    Font Font::Normal(normal_font_bits, 8, 9);
+    Font Font::Small(small_font_bits, 8, 8);
+
+
+#pragma endregion
 #pragma region Lcd
+
     Lcd::Lcd() :
         _fb(nullptr), _fbsize(0), _llength(0), _xres(0), _yres(0), _bpp(0)
     {
         init();
+        set_font(&Font::Large);
     }
-
-    //-----------------------------------------------------------------------------
     Lcd::~Lcd() 
     {
         deinit();
     }
-
-    //-----------------------------------------------------------------------------
     void Lcd::fill(unsigned char pixel) 
     {
         if (_fb && _fbsize) 
@@ -1119,9 +1163,44 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
             memset(_fb, pixel, _fbsize);
         }
     }
+    void Lcd::set_font(const Font* font)
+    {
+        _font = font;
+    }
+    void Lcd::display_text(const int32_t x, const int32_t y, const char* text, const uint32_t color) 
+    {
+        if (!_font) return;
 
-    //-----------------------------------------------------------------------------
-    void Lcd::init() 
+
+        for (int32_t i = 0; text[i]; i++) {
+            if (text[i] < ' ' || text[i] > 127) {
+                continue; 
+            }
+
+            int32_t c_x = ((text[i] - ' ') % 16) * _font->_letter_width;
+            int32_t c_y = ((text[i] - ' ') / 16) * _font->_letter_height;
+
+            for (int32_t a = 0; a < _font->_letter_width; a++) {
+                int32_t X = x + i * _font->_letter_width + a;
+                if (X < 0 || X >= get_resolution_x()) {
+                    continue; 
+                }
+
+                for (int32_t b = 0; b < _font->_letter_height; b++) {
+                    int32_t Y = y + b;
+                    if (Y < 0 || Y >= get_resolution_y()) 
+                    {
+                        break;
+                    }
+                    if (_font->get_pixel(c_x + a, c_y + b)) 
+                    {
+                        set_pixel(X, Y, color); 
+                    }
+                }
+            }
+        }
+    }
+    void Lcd::init()
     {
         using namespace std;
 
@@ -1137,7 +1216,7 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
         _fbsize  = i.smem_len;
         _llength = i.line_length;
 
-        _fb = (unsigned char*)mmap(NULL, _fbsize, PROT_READ|PROT_WRITE, MAP_SHARED, fbf, 0);
+        _fb = (uint32_t*)mmap(NULL, _fbsize, PROT_READ|PROT_WRITE, MAP_SHARED, fbf, 0);
         if (_fb == nullptr)
             return;
 
@@ -1157,10 +1236,10 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
         {
             munmap(_fb, 0);
         }
-
         _fbsize = 0;
     }
 #pragma endregion
+
 #pragma region Stopwatch
     Stopwatch::Stopwatch() : running(false), elapsed(std::chrono::duration<double>::zero()) {}
 
@@ -1189,6 +1268,6 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
     }
 #pragma endregion
 
-    
+   
 
 }
