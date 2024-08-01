@@ -32,6 +32,17 @@ class MoveMotors
         inline int GetPositionDiff(){return leftMotor.get_position_angle() - rightMotor.get_position_angle();} // might have to * -1
         inline int GetSpeedDiff(){return leftMotor.get_speed() - rightMotor.get_speed();}
 
+        inline void waitUntilNotMoving()
+        {
+            leftMotor.wait_until_not_moving();
+            rightMotor.wait_until_not_moving();
+        }
+        inline void waitUntilNotMoving2()
+        {
+            leftMotor.wait_until_not_moving2();
+            rightMotor.wait_until_not_moving2();
+        }
+
     protected:
         void SetSpeedSp(const int left_speed, const int right_speed);
 
@@ -48,6 +59,8 @@ class Debugger
         static void EnsureDir(const string& dir_name);
         static void EnsureDir(const char* dir_name);
 
+        void DisplayText(const char* text);
+
     private:
         string log_file_name; 
 
@@ -63,7 +76,7 @@ class Debugger
 
         mutable ofstream out_file;
 
-    // need to add lcd functionalities later
+        Lcd _lcd;
 
 };
 // class Robot : public MoveMotors

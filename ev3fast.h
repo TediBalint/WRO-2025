@@ -44,39 +44,7 @@ int fast_atoi( const char * str );
 #pragma endregion
 #pragma region Class Headers
 
-class Cache
-{
-    public:
-        static const std::string CACHE_DIR_BASE;
-        static const std::string ANLGE_SPEED_DIFF_FILE_NAME;
-        static void make_int_char_cache_table(const int size);
-        static void make_angle_speed_diff_table();
 
-        static inline const char* get_cached_char(const int value)
-        {
-            if(value >= 0)
-            {
-                return int_to_char_table[value].first;
-            }
-            else
-            {
-                return int_to_char_table[-value].second;
-            }
-        }
-        // caches value for every 10 multiply (0, 10, 20, 30.. 3200) as max speed is 1600 (max speed diff is 2 * 1600)
-        //
-        // you can acces the corresponding values if you DIVIDE THESE BY 10 (0,1,2,3, 320)
-        //
-        // this function however does that for you
-        static inline const double get_angle_speed_diff(const int speed)
-        {
-            return angle_speed_diff_table[abs(speed / 10)];
-        }
-    private:
-        static std::vector<std::pair<const char*, const char*>> int_to_char_table;
-        static std::vector<double> angle_speed_diff_table;
-
-};
 class Device 
 {
     public:
@@ -107,7 +75,91 @@ class Device
         void connect(const std::string &dir, const std::string &pattern, const std::map<std::string, std::set<std::string>> &match) noexcept;
         void connect(const std::string& port);
 };
+class PowerSupply : public Device
+{
+    private:
+        int _fd_current_now;
+        int _fd_voltage_now;
+        int _fd_voltage_max_design;
+        int _fd_voltage_min_design;
+        int _fd_technology;
+        int _fd_type;
+    public:
+        PowerSupply();
+        ~PowerSupply() override;
+        // in microamps
+        inline int get_measured_current() const
+        {
+            return fast_atoi(read_c_string(_fd_current_now, 10));
+        }
+        // in microvolts
+        inline int get_measured_voltage() const
+        {
+            return fast_atoi(read_c_string(_fd_voltage_now, 10));
+        }
+        inline int get_max_voltage() const
+        {
+            return fast_atoi(read_c_string(_fd_voltage_max_design, 10));
+        }
+        inline int get_min_voltage() const
+        {
+            return fast_atoi(read_c_string(_fd_voltage_min_design, 10));
+        }
+        inline std::string get_technology() const
+        {
+            return readString(_fd_technology, 10);
+        }
+        inline std::string get_type() const
+        {
+            return readString(_fd_type, 10);
+        }
+        inline double get_measured_amps() const
+        {
+            return static_cast<double>(get_measured_current()) / 1000000.0;
+        }
+        inline double get_measured_volts() const
+        {
+            return static_cast<double>(get_measured_voltage()) / 1000000.0;
+        }
 
+        static PowerSupply battery;
+};
+class Cache
+{
+    public:
+        static const std::string CACHE_DIR_BASE;
+        static const std::string ANLGE_SPEED_DIFF_FILE_NAME;
+        static void make_int_char_cache_table(const int size);
+        static void make_angle_speed_diff_table();
+
+        static inline const char* get_cached_char(const int value)
+        {
+            if(value >= 0)
+            {
+                return int_to_char_table[value].first;
+            }
+            else
+            {
+                return int_to_char_table[-value].second;
+            }
+        }
+        // 7.6 is minimum voltage, * 10 at the end is to convert from tenth to whole number 
+        static inline const int get_index_from_volts(const double measured_volts){return static_cast<int>((round(measured_volts * 10 ) / 10 - 7.6) * 10);}
+
+        // caches value for every 10 multiply (0, 10, 20, 30.. 3200) as max speed is 1600 (max speed diff is 2 * 1600)
+        //
+        // you can acces the corresponding values if you DIVIDE THESE BY 10 (0,1,2,3, 320)
+        //
+        // this function however does that for you
+        static inline const double get_angle_speed_diff(const int speed)
+        {
+            return angle_speed_diff_table[abs(speed / 10)][get_index_from_volts(PowerSupply::battery.get_measured_volts())];
+        }
+    private:
+        static std::vector<std::pair<const char*, const char*>> int_to_char_table;
+        static std::vector<std::vector<double>> angle_speed_diff_table;
+
+};
 class Sensor : public Device
 {    
     
@@ -165,7 +217,7 @@ class Sensor : public Device
         float get_float_value();
         void ensure_mode(const char* mode);
 };
-    
+
 class GyroSensor : public Sensor 
 {
     private:
@@ -496,6 +548,9 @@ class Motor : public Device
         Motor& run_timed(const int speed_sp, const int time_sp, const char* stop_action = STOP_ACTION_BRAKE);
         Motor& run_to_abs_pos(const int speed_sp, const int position_sp, const char* stop_action = STOP_ACTION_BRAKE);
         Motor& run_to_rel_pos(const int speed_sp, const int position_sp, const char* stop_action = STOP_ACTION_BRAKE);
+        bool wait(std::function<bool(const std::string&)> cond, int timeout = -1);
+        bool wait_until_not_moving(int timeout = -1);
+        bool wait_until_not_moving2(int timeout = -1);
 
         inline Motor& stop(const char *stop_action)
         {
@@ -534,15 +589,35 @@ class Led : public Device
         Led(const std::string& name);
         ~Led() override;
 
-        int get_max_brightness() const;
+        inline int get_max_brightness() const
+        {
+            return fast_atoi(read_c_string(_fd_max_brightness, 4));
+        }
 
-        int get_brightness() const;
-        Led& set_brightness(const int value);
+        inline int get_brightness() const
+        {
+            return fast_atoi(read_c_string(_fd_brightness, 4));
+        }
+        inline Led& set_brightness(const int value)
+        {
+            write_c_string(_fd_brightness, Cache::get_cached_char(value));
+            return *this;
+        }
 
-        std::string get_triggers() const;
+        inline std::string get_triggers() const
+        {
+            return rstrip(readString(_fd_trigger, 100));
+        }
 
-        std::string get_trigger() const;
-        Led& set_trigger(const char* value);
+        inline std::string get_trigger() const
+        {
+            return readString(_fd_trigger, 10);
+        }
+        inline Led& set_trigger(const char* value)
+        {
+            write_c_string(_fd_trigger, value);
+            return *this;
+        }
             
         // int get_delay_on() const;
         // Led& set_delay_on(const int value);
@@ -550,11 +625,23 @@ class Led : public Device
         // int get_delay_off() const;
         // Led& set_delay_off(const int value);
 
-        double get_brightness_pct() const;
-        Led& set_brightness_pct(const double value);
+        inline double get_brightness_pct() const
+        {
+            return static_cast<double>(get_brightness()) / get_max_brightness();
+        }
+        inline Led& set_brightness_pct(double value)
+        {
+            return set_brightness(value * get_max_brightness());
+        }
 
-        void on();
-        void off();
+        inline void on()
+        {
+            set_brightness(get_max_brightness()); 
+        }
+        inline void off()
+        {
+            set_brightness(0);
+        }
 
         // void flash(const unsigned on_ms, const unsigned off_ms);
 
@@ -568,32 +655,7 @@ class Led : public Device
         
 };
 
-class PowerSupply : public Device
-{
-    private:
-        int _fd_current_now;
-        int _fd_voltage_now;
-        int _fd_voltage_max_design;
-        int _fd_voltage_min_design;
-        int _fd_technology;
-        int _fd_type;
-    public:
-        PowerSupply();
-        ~PowerSupply() override;
-        int get_measured_current() const;
-        int get_measured_voltage() const;
 
-        int get_max_voltage() const;
-        int get_min_voltage() const;
-        
-        std::string get_technology() const;
-        std::string get_type() const;
-
-        double get_measured_amps() const;
-        double get_measured_volts() const;
-
-        static PowerSupply battery;
-};
 
 class Button
 {
@@ -643,8 +705,6 @@ class Sound
         static void speak(const std::string &text, bool bSynchronous = false);
 };
 
-
-// height: 128 width: 178 ? 
 class Font
 {
     public:

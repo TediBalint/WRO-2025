@@ -11,6 +11,7 @@
 #include <stdexcept>
 #include <dirent.h>
 #include <cstdlib>
+#include <poll.h>
 
 #include <sys/mman.h>
 #include <sys/stat.h>
@@ -33,46 +34,7 @@
 
 namespace ev3fast
 {
-#pragma region Cache
 
-    const std::string Cache::CACHE_DIR_BASE = "Cache_Values";
-    const std::string Cache::ANLGE_SPEED_DIFF_FILE_NAME = "angle_speed_diff_table.txt";
-
-    std::vector<std::pair<const char*, const char*>> Cache::int_to_char_table;
-    std::vector<double> Cache::angle_speed_diff_table;
-
-    void Cache::make_int_char_cache_table(const int size)
-    {
-        const char* zero = "0";
-        int_to_char_table.emplace_back(zero, zero);
-        for (int j = 1; j < size; j++)
-        {
-            char* buff1 = new char[4];
-            char* buff2 = new char[5];
-            sprintf(buff1, "%d", j);
-            sprintf(buff2, "%d", -j);
-            int_to_char_table.emplace_back(buff1, buff2);
-        }
-    }
-    void Cache::make_angle_speed_diff_table()
-    {
-        std::ifstream file(ANLGE_SPEED_DIFF_FILE_NAME);
-
-        if (!file.is_open()) 
-        {
-            fprintf(stderr, "Error opening file: %s\n", ANLGE_SPEED_DIFF_FILE_NAME.c_str());
-            return;
-        }
-
-        std::string line;
-        while (std::getline(file, line)) 
-        {
-            angle_speed_diff_table.push_back(std::stod(line));
-        }
-
-        file.close();
-    }
-#pragma endregion
 #pragma region Other Funcs
     std::string rstrip(const std::string& str) 
     {
@@ -179,6 +141,62 @@ namespace ev3fast
 #pragma endregion
 #pragma region Constants
     static const int bits_per_long = sizeof(long) * 8;
+#pragma endregion
+#pragma region Cache
+
+    const std::string Cache::CACHE_DIR_BASE = "Cache_Values";
+    const std::string Cache::ANLGE_SPEED_DIFF_FILE_NAME = "angle_speed_diff_table.txt";
+
+    std::vector<std::pair<const char*, const char*>> Cache::int_to_char_table; // around 39 kb
+    std::vector<std::vector<double>> Cache::angle_speed_diff_table(241, std::vector<double>(8, 0.0)); // around 150 kb
+
+    void Cache::make_int_char_cache_table(const int size)
+    {
+        const char* zero = "0";
+        int_to_char_table.emplace_back(zero, zero);
+        for (int j = 1; j < size; j++)
+        {
+            char* buff1 = new char[4];
+            char* buff2 = new char[5];
+            sprintf(buff1, "%d", j);
+            sprintf(buff2, "%d", -j);
+            int_to_char_table.emplace_back(buff1, buff2);
+        }
+    }
+    // need to test
+    void Cache::make_angle_speed_diff_table()
+    {
+
+        std::ifstream file(ANLGE_SPEED_DIFF_FILE_NAME);
+
+        if (!file.is_open()) 
+        {
+            fprintf(stderr, "Error opening file: %s\n", ANLGE_SPEED_DIFF_FILE_NAME.c_str());
+            return;
+        }
+
+        int i = 0;
+        std::string line;
+        while (std::getline(file, line)) 
+        {
+            if(i >= angle_speed_diff_table[0].size())
+            {
+                i = 0; 
+            }
+            double gyro_angle_diff = std::stod(split(line, ';')[0]);
+            double measured_volts = std::stod(split(line, ';')[1]);
+            int second_index = get_index_from_volts(measured_volts);
+
+            if(angle_speed_diff_table[i][second_index] != 0)
+            {
+                angle_speed_diff_table[i][second_index] = (angle_speed_diff_table[i][second_index] + gyro_angle_diff) / 2;
+            }
+            angle_speed_diff_table[i][second_index] = gyro_angle_diff;
+            i++;
+        }
+
+        file.close();
+    }
 #pragma endregion
 #pragma region Device
 
@@ -814,8 +832,64 @@ namespace ev3fast
        set_command(COMMAND_RUN_TO_REL_POS);
        return *this;
     }
-    
-    
+    bool Motor::wait(std::function<bool(const std::string &)> cond, int timeout)
+    {
+        struct pollfd pfd;
+        pfd.fd = _fd_state;
+        pfd.events = POLLIN;
+
+        while (true) {
+            int ret = poll(&pfd, 1, timeout);
+
+            if (ret == 0) {
+                // Timeout reached
+                return false;
+            } else if (ret < 0) {
+                // Error occurred
+                perror("poll");
+                return false;
+            }
+
+            if (pfd.revents & POLLIN) {
+                if (cond(get_state())) {
+                    return true;
+                }
+            }
+        }
+    }
+
+    bool Motor::wait_until_not_moving(int timeout)
+    {
+        return this->wait([this](const std::string& state) {
+            return state.find(STATE_RUNNING) == std::string::npos || state.find(STATE_STALLED) != std::string::npos;
+        }, timeout);
+    }
+
+    bool Motor::wait_until_not_moving2(int timeout)
+    {
+        struct pollfd pfd;
+        pfd.fd = _fd_speed;
+        pfd.events = POLLIN;
+
+        while (true) {
+            int ret = poll(&pfd, 1, timeout);
+
+            if (ret == 0) {
+                // Timeout reached
+                return false;
+            } else if (ret < 0) {
+                // Error occurred
+                perror("poll");
+                return false;
+            }
+
+            if (pfd.revents & POLLIN) {
+                if (get_speed() == 0) {
+                    return true;
+                }
+            }
+        }
+    }
 
 #pragma endregion
 #pragma region MediumMotor
@@ -836,32 +910,6 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
         close(_fd_max_brightness);
         close(_fd_brightness);
         close(_fd_trigger);
-    }
-    int Led::get_max_brightness() const
-    {
-        return fast_atoi(read_c_string(_fd_max_brightness, 4));
-    }
-    int Led::get_brightness() const
-    {
-        return fast_atoi(read_c_string(_fd_brightness, 4));
-    }
-    Led &Led::set_brightness(const int value)
-    {
-        write_c_string(_fd_brightness, Cache::get_cached_char(value));
-        return *this;
-    }
-    std::string Led::get_triggers() const
-    {
-        return rstrip(readString(_fd_trigger, 100));
-    }
-    std::string Led::get_trigger() const
-    {
-        return readString(_fd_trigger, 10);
-    }
-    Led &Led::set_trigger(const char* value)
-    {
-        write_c_string(_fd_trigger, value);
-        return *this;
     }
     // int Led::get_delay_on() const
     // {
@@ -889,22 +937,6 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
     //     write_c_string("delay_off", buffer);
     //     return *this;
     // }
-    double Led::get_brightness_pct() const
-    {
-        return static_cast<double>(get_brightness()) / get_max_brightness();
-    }
-    Led &Led::set_brightness_pct(double value)
-    {
-        return set_brightness(value * get_max_brightness());
-    }
-    void Led::on()
-    {
-        set_brightness(get_max_brightness()); 
-    }
-    void Led::off()
-    {
-        set_brightness(0);
-    }
     void Led::all_off()
     {
         red_left.off();
@@ -946,40 +978,7 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
         close(_fd_technology);
         close(_fd_type);
     }
-    // in microamps
-    int PowerSupply::get_measured_current() const
-    {
-        return fast_atoi(read_c_string(_fd_current_now, 10));
-    }
-    // in microvolts
-    int PowerSupply::get_measured_voltage() const
-    {
-        return fast_atoi(read_c_string(_fd_voltage_now, 10));
-    }
-    int PowerSupply::get_max_voltage() const
-    {
-        return fast_atoi(read_c_string(_fd_voltage_max_design, 10));
-    }
-    int PowerSupply::get_min_voltage() const
-    {
-        return fast_atoi(read_c_string(_fd_voltage_min_design, 10));
-    }
-    std::string PowerSupply::get_technology() const
-    {
-        return readString(_fd_technology, 10);
-    }
-    std::string PowerSupply::get_type() const
-    {
-        return readString(_fd_type, 10);
-    }
-    double PowerSupply::get_measured_amps() const
-    {
-        return static_cast<double>(get_measured_current()) / 1000000.0;
-    }
-    double PowerSupply::get_measured_volts() const
-    {
-        return static_cast<double>(get_measured_voltage()) / 1000000.0;
-    }
+    
 
     PowerSupply PowerSupply::battery;
 
@@ -1151,6 +1150,7 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
     {
         init();
         set_font(&Font::Large);
+        fill(0xFF);
     }
     Lcd::~Lcd() 
     {
@@ -1267,7 +1267,5 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
         }
     }
 #pragma endregion
-
-   
 
 }

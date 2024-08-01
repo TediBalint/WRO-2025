@@ -36,7 +36,6 @@ namespace Robot
         while (abs(leftMotor.get_speed()) < abs(speed) - offset || abs(rightMotor.get_speed()) < abs(speed) - offset)
         {
         }
-        
     }
     void MoveMotors::SetStopAction(const char *stop_action)
     {
@@ -147,6 +146,10 @@ namespace Robot
         {
             mkdir(dir_name, 0777);
         }
+    }
+    void Debugger::DisplayText(const char *text)
+    {
+        _lcd.display_text(10, 50, text);
     }
     void Debugger::ensure_log_dir()
     {
