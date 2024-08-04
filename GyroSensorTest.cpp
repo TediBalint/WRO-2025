@@ -22,6 +22,7 @@ main()
     Debugger debugger;
     debugger.DebugText("text");
     debugger.DebugText("more text");
+    debugger.DisplayText("sadjasdjasodjasidioasjdasidjasodiasodjasdijasodoasdsa");
     
     return 0;
 }

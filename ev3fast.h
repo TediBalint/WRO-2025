@@ -529,6 +529,12 @@ class Motor : public Device
             set_command(COMMAND_RUN_FOREVER);
             return *this;
         }
+        inline Motor& run_forever(const int speed_sp)
+        {
+            set_speed_sp(speed_sp);
+            set_command(COMMAND_RUN_FOREVER);
+            return *this;
+        }
         inline Motor& run_timed()
         {
             set_command(COMMAND_RUN_TIMED);
@@ -545,9 +551,9 @@ class Motor : public Device
             return *this;
         }
 
-        Motor& run_timed(const int speed_sp, const int time_sp, const char* stop_action = STOP_ACTION_BRAKE);
-        Motor& run_to_abs_pos(const int speed_sp, const int position_sp, const char* stop_action = STOP_ACTION_BRAKE);
-        Motor& run_to_rel_pos(const int speed_sp, const int position_sp, const char* stop_action = STOP_ACTION_BRAKE);
+        Motor& run_timed(const int time_sp, const int speed_sp, const char* stop_action = STOP_ACTION_BRAKE);
+        Motor& run_to_abs_pos(const int position_sp,const int speed_sp, const char* stop_action = STOP_ACTION_BRAKE);
+        Motor& run_to_rel_pos( const int position_sp, const int speed_sp, const char* stop_action = STOP_ACTION_BRAKE);
         bool wait(std::function<bool(const std::string&)> cond, int timeout = -1);
         bool wait_until_not_moving(int timeout = -1);
         bool wait_until_not_moving2(int timeout = -1);
@@ -677,7 +683,12 @@ class Button
 
         static bool process_all();
 
-        static void ButtonPress();
+        inline static void ButtonPress()
+        {   
+            while (!enter.pressed())
+            {
+            }
+        }
 
     private:
         int _bit;
@@ -750,7 +761,7 @@ class Lcd
 
         inline void set_pixel(const int32_t x, const int32_t y, const uint32_t color)
         {
-            fprintf(stderr, "x = %d y = %d index = %d\n",x, y,x + y * (get_line_length() / (get_bits_per_pixel() / 16)));
+            // fprintf(stderr, "x = %d y = %d index = %d\n",x, y,x + y * (get_line_length() / (get_bits_per_pixel() / 16)));
             _fb[x + y * (get_line_length() / (get_bits_per_pixel() / 8))] = color;
         }
         void display_text(const int32_t x, const int32_t y, const char* text, const uint32_t color = 0x00000000);

@@ -80,6 +80,50 @@ namespace Robot
         rightMotor.set_speed_sp(right_speed);
     }
 #pragma endregion
+#pragma region UtilityMotors
+
+    UtilityMotors::UtilityMotors(const string& grabber_port, const string& lifter_port) 
+    : grabberMotor(grabber_port), lifterMotor(lifter_port)
+    {
+        grabberMotor.set_polarity(MediumMotor::POLARITY_INVERSED).set_position_angle(0);
+        lifterMotor.set_position_angle(0);
+    }
+    void UtilityMotors::lift(const int position_sp, const bool wait, const int speed_sp)
+    {
+        lifterMotor.run_to_abs_pos(-position_sp, speed_sp, MediumMotor::STOP_ACTION_HOLD);
+        if(wait)
+        {
+            lifterMotor.wait_until_not_moving();
+        }
+    }
+    void UtilityMotors::grab(const int speed_sp, const int hold_speed)
+    {
+        grabber_move(0, speed_sp, true);
+        grabberMotor.run_forever(hold_speed);
+    }
+    void UtilityMotors::release(const int position_sp, const int speed_sp, const bool wait)
+    {
+        grabberMotor.stop();
+        grabber_move(position_sp, speed_sp, wait);
+    }
+    void UtilityMotors::reset()
+    {
+        grabberMotor.run_timed(1500, 200);
+        grabberMotor.wait_until_not_moving();
+        lifterMotor.set_position_angle(0); // 14 volt ????
+        grabberMotor.set_position_angle(0); // - 20 volt ????
+        grabberMotor.stop(MediumMotor::STOP_ACTION_BRAKE);
+        lifterMotor.stop(MediumMotor::STOP_ACTION_HOLD);
+    }
+    void UtilityMotors::grabber_move(const int position_sp, const int speed_sp, const bool wait)
+    {
+        grabberMotor.run_to_abs_pos(-position_sp, speed_sp, MediumMotor::STOP_ACTION_HOLD);
+        if(wait)
+        {
+            grabberMotor.wait_until_not_moving();
+        }
+    }
+#pragma endregion
 #pragma region Debugger
 
     Debugger::Debugger()
@@ -147,10 +191,6 @@ namespace Robot
             mkdir(dir_name, 0777);
         }
     }
-    void Debugger::DisplayText(const char *text)
-    {
-        _lcd.display_text(10, 50, text);
-    }
     void Debugger::ensure_log_dir()
     {
         EnsureDir(LOG_DIR);
@@ -217,29 +257,43 @@ namespace Robot
         }
     }
 #pragma endregion
+#pragma region Sensors
+    Sensors::Sensors(const string &left_color_sensor_port, const string &right_color_sensor_port, const string &gyro_sensor_port) 
+    : leftColorSensor(left_color_sensor_port), rightColorSensor(right_color_sensor_port), gyroSensor(gyro_sensor_port)
+    {
+    }
+#pragma endregion
 #pragma region Robot
-    // Robot::Robot(string leftMotorPort, string rightMotorPort, string lifterMotorPort, string grabberMotorPort, string gyroPort, string leftColorSensorPort, string rightColorSensorPort)
-    // {
-    //     leftMotor(leftMotorPort);
-    //     rightMotor(rightMotorPort);
-    //     lifterMotor(lifterMotorPort);
-    //     grabberMotor(grabberMotorPort);
-    //     gyroSensor(gyroPort);
-    //     leftColorSensor(leftColorSensorPort);
-    //     rightColorSensor(rightColorSensorPort);
-    // }
+    Robot::Robot
+    (
+        const string &left_motor_port, const string &right_motor_port,
+        const string &grabber_port, const string &lifter_port,
+        const string &left_color_sensor_port, const string &right_color_sensor_port, const string &gyro_sensor_port
+    )
+    : MoveMotors(left_motor_port, right_motor_port), UtilityMotors(grabber_port, lifter_port), 
+    Sensors(left_color_sensor_port, right_color_sensor_port, gyro_sensor_port), Debugger()
+    {
+        DisplayText("The end of the STORM");
+        battery_check();
+        sw.reset();
+        sw.start();
+        reset();
+    }
+    void Robot::battery_check()
+    {
+        for (int i = 0; i < 3; i++)
+        {
+            if(PowerSupply::battery.get_measured_volts() < MIN_VOLTAGE)
+            {
+                Sound::speak("low vaultage");
+            }
+            else
+            {
+                break;
+            }
+        }
 
-    // Robot::Robot(string leftMotorPort, string rightMotorPort, string gyroPort)
-    // {
-    //     leftMotor(leftMotorPort);
-    //     rightMotor(rightMotorPort);
-    //     gyroSensor(gyroPort);
-    // }
-    // void Robot::setMotorSpeed(int leftSpeed, int rightSpeed)
-    // {  
-    //     leftMotor.set_speed_sp(leftSpeed);
-    //     rightMotor.set_speed_sp(rightSpeed);
-    // }
-    #pragma endregion
-   
+        
+    }
+#pragma endregion
 }

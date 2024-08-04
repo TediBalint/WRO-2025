@@ -808,7 +808,7 @@ namespace ev3fast
         _max_speed = get_pre_read_int("max_speed");
         _stop_actions = get_pre_read_string("stop_actions");
     }
-    Motor &Motor::run_timed(const int speed_sp, const int time_sp, const char *stop_action)
+    Motor &Motor::run_timed(const int time_sp, const int speed_sp, const char *stop_action)
     {
         set_speed_sp(speed_sp);
         set_time_sp(time_sp);
@@ -816,7 +816,7 @@ namespace ev3fast
         set_command(COMMAND_RUN_TIMED);
         return *this;
     }
-    Motor &Motor::run_to_abs_pos(const int speed_sp, const int position_sp, const char *stop_action)
+    Motor &Motor::run_to_abs_pos(const int position_sp, const int speed_sp, const char *stop_action)
     {
         set_speed_sp(speed_sp);
         set_position_sp(position_sp);
@@ -824,7 +824,7 @@ namespace ev3fast
         set_command(COMMAND_RUN_TO_ABS_POS);
         return *this;
     }
-    Motor &Motor::run_to_rel_pos(const int speed_sp, const int position_sp, const char *stop_action)
+    Motor &Motor::run_to_rel_pos(const int position_sp, const int speed_sp, const char *stop_action)
     {
        set_speed_sp(speed_sp);
        set_position_sp(position_sp);
@@ -1031,7 +1031,8 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
     Button Button::enter(KEY_ENTER);
     #endif
 
-    bool Button::process_all() {
+    bool Button::process_all() 
+    {
         std::array<bool, 6> changed{{
             back. process(),
                 left. process(),
@@ -1042,12 +1043,7 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
         }};
         return std::any_of(changed.begin(), changed.end(), [](bool c){ return c; });
     }
-    void Button::ButtonPress()
-    {
-        while (!enter.pressed())
-        {
-        }
-    }
+
 #pragma endregion
 #pragma region Sound
     void Sound::beep(const std::string &args, bool bSynchronous) 
@@ -1167,11 +1163,11 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
     {
         _font = font;
     }
-    void Lcd::display_text(const int32_t x, const int32_t y, const char* text, const uint32_t color) 
+    void Lcd::display_text(const int32_t start_x, const int32_t start_y, const char* text, const uint32_t color) 
     {
         if (!_font) return;
 
-
+        int overlap = 0;
         for (int32_t i = 0; text[i]; i++) {
             if (text[i] < ' ' || text[i] > 127) {
                 continue; 
@@ -1181,13 +1177,11 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
             int32_t c_y = ((text[i] - ' ') / 16) * _font->_letter_height;
 
             for (int32_t a = 0; a < _font->_letter_width; a++) {
-                int32_t X = x + i * _font->_letter_width + a;
-                if (X < 0 || X >= get_resolution_x()) {
-                    continue; 
-                }
+                int32_t X = start_x + (i * _font->_letter_width + a) % (get_resolution_x() - start_x);
+                overlap = (i * _font->_letter_width + a) / (get_resolution_x() - start_x);
 
                 for (int32_t b = 0; b < _font->_letter_height; b++) {
-                    int32_t Y = y + b;
+                    int32_t Y = start_y + b + overlap * (_font->_letter_height + 3); // 3 is start_y margin between chars;
                     if (Y < 0 || Y >= get_resolution_y()) 
                     {
                         break;
