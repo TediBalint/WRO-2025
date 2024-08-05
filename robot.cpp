@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <sys/stat.h>
 #include <cstring>
+#include <cmath>
 
 
 
@@ -263,6 +264,36 @@ namespace Robot
     {
     }
 #pragma endregion
+#pragma region FunctionHolder
+    FunctionHolder::FunctionHolder(const function<double(double)>& f, const function<double(double)>& inv)
+    : _func(f), _inverse(inv)
+    {
+    }
+
+#pragma endregion
+#pragma region CachedFunctionHolder
+    CachedFunction::CachedFunction(const int cache_size, const function<double(double)>& f, const function<double(double)>& inv) : FunctionHolder(f, inv)
+    {
+        cache_func(cache_size);
+    }
+
+    void CachedFunction::cache_func(const int cache_size)
+    {
+        for (int i = 0; i < cache_size; i++)
+        {
+            _func_cache.emplace_back(_func(static_cast<double>(i)), _func(static_cast<double>(-i)));
+        }
+    }
+
+    const CachedFunction CachedFunction::SIN(360, 
+    [](double x) { return std::sin(x * M_PI / 180); }, 
+    [](double y) { return std::asin(y) * 180 / M_PI; });
+
+    const CachedFunction CachedFunction::COS(360, 
+    [](double x) { return std::cos(x * M_PI / 180); }, 
+    [](double y) { return std::acos(y) * 180 / M_PI; });
+
+#pragma endregion
 #pragma region Robot
     Robot::Robot
     (
@@ -296,4 +327,6 @@ namespace Robot
         
     }
 #pragma endregion
+
+
 }
