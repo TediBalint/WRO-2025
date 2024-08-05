@@ -11,17 +11,26 @@
 #include <stdexcept>
 #include <dirent.h>
 #include <cstdlib>
+#include <poll.h>
 
 #include <sys/mman.h>
+#include <sys/stat.h>
 #include <fcntl.h>
 #include <unistd.h>
 #include <stdlib.h>
 #include <errno.h>
 
+#include "large_font.xbm"
+#include "normal_font.xbm"
+#include "small_font.xbm"
+
+
 #ifndef NO_LINUX_HEADERS
 #  include <linux/fb.h>
 #  include <linux/input.h>
 #endif
+
+// arm-linux-gnueabi-g++ -Wno-psabi -o main GyroSensorTest.cpp ev3fast.cpp robot.cpp
 
 namespace ev3fast
 {
@@ -49,6 +58,16 @@ namespace ev3fast
         new_str[end + 1] = '\0';  // Null-terminate the new string
 
         return new_str;
+    }
+    std::vector<std::string> split(const std::string &s, char delimiter) 
+    {
+        std::vector<std::string> tokens;
+        std::string token;
+        std::istringstream tokenStream(s);
+        while (std::getline(tokenStream, token, delimiter)) {
+            tokens.push_back(token);
+        }
+        return tokens;
     }
     std::string get_file_content(const std::string &filePath)
     {
@@ -98,10 +117,86 @@ namespace ev3fast
         cpuInfoStream << cpuInfoFile.rdbuf(); 
         return cpuInfoStream.str();
     }
+    int fast_atoi( const char * str )
+    {
+        
+        int sign = 1;
+        if (*str == '-')
+        {
+            sign = -1;
+            *str++;
+        }
+
+        int val = 0;
+        while( *str ) {
+            if(*str == '\n') 
+            {
+                return val * sign;
+            }
+            val = val*10 + (*str++ - '0');
+        }
+        return val * sign;
+    }
 
 #pragma endregion
 #pragma region Constants
     static const int bits_per_long = sizeof(long) * 8;
+#pragma endregion
+#pragma region Cache
+
+    const std::string Cache::CACHE_DIR_BASE = "Cache_Values";
+    const std::string Cache::ANLGE_SPEED_DIFF_FILE_NAME = "angle_speed_diff_table.txt";
+
+    std::vector<std::pair<const char*, const char*>> Cache::int_to_char_table; // around 39 kb
+    std::vector<std::vector<double>> Cache::angle_speed_diff_table(241, std::vector<double>(8, 0.0)); // around 150 kb
+
+    void Cache::make_int_char_cache_table(const int size)
+    {
+        const char* zero = "0";
+        int_to_char_table.emplace_back(zero, zero);
+        for (int j = 1; j < size; j++)
+        {
+            char* buff1 = new char[4];
+            char* buff2 = new char[5];
+            sprintf(buff1, "%d", j);
+            sprintf(buff2, "%d", -j);
+            int_to_char_table.emplace_back(buff1, buff2);
+        }
+    }
+    // need to test
+    void Cache::make_angle_speed_diff_table()
+    {
+
+        std::ifstream file(ANLGE_SPEED_DIFF_FILE_NAME);
+
+        if (!file.is_open()) 
+        {
+            fprintf(stderr, "Error opening file: %s\n", ANLGE_SPEED_DIFF_FILE_NAME.c_str());
+            return;
+        }
+
+        int i = 0;
+        std::string line;
+        while (std::getline(file, line)) 
+        {
+            if(i >= angle_speed_diff_table[0].size())
+            {
+                i = 0; 
+            }
+            double gyro_angle_diff = std::stod(split(line, ';')[0]);
+            double measured_volts = std::stod(split(line, ';')[1]);
+            int second_index = get_index_from_volts(measured_volts);
+
+            if(angle_speed_diff_table[i][second_index] != 0)
+            {
+                angle_speed_diff_table[i][second_index] = (angle_speed_diff_table[i][second_index] + gyro_angle_diff) / 2;
+            }
+            angle_speed_diff_table[i][second_index] = gyro_angle_diff;
+            i++;
+        }
+
+        file.close();
+    }
 #pragma endregion
 #pragma region Device
 
@@ -229,15 +324,12 @@ namespace ev3fast
         }
         return std::stoi(value);
     }
-    void Device::writeString(const int fd, const char* c_string)
-    {
-        write(fd, c_string, strlen(c_string));
-    }
+    
    
-    std::string Device::readString(int fd, size_t size) const
+    std::string Device::readString(int fd, size_t size, int startByte) const
     {
         char* buffer = new char[size + 1];
-        ssize_t bytesRead = read(fd, buffer, size);
+        ssize_t bytesRead = pread(fd, buffer, size, startByte);
         if (bytesRead < 0) {
             delete[] buffer;
             return "1000000"; // could check error instead but this is quicker
@@ -247,10 +339,10 @@ namespace ev3fast
         delete[] buffer;
         return result;
     }
-    char* Device::read_c_string(int fd, size_t size) const
+    char* Device::read_c_string(int fd, size_t size, int startByte) const
     {
         char* buffer = new char[size];
-        read(fd, buffer, size);
+        pread(fd, buffer, size, startByte);
         return buffer;
     }
 
@@ -280,6 +372,7 @@ namespace ev3fast
     }
     Sensor::Sensor(const std::string &port, const std::string &driver_name) : Device(port, "/sys/class/lego-sensor/sensor", driver_name)
     {
+        _port = port;
         _currentMode = get_file_content(_directory + "mode");
         _fd_bin_data = open_fd("bin_data", O_RDONLY);
         _fd_bin_data_format = open_fd("bin_data_format", O_RDONLY);
@@ -316,7 +409,6 @@ namespace ev3fast
     {
         if(_bin_data_format_mode != _currentMode)
         {
-            lseek(_fd_bin_data_format, 0, SEEK_SET);
             _bin_data_format = rstrip(readString(_fd_bin_data_format, 20));
             _bin_data_format_mode = _currentMode;
         }
@@ -324,7 +416,7 @@ namespace ev3fast
     }
     Sensor& Sensor::set_command(const char* command)
     {
-        writeString(_fd_command, command);
+        write_c_string(_fd_command, command);
         return *this;
     }
     std::string Sensor::get_commands() const
@@ -335,8 +427,7 @@ namespace ev3fast
     {
         if(_decimals_mode != _currentMode)
         {
-            lseek(_fd_decimals, 0, SEEK_SET);
-            _decimals = std::stoi(readString(_fd_decimals, 10));
+            _decimals = fast_atoi(read_c_string(_fd_decimals, 10));
             _decimals_mode = _currentMode;
         }
         return _decimals;
@@ -349,7 +440,7 @@ namespace ev3fast
     {
         if(_currentMode != mode)
         {
-            writeString(_fd_mode, mode);
+            write_c_string(_fd_mode, mode);
             _currentMode = mode;
         }
         return *this;
@@ -358,8 +449,7 @@ namespace ev3fast
     {
         if(_num_values_mode != _currentMode)
         {
-            lseek(_fd_num_values, 0, SEEK_SET);
-            _num_values = std::stoi(rstrip(readString(_fd_num_values, 10)));
+            _num_values = fast_atoi(read_c_string(_fd_num_values, 10));
             _num_values_mode = _currentMode;
         }
         return _num_values;
@@ -368,7 +458,6 @@ namespace ev3fast
     {
         if(_units_mode != _currentMode)
         {
-            lseek(_fd_units, 0, SEEK_SET);
             _units = rstrip(readString(_fd_units, 10));
             _units_mode = _currentMode;
         }
@@ -378,10 +467,9 @@ namespace ev3fast
     {
         int value_size = _BYTES_FMT.find(get_bin_data_format())->second.first;
         int startByte = n * value_size;
-        lseek(_fd_bin_data, startByte, SEEK_SET);
         int endByte = startByte + value_size;
         // Assume binary format is same as size of values
-        return readString(_fd_bin_data, endByte - startByte);
+        return readString(_fd_bin_data, endByte - startByte, startByte);
     }
 
     // only works if num format is correct
@@ -420,33 +508,36 @@ namespace ev3fast
     {
         calibrate_angle();
     }
-    int16_t GyroSensor::get_angle() const 
+    int16_t GyroSensor::get_angle_raw() const 
     {
-        lseek(_fd_bin_data, 0, SEEK_SET);
         int16_t value;
-        read(_fd_bin_data, &value, sizeof(value));
+        pread(_fd_bin_data, &value, sizeof(value), 0);
         return value;
     }
 
     // IMPORTANT to ensure before that mode is MODE_GYRO_RATE
     int16_t GyroSensor::get_rate() const 
     {
-        lseek(_fd_bin_data, 0, SEEK_SET);
         int16_t value;
-        read(_fd_bin_data, &value, sizeof(value));
+        pread(_fd_bin_data, &value, sizeof(value), 0);
         return value;
     }
 
     // IMPORTANT to ensure before that mode is MODE_GYRO_G_A
     std::pair<int16_t, int16_t> GyroSensor::get_angle_and_rate() const 
     {
-        lseek(_fd_bin_data, 0, SEEK_SET);
         uint8_t buffer[4];
         std::pair<int16_t, int16_t> outPut;
-        read(_fd_bin_data, buffer, sizeof(buffer));
+        pread(_fd_bin_data, buffer, sizeof(buffer), 0);
         std::memcpy(&outPut.first, buffer, sizeof(outPut.first));
         std::memcpy(&outPut.second, buffer + sizeof(outPut.first), sizeof(outPut.second));
         return outPut;
+    }
+    int16_t GyroSensor::get_fast_rate() const
+    {
+        int16_t value;
+        pread(_fd_bin_data, &value, sizeof(value), 0);
+        return value;
     }
     // Calibrates for angle mode
     void GyroSensor::calibrate_angle()
@@ -457,6 +548,9 @@ namespace ev3fast
     }
 #pragma endregion
 #pragma region ColorSensor
+
+    const std::string ColorSensor::REFL_CALIB_FILE_NAME_BASE = "reflection_values";
+    const std::string ColorSensor::COL_CALIB_FILE_NAME_BASE = "color_values";
 
     constexpr char ColorSensor::MODE_COL_REFLECT[];
     constexpr char ColorSensor::MODE_COL_AMBIENT[];
@@ -490,6 +584,8 @@ namespace ev3fast
         _red_max = 300;
         _green_max = 300;
         _blue_max = 300;
+        load_col_calib_data();
+        load_refl_calib_data();
     }
     // ENSURE SENSOR IS IN CORRECT MODE BEFORE CALLING
     //
@@ -502,10 +598,8 @@ namespace ev3fast
     // color -> MODE_COL_COLOR
     int8_t ColorSensor::get_color_value() const
     {
-        
-        lseek(_fd_bin_data, 0, SEEK_SET);
         int8_t data;
-        read(_fd_bin_data, &data, sizeof(data));
+        pread(_fd_bin_data, &data, sizeof(data), 0);
         return data;
     }
     int8_t ColorSensor::get_reflected_light_intensity()
@@ -531,9 +625,8 @@ namespace ev3fast
     int16_t *ColorSensor::get_raw_data() const
     {
         int16_t* outPut = new int16_t[3];
-        lseek(_fd_bin_data, 0, SEEK_SET);
         uint8_t buffer[6];
-        read(_fd_bin_data, &buffer, sizeof(buffer));
+        pread(_fd_bin_data, &buffer, sizeof(buffer), 0);
         for (int i = 0; i < 3; i++)
         {
             std::memcpy(&outPut[i], buffer + sizeof(outPut[0]) * i, sizeof(outPut[i]));
@@ -553,32 +646,89 @@ namespace ev3fast
     int16_t ColorSensor::get_red() const
     {
         int16_t red;
-        lseek(_fd_bin_data, 0, SEEK_SET);
-        read(_fd_bin_data, &red, sizeof(red));
+        pread(_fd_bin_data, &red, sizeof(red), 0);
         return red;
     }
     // ensure sensor is in MODE_RGB_RAW before calling
     int16_t ColorSensor::get_green() const
     {
         int16_t green;
-        lseek(_fd_bin_data, 2, SEEK_SET);
-        read(_fd_bin_data, &green, sizeof(green));
+        pread(_fd_bin_data, &green, sizeof(green), 2);
         return green;
     }
     // ensure sensor is in MODE_RGB_RAW before calling
     int16_t ColorSensor::get_blue() const
     {
         int16_t blue;
-        lseek(_fd_bin_data, 4, SEEK_SET);
-        read(_fd_bin_data, &blue, sizeof(blue));
+        pread(_fd_bin_data, &blue, sizeof(blue), 4);
         return blue;
     }
-    void ColorSensor::calibrate_white()
+    int16_t ColorSensor::get_calibration_reflection_data()
     {
+        ensure_mode(MODE_REF_RAW);
+        int16_t val;
+        pread(_fd_bin_data, &val, 2, 0);
+        return val;
+    }
+    void ColorSensor::calibrate_colors()
+    {
+        Button::ButtonPress();
+        Sound::speak("White");
+        Button::ButtonPress();
         int16_t* raw = get_raw_data();
         _red_max = raw[0];
         _green_max = raw[1];
         _blue_max = raw[2];
+
+        std::ofstream stream(Cache::CACHE_DIR_BASE + COL_CALIB_FILE_NAME_BASE + _port + ".txt");
+
+        stream << _red_max << "\n" << _green_max << "\n" << _blue_max;
+        stream.close();
+
+        fprintf(stderr, "red: %d\ngreen: %d\nblue: %d\n", _red_max, _green_max, _blue_max);
+    }
+    void ColorSensor::calibrate_reflection()
+    {
+        Button::ButtonPress();
+        Sound::speak("White");
+        Button::ButtonPress();
+        _white_value = get_calibration_reflection_data();
+        Sound::speak("Black");
+        Button::ButtonPress();
+        _black_value = get_calibration_reflection_data();
+        
+        std::ofstream stream(Cache::CACHE_DIR_BASE + REFL_CALIB_FILE_NAME_BASE + _port + ".txt");
+
+        stream << _white_value << "\n" << _black_value;
+        stream.close();
+
+        fprintf(stderr, "White: %d\nBlack: %d\n", _white_value, _black_value);
+    }
+    void ColorSensor::load_refl_calib_data()
+    {
+        std::ifstream stream(Cache::CACHE_DIR_BASE + REFL_CALIB_FILE_NAME_BASE + _port + ".txt");
+        std::string text;
+        getline(stream, text);
+        _white_value = std::stoi(text);
+        getline(stream, text);
+        _black_value = std::stoi(text);
+    }
+    void ColorSensor::load_col_calib_data()
+    {
+        std::ifstream stream(Cache::CACHE_DIR_BASE + COL_CALIB_FILE_NAME_BASE + _port + ".txt");
+        std::string text;
+        getline(stream, text);
+        _red_max = std::stoi(text);
+        getline(stream, text);
+        _green_max = std::stoi(text);
+        getline(stream, text);
+        _blue_max = std::stoi(text);
+    }
+
+    int ColorSensor::get_reflection()
+    {
+        int diff = _black_value - _white_value;
+        return (_black_value - get_reflected_light_intensity()) * 100 / diff;
     }
 
 #pragma endregion
@@ -609,18 +759,11 @@ namespace ev3fast
 
     constexpr double Motor::_ANGLE_TO_CM;
 
-    std::vector<std::pair<const char*, const char*>> Motor::speed_sp_table;
-    bool Motor::cached = false;
     
     Motor::Motor(const std::string& port, const std::string& driver_name) : Device(port, "/sys/class/tacho-motor/motor", driver_name)
     {
         _max_speed = 1000;
         _count_per_rot = 360;
-        if(!Motor::cached)
-        {
-            cache_speed_sp_table();
-            cached = true;
-        }
         _max_rps = static_cast<double>(_max_speed) / static_cast<double>(_count_per_rot);
         _max_rpm = _max_rps * 60;
         _max_dps = _max_rps * 360;
@@ -665,206 +808,7 @@ namespace ev3fast
         _max_speed = get_pre_read_int("max_speed");
         _stop_actions = get_pre_read_string("stop_actions");
     }
-    void Motor::cache_speed_sp_table()
-    {
-        const char* zero = "0";
-        speed_sp_table.emplace_back(zero, zero);
-        for (int j = 1; j < 1600; j++)
-        {
-            char* buff1 = new char[4];
-            char* buff2 = new char[5];
-            sprintf(buff1, "%d", j);
-            sprintf(buff2, "%d", -j);
-            speed_sp_table.emplace_back(buff1, buff2);
-        }
-    }
-    Motor &Motor::set_command(const char *command)
-    {        writeString(_fd_command, command);
-        return *this;
-    }
-
-    int Motor::get_duty_cycle() const
-    {
-        lseek(_fd_duty_cycle, 0, SEEK_SET);
-        return std::stoi(readString(_fd_duty_cycle, 4));
-    }
-
-    int Motor::get_duty_cycle_sp() const
-    {
-        lseek(_fd_duty_cycle_sp, 0, SEEK_SET);
-        return std::stoi(readString(_fd_duty_cycle_sp, 4));
-    }
-
-    Motor &Motor::set_duty_cycle_sp(const int value)
-    {
-        if(value >= 0)
-        {
-            writeString(_fd_duty_cycle_sp, speed_sp_table[value].first);
-        }
-        else
-        {
-            writeString(_fd_duty_cycle_sp, speed_sp_table[-value].second);
-        }
-        return *this;
-    }
-    bool Motor::is_holding() const
-    {
-        return get_state().find(STATE_HOLDING) != std::string::npos;
-    }
-    bool Motor::is_overloaded() const
-    {
-        return get_state().find(STATE_OVERLOADED) != std::string::npos;
-    }
-    bool Motor::is_ramping() const
-    {
-       return get_state().find(STATE_RAMPING) != std::string::npos;
-    }
-    bool Motor::is_running() const
-    {
-        return get_state().find(STATE_RUNNING) != std::string::npos;
-    }
-    bool Motor::is_stalled() const
-    {
-        return get_state().find(STATE_STALLED) != std::string::npos;
-    }
-    std::string Motor::get_state() const
-    {
-        lseek(_fd_state, 0, SEEK_SET);
-        return readString(_fd_state, 15);
-    }
-    std::string Motor::get_polarity() const
-    {
-        lseek(_fd_polarity, 0, SEEK_SET);
-        return readString(_fd_polarity, 15);
-    }
-    Motor &Motor::set_polarity(const char *value)
-    {
-        writeString(_fd_polarity, value);
-        return *this;
-    }
-    long int Motor::get_position_angle() const
-    {
-        lseek(_fd_position, 0, SEEK_SET);
-        char* end;
-        long int value = std::strtol(read_c_string(_fd_position, 8), &end, 10);
-        return value;
-    }
-    Motor &Motor::set_position_angle(const int value)
-    {
-        if(value >= 0)
-        {
-            writeString(_fd_position, speed_sp_table[value].first);
-        }
-        else
-        {
-            writeString(_fd_position, speed_sp_table[-value].second);
-        }        
-        return *this;
-    }
-    double Motor::get_position_cm() const
-    {
-        return get_position_angle() / _ANGLE_TO_CM;
-    }
-    Motor &Motor::set_position_cm(const double value)
-    {
-        return set_position_angle(value * _ANGLE_TO_CM);
-    }
-    int Motor::get_position_sp() const
-    {
-        lseek(_fd_position_sp, 0, SEEK_SET);
-        return std::stoi(readString(_fd_position_sp, 8));
-    }
-    Motor &Motor::set_position_sp(const int value)
-    {
-        char* buffer = new char[5];
-        sprintf(buffer, "%d", value);
-        writeString(_fd_position_sp, buffer);
-        return *this;
-    }
-    int Motor::get_ramp_down_sp() const
-    {
-        lseek(_fd_ramp_down_sp, 0, SEEK_SET);
-        return std::stoi(readString(_fd_ramp_down_sp, 5));
-    }
-    Motor &Motor::set_ramp_down_sp(const int value)
-    {
-        char* buffer = new char[5];
-        sprintf(buffer, "%d", value);
-        writeString(_fd_ramp_down_sp, buffer);
-        return *this;
-    }
-    int Motor::get_ramp_up_sp() const
-    {
-        lseek(_fd_ramp_up_sp, 0, SEEK_SET);
-        return std::stoi(readString(_fd_ramp_up_sp, 5));
-    }
-    Motor &Motor::set_ramp_up_sp(const int value)
-    {
-        char* buffer = new char[5];
-        sprintf(buffer, "%d", value);
-        writeString(_fd_ramp_up_sp, buffer);
-        return *this;
-    }
-    int Motor::get_speed() const
-    {
-        lseek(_fd_speed, 0, SEEK_SET);
-        return std::stoi(readString(_fd_speed, 5));
-    }
-    int Motor::get_speed_sp() const
-    {
-        lseek(_fd_speed_sp, 0, SEEK_SET);
-        return std::stoi(readString(_fd_speed_sp, 5));
-    }
-    Motor &Motor::set_speed_sp(const int value)
-    {
-        if(value > 0)
-        {
-            writeString(_fd_speed_sp, speed_sp_table[value].first);
-        }
-        else
-        {
-            writeString(_fd_speed_sp, speed_sp_table[-value].second);
-        }
-        return *this;
-    }
-    std::string Motor::get_stop_action() const
-    {
-        lseek(_fd_stop_action, 0, SEEK_SET);
-        return readString(_fd_stop_action, 15);
-    }
-    Motor &Motor::set_stop_action(const char *value)
-    {
-        writeString(_fd_stop_action, value);
-        return *this;
-    }
-    int Motor::get_time_sp() const
-    {
-        lseek(_fd_time_sp, 0, SEEK_SET);
-        return std::stoi(readString(_fd_time_sp, 5));
-    }
-    Motor &Motor::set_time_sp(const int value)
-    {
-        char* buffer = new char[5];
-        sprintf(buffer, "%d", value);
-        writeString(_fd_time_sp, buffer);
-        return *this;
-    }
-    Motor& Motor::reset()
-    {
-        set_command(COMMAND_RESET);
-        return *this;
-    }
-    Motor &Motor::run_direct()
-    {
-        set_command(COMMAND_RUN_DIRECT);
-        return *this;
-    }
-    Motor &Motor::run_forever()
-    {
-        set_command(COMMAND_RUN_FOREVER);
-        return *this;
-    }
-    Motor &Motor::run_timed(const int speed_sp, const int time_sp, const char *stop_action)
+    Motor &Motor::run_timed(const int time_sp, const int speed_sp, const char *stop_action)
     {
         set_speed_sp(speed_sp);
         set_time_sp(time_sp);
@@ -872,7 +816,7 @@ namespace ev3fast
         set_command(COMMAND_RUN_TIMED);
         return *this;
     }
-    Motor &Motor::run_to_abs_pos(const int speed_sp, const int position_sp, const char *stop_action)
+    Motor &Motor::run_to_abs_pos(const int position_sp, const int speed_sp, const char *stop_action)
     {
         set_speed_sp(speed_sp);
         set_position_sp(position_sp);
@@ -880,7 +824,7 @@ namespace ev3fast
         set_command(COMMAND_RUN_TO_ABS_POS);
         return *this;
     }
-    Motor &Motor::run_to_rel_pos(const int speed_sp, const int position_sp, const char *stop_action)
+    Motor &Motor::run_to_rel_pos(const int position_sp, const int speed_sp, const char *stop_action)
     {
        set_speed_sp(speed_sp);
        set_position_sp(position_sp);
@@ -888,15 +832,63 @@ namespace ev3fast
        set_command(COMMAND_RUN_TO_REL_POS);
        return *this;
     }
-    Motor &Motor::stop(const char *stop_action)
+    bool Motor::wait(std::function<bool(const std::string &)> cond, int timeout)
     {
-        // maybe remove param and this if for better performance?
-        if(stop_action != "")
-        {
-            set_stop_action(stop_action);
+        struct pollfd pfd;
+        pfd.fd = _fd_state;
+        pfd.events = POLLIN;
+
+        while (true) {
+            int ret = poll(&pfd, 1, timeout);
+
+            if (ret == 0) {
+                // Timeout reached
+                return false;
+            } else if (ret < 0) {
+                // Error occurred
+                perror("poll");
+                return false;
+            }
+
+            if (pfd.revents & POLLIN) {
+                if (cond(get_state())) {
+                    return true;
+                }
+            }
         }
-        set_command(COMMAND_STOP);
-        return *this;
+    }
+
+    bool Motor::wait_until_not_moving(int timeout)
+    {
+        return this->wait([this](const std::string& state) {
+            return state.find(STATE_RUNNING) == std::string::npos || state.find(STATE_STALLED) != std::string::npos;
+        }, timeout);
+    }
+
+    bool Motor::wait_until_not_moving2(int timeout)
+    {
+        struct pollfd pfd;
+        pfd.fd = _fd_speed;
+        pfd.events = POLLIN;
+
+        while (true) {
+            int ret = poll(&pfd, 1, timeout);
+
+            if (ret == 0) {
+                // Timeout reached
+                return false;
+            } else if (ret < 0) {
+                // Error occurred
+                perror("poll");
+                return false;
+            }
+
+            if (pfd.revents & POLLIN) {
+                if (get_speed() == 0) {
+                    return true;
+                }
+            }
+        }
     }
 
 #pragma endregion
@@ -919,38 +911,6 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
         close(_fd_brightness);
         close(_fd_trigger);
     }
-    int Led::get_max_brightness() const
-    {
-        lseek(_fd_max_brightness, 0, SEEK_SET);
-        return std::stoi(readString(_fd_max_brightness, 4));
-    }
-    int Led::get_brightness() const
-    {
-        lseek(_fd_brightness, 0, SEEK_SET);
-        return std::stoi(readString(_fd_brightness, 4));
-    }
-    Led &Led::set_brightness(const int value)
-    {
-        char* buffer = new char[5];
-        sprintf(buffer, "%d", value);
-        writeString(_fd_brightness, buffer);
-        return *this;
-    }
-    std::string Led::get_triggers() const
-    {
-        lseek(_fd_trigger, 0, SEEK_SET);
-        return rstrip(readString(_fd_trigger, 100));
-    }
-    std::string Led::get_trigger() const
-    {
-        lseek(_fd_trigger, 0, SEEK_SET);
-        return readString(_fd_trigger, 10);
-    }
-    Led &Led::set_trigger(const char* value)
-    {
-        writeString(_fd_trigger, value);
-        return *this;
-    }
     // int Led::get_delay_on() const
     // {
     //     int fd = _fd.find("delay_on")->second;
@@ -961,7 +921,7 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
     // {
     //     char* buffer = new char[5];
     //     sprintf(buffer, "%d", value);
-    //     writeString("delay_on", buffer);
+    //     write_c_string("delay_on", buffer);
     //     return *this;
     // }
     // int Led::get_delay_off() const
@@ -974,25 +934,9 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
     // {
     //     char* buffer = new char[5];
     //     sprintf(buffer, "%d", value);
-    //     writeString("delay_off", buffer);
+    //     write_c_string("delay_off", buffer);
     //     return *this;
     // }
-    double Led::get_brightness_pct() const
-    {
-        return static_cast<double>(get_brightness()) / get_max_brightness();
-    }
-    Led &Led::set_brightness_pct(double value)
-    {
-        return set_brightness(value * get_max_brightness());
-    }
-    void Led::on()
-    {
-        set_brightness(get_max_brightness()); 
-    }
-    void Led::off()
-    {
-        set_brightness(0);
-    }
     void Led::all_off()
     {
         red_left.off();
@@ -1034,46 +978,7 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
         close(_fd_technology);
         close(_fd_type);
     }
-    // in microamps
-    int PowerSupply::get_measured_current() const
-    {
-        lseek(_fd_current_now, 0, SEEK_SET);
-        return std::stoi(readString(_fd_current_now, 10));
-    }
-    // in microvolts
-    int PowerSupply::get_measured_voltage() const
-    {
-        lseek(_fd_voltage_now, 0, SEEK_SET);
-        return std::stoi(readString(_fd_voltage_now, 10));
-    }
-    int PowerSupply::get_max_voltage() const
-    {
-        lseek(_fd_voltage_max_design, 0, SEEK_SET);
-        return std::stoi(readString(_fd_voltage_max_design, 10));
-    }
-    int PowerSupply::get_min_voltage() const
-    {
-        lseek(_fd_voltage_min_design, 0, SEEK_SET);
-        return std::stoi(readString(_fd_voltage_min_design, 10));
-    }
-    std::string PowerSupply::get_technology() const
-    {
-        lseek(_fd_technology, 0, SEEK_SET);
-        return readString(_fd_technology, 10);
-    }
-    std::string PowerSupply::get_type() const
-    {
-        lseek(_fd_type, 0, SEEK_SET);
-        return readString(_fd_type, 10);
-    }
-    double PowerSupply::get_measured_amps() const
-    {
-        return static_cast<double>(get_measured_current()) / 1000000.0;
-    }
-    double PowerSupply::get_measured_volts() const
-    {
-        return static_cast<double>(get_measured_voltage()) / 1000000.0;
-    }
+    
 
     PowerSupply PowerSupply::battery;
 
@@ -1126,7 +1031,8 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
     Button Button::enter(KEY_ENTER);
     #endif
 
-    bool Button::process_all() {
+    bool Button::process_all() 
+    {
         std::array<bool, 6> changed{{
             back. process(),
                 left. process(),
@@ -1137,6 +1043,7 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
         }};
         return std::any_of(changed.begin(), changed.end(), [](bool c){ return c; });
     }
+
 #pragma endregion
 #pragma region Sound
     void Sound::beep(const std::string &args, bool bSynchronous) 
@@ -1215,20 +1122,36 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
         std::system(cmd.str().c_str());
     }
 #pragma endregion
+#pragma region Font
+
+
+    Font::Font(const char *font_bits, const int letter_width, const int letter_height, const int res) :
+    _font(font_bits),
+    _letter_width(letter_width),
+    _letter_height(letter_height),
+    _res(res)
+    {
+    }
+
+    Font Font::Large{large_font_bits, 16, 16, 32};
+    Font Font::Normal(normal_font_bits, 8, 9);
+    Font Font::Small(small_font_bits, 8, 8);
+
+
+#pragma endregion
 #pragma region Lcd
+
     Lcd::Lcd() :
         _fb(nullptr), _fbsize(0), _llength(0), _xres(0), _yres(0), _bpp(0)
     {
         init();
+        set_font(&Font::Large);
+        fill(0xFF);
     }
-
-    //-----------------------------------------------------------------------------
     Lcd::~Lcd() 
     {
         deinit();
     }
-
-    //-----------------------------------------------------------------------------
     void Lcd::fill(unsigned char pixel) 
     {
         if (_fb && _fbsize) 
@@ -1236,9 +1159,42 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
             memset(_fb, pixel, _fbsize);
         }
     }
+    void Lcd::set_font(const Font* font)
+    {
+        _font = font;
+    }
+    void Lcd::display_text(const int32_t start_x, const int32_t start_y, const char* text, const uint32_t color) 
+    {
+        if (!_font) return;
 
-    //-----------------------------------------------------------------------------
-    void Lcd::init() 
+        int overlap = 0;
+        for (int32_t i = 0; text[i]; i++) {
+            if (text[i] < ' ' || text[i] > 127) {
+                continue; 
+            }
+
+            int32_t c_x = ((text[i] - ' ') % 16) * _font->_letter_width;
+            int32_t c_y = ((text[i] - ' ') / 16) * _font->_letter_height;
+
+            for (int32_t a = 0; a < _font->_letter_width; a++) {
+                int32_t X = start_x + (i * _font->_letter_width + a) % (get_resolution_x() - start_x);
+                overlap = (i * _font->_letter_width + a) / (get_resolution_x() - start_x);
+
+                for (int32_t b = 0; b < _font->_letter_height; b++) {
+                    int32_t Y = start_y + b + overlap * (_font->_letter_height + 3); // 3 is start_y margin between chars;
+                    if (Y < 0 || Y >= get_resolution_y()) 
+                    {
+                        break;
+                    }
+                    if (_font->get_pixel(c_x + a, c_y + b)) 
+                    {
+                        set_pixel(X, Y, color); 
+                    }
+                }
+            }
+        }
+    }
+    void Lcd::init()
     {
         using namespace std;
 
@@ -1254,7 +1210,7 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
         _fbsize  = i.smem_len;
         _llength = i.line_length;
 
-        _fb = (unsigned char*)mmap(NULL, _fbsize, PROT_READ|PROT_WRITE, MAP_SHARED, fbf, 0);
+        _fb = (uint32_t*)mmap(NULL, _fbsize, PROT_READ|PROT_WRITE, MAP_SHARED, fbf, 0);
         if (_fb == nullptr)
             return;
 
@@ -1274,10 +1230,10 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
         {
             munmap(_fb, 0);
         }
-
         _fbsize = 0;
     }
 #pragma endregion
+
 #pragma region Stopwatch
     Stopwatch::Stopwatch() : running(false), elapsed(std::chrono::duration<double>::zero()) {}
 

@@ -8,13 +8,16 @@
 #include <functional>
 #include <memory>
 #include <chrono>
-
-// arm-linux-gnueabi-g++ -o main test.cpp ev3fast.cpp
+#include <unistd.h>
+#include <cstring>
+#include <math.h>
+// arm-linux-gnueabi-g++ -Wno-psabi -o main GyroSensorTest.cpp ev3fast.cpp robot.cpp
 
 namespace ev3fast
 {
 
 #pragma region Constants
+constexpr int CACHE_SIZE = 10000;
 constexpr char INPUT_1[]  = "ev3-ports:in1";  // Sensor port 1
 constexpr char INPUT_2[]  = "ev3-ports:in2";  // Sensor port 2
 constexpr char INPUT_3[]  = "ev3-ports:in3";  // Sensor port 3
@@ -29,17 +32,18 @@ constexpr char OUTPUT_D[] = "ev3-ports:outD"; // Motor port D
 #pragma region Other Functions
 std::string rstrip(const std::string& str);
 char* rstrip(const char* str);
+std::vector<std::string> split(const std::string &s, char delimiter);
 std::string get_file_content(const std::string& filePath);
-
 // time in seconds
-
 void sleep(const double time);
 void sleep(const int time);
 std::string get_memory_usage();
 std::string get_total_memory();
 std::string get_cpu_info();
+int fast_atoi( const char * str );
 #pragma endregion
 #pragma region Class Headers
+
 
 class Device 
 {
@@ -58,24 +62,110 @@ class Device
         std::string get_pre_read_string(const std::string& attr_name) const;
         int get_pre_read_int(const std::string& attr_name) const;
 
-        void writeString(const int fd, const char* c_string);
-        std::string readString(int fd, size_t size) const;
-        char* read_c_string(int fd, size_t size) const;
+        inline void write_c_string(const int fd, const char* c_string){write(fd, c_string, strlen(c_string));}
+       
+        std::string readString(int fd, size_t size, int startByte = 0) const;
+        char* read_c_string(int fd, size_t size, int startByte = 0) const;
 
         std::string _directory;
 
-        // Replace with your actual class attributes
         std::string _address;
         std::string _driver_name;   
     private:
         void connect(const std::string &dir, const std::string &pattern, const std::map<std::string, std::set<std::string>> &match) noexcept;
         void connect(const std::string& port);
 };
+class PowerSupply : public Device
+{
+    private:
+        int _fd_current_now;
+        int _fd_voltage_now;
+        int _fd_voltage_max_design;
+        int _fd_voltage_min_design;
+        int _fd_technology;
+        int _fd_type;
+    public:
+        PowerSupply();
+        ~PowerSupply() override;
+        // in microamps
+        inline int get_measured_current() const
+        {
+            return fast_atoi(read_c_string(_fd_current_now, 10));
+        }
+        // in microvolts
+        inline int get_measured_voltage() const
+        {
+            return fast_atoi(read_c_string(_fd_voltage_now, 10));
+        }
+        inline int get_max_voltage() const
+        {
+            return fast_atoi(read_c_string(_fd_voltage_max_design, 10));
+        }
+        inline int get_min_voltage() const
+        {
+            return fast_atoi(read_c_string(_fd_voltage_min_design, 10));
+        }
+        inline std::string get_technology() const
+        {
+            return readString(_fd_technology, 10);
+        }
+        inline std::string get_type() const
+        {
+            return readString(_fd_type, 10);
+        }
+        inline double get_measured_amps() const
+        {
+            return static_cast<double>(get_measured_current()) / 1000000.0;
+        }
+        inline double get_measured_volts() const
+        {
+            return static_cast<double>(get_measured_voltage()) / 1000000.0;
+        }
 
+        static PowerSupply battery;
+};
+class Cache
+{
+    public:
+        static const std::string CACHE_DIR_BASE;
+        static const std::string ANLGE_SPEED_DIFF_FILE_NAME;
+        static void make_int_char_cache_table(const int size);
+        static void make_angle_speed_diff_table();
+
+        static inline const char* get_cached_char(const int value)
+        {
+            if(value >= 0)
+            {
+                return int_to_char_table[value].first;
+            }
+            else
+            {
+                return int_to_char_table[-value].second;
+            }
+        }
+        // 7.6 is minimum voltage, * 10 at the end is to convert from tenth to whole number 
+        static inline const int get_index_from_volts(const double measured_volts){return static_cast<int>((round(measured_volts * 10 ) / 10 - 7.6) * 10);}
+
+        // caches value for every 10 multiply (0, 10, 20, 30.. 3200) as max speed is 1600 (max speed diff is 2 * 1600)
+        //
+        // you can acces the corresponding values if you DIVIDE THESE BY 10 (0,1,2,3, 320)
+        //
+        // this function however does that for you
+        static inline const double get_angle_speed_diff(const int speed)
+        {
+            return angle_speed_diff_table[abs(speed / 10)][get_index_from_volts(PowerSupply::battery.get_measured_volts())];
+        }
+    private:
+        static std::vector<std::pair<const char*, const char*>> int_to_char_table;
+        static std::vector<std::vector<double>> angle_speed_diff_table;
+
+};
 class Sensor : public Device
 {    
     
-    protected:        
+    protected:
+        std::string _port;
+
         int _fd_bin_data;
         int _fd_bin_data_format;
         int _fd_command;
@@ -83,7 +173,7 @@ class Sensor : public Device
         int _fd_mode;
         int _fd_num_values;
         int _fd_units;
-
+        
         std::string _modes;
         std::string _currentMode;
         std::string _bin_data_format_mode;
@@ -104,7 +194,6 @@ class Sensor : public Device
         static constexpr char EV3_GYRO[]       = "lego-ev3-gyro";
         static constexpr char EV3_INFRARED[]   = "lego-ev3-ir";
         
-          
         static const std::unordered_map<std::string, std::pair<int, std::string>> _BYTES_FMT; 
 
         Sensor(const std::string& port, const std::string& driver_name);
@@ -128,12 +217,12 @@ class Sensor : public Device
         float get_float_value();
         void ensure_mode(const char* mode);
 };
-    
+
 class GyroSensor : public Sensor 
 {
-
-    protected:
+    private:
         static const std::string _DIRVER_NAME;
+        int _offset;
     public:
         static constexpr char MODE_GYRO_ANG[] = "GYRO-ANG";
         static constexpr char MODE_GYRO_CAL[] = "GYRO-CAL";
@@ -144,22 +233,34 @@ class GyroSensor : public Sensor
         static constexpr char MODE_TILT_RATE[] = "TILT-RATE";
 
         GyroSensor(const std::string& port);
-        int16_t get_angle() const;
+        int16_t get_angle_raw() const;
         int16_t get_rate() const;
         std::pair<int16_t, int16_t> get_angle_and_rate() const;
+        int16_t get_fast_rate() const;
+
         void calibrate_angle();
         
+        inline int get_angle() const{return get_angle_raw() - _offset;}
+        inline void calibrate_on_wall(){_offset = get_rounded_angle(90) - get_angle();}
+
+        inline int get_rounded_angle(const int round_to_next_angle) const{return std::round(get_angle() / round_to_next_angle) * round_to_next_angle;}
     };
 
 class ColorSensor : public Sensor
 {
-    protected:
+    
+    private:
+        static const std::string REFL_CALIB_FILE_NAME_BASE;
+        static const std::string COL_CALIB_FILE_NAME_BASE;
         static const std::string _DIRVER_NAME;
+
+        int _white_value;
+        int _black_value;
 
         int _red_max;
         int _green_max;
         int _blue_max;
-
+        
     public:
         static constexpr char MODE_COL_REFLECT[] = "COL-REFLECT";
         static constexpr char MODE_COL_AMBIENT[] = "COL-AMBIENT";
@@ -194,9 +295,14 @@ class ColorSensor : public Sensor
         int16_t get_green() const;
         int16_t get_blue() const;
 
-        void calibrate_white();
+        int16_t get_calibration_reflection_data();
+        void calibrate_colors();
+        void calibrate_reflection();
 
-       
+        void load_refl_calib_data();
+        void load_col_calib_data();
+
+       int get_reflection();
 
 
         
@@ -207,10 +313,7 @@ class Motor : public Device
 
     private:
         static constexpr double _ANGLE_TO_CM = 20.454545; // 360 / 17.6
-        static void cache_speed_sp_table();
-        static std::vector<std::pair<const char*, const char*>> speed_sp_table;
-        static bool cached;
-
+        
         int _fd_command;
         int _fd_duty_cycle;
         int _fd_duty_cycle_sp;
@@ -225,6 +328,9 @@ class Motor : public Device
         int _fd_stop_action;
         int _fd_time_sp;
 
+        size_t _position_length;
+        const char* _position_addr;
+
         double _max_rps;
         double _max_rpm;
         double _max_dps;
@@ -237,8 +343,6 @@ class Motor : public Device
         int _full_travel_count;        
         int _max_speed;
         std::string _stop_actions;
-
-        int _position_fd;
 
     protected:
         void pre_read() override;
@@ -271,58 +375,201 @@ class Motor : public Device
         Motor(const std::string& port, const std::string& driver_name);
         ~Motor() override;
 
+        inline Motor& set_command(const char *command)
+        {        
+            write_c_string(_fd_command, command);
+            return *this;
+        }
 
-        Motor& set_command(const char* value);
+        inline int get_duty_cycle() const
+        {
+            return fast_atoi(read_c_string(_fd_duty_cycle, 4));
+        }
+        
+        inline int get_duty_cycle_sp() const
+        {
+            return fast_atoi(read_c_string(_fd_duty_cycle_sp, 4));
+        }
+        inline Motor& set_duty_cycle_sp(const int value)
+        {
+            write_c_string(_fd_duty_cycle_sp, Cache::get_cached_char(value));
+            return *this;
+        }
 
-        int get_duty_cycle() const;
+        inline bool is_holding() const
+        {
+            return get_state().find(STATE_HOLDING) != std::string::npos;
+        }
+        inline bool is_overloaded() const
+        {
+            return get_state().find(STATE_OVERLOADED) != std::string::npos;
+        }
+        inline bool is_ramping() const
+        {
+        return get_state().find(STATE_RAMPING) != std::string::npos;
+        }
+        inline bool is_running() const
+        {
+            return get_state().find(STATE_RUNNING) != std::string::npos;
+        }
+        inline bool is_stalled() const
+        {
+            return get_state().find(STATE_STALLED) != std::string::npos;
+        }
 
-        int get_duty_cycle_sp() const;
-        Motor& set_duty_cycle_sp(const int value);
+        inline std::string get_state() const
+        {
+            return readString(_fd_state, 15);
+        }
 
-        bool is_holding() const;
-        bool is_overloaded() const;
-        bool is_ramping() const;
-        bool is_running() const;
-        bool is_stalled() const;
+        inline std::string get_polarity() const
+        {
+            return readString(_fd_polarity, 15);
+        }
+        inline Motor& set_polarity(const char *value)
+        {
+            write_c_string(_fd_polarity, value);
+            return *this;
+        } 
 
-        std::string get_state() const;
+        inline int get_position_angle() const {return fast_atoi(read_c_string(_fd_position, 8));}
+        inline Motor& set_position_angle(const int value)
+        {
+            write_c_string(_fd_position, Cache::get_cached_char(value));
+            return *this;
+        }
+        inline Motor& reset_position()
+        {
+            write_c_string(_fd_position, "0");
+        }
+        
+        inline Motor& set_position_cm(const double value)
+        {
+            return set_position_angle(value * _ANGLE_TO_CM);
+        }
+        inline double get_position_cm() const
+        {
+            return get_position_angle() / _ANGLE_TO_CM;
+        }
 
-        std::string get_polarity() const;
-        Motor& set_polarity(const char* value);
+        inline int get_position_sp() const{return fast_atoi(read_c_string(_fd_position_sp, 8));}
+        inline Motor& set_position_sp(const int value)
+        {
+            write_c_string(_fd_position_sp, Cache::get_cached_char(value));
+            return *this;
+        }
 
-        long int get_position_angle() const;
-        Motor& set_position_angle(const int value);
+        inline int get_ramp_down_sp() const
+        {
+            return fast_atoi(read_c_string(_fd_ramp_down_sp, 5));
+        }
+        inline Motor& set_ramp_down_sp(const int value)
+        {
+            write_c_string(_fd_ramp_down_sp, Cache::get_cached_char(value));
+            return *this;
+        }
 
-        double get_position_cm() const;
-        Motor& set_position_cm(const double value);
+        inline int get_ramp_up_sp() const
+        {
+            return fast_atoi(read_c_string(_fd_ramp_up_sp, 5));
+        }
+        inline Motor& set_ramp_up_sp(const int value)
+        {
+            write_c_string(_fd_ramp_up_sp, Cache::get_cached_char(value));
+            return *this;
+        }  
 
-        int get_position_sp() const;
-        Motor& set_position_sp(const int value);
+        inline int get_speed() const
+        {
+            return fast_atoi(read_c_string(_fd_speed, 5));
+        }
 
-        int get_ramp_down_sp() const;
-        Motor& set_ramp_down_sp(const int value);
+        inline int get_speed_sp() const 
+        {
+            return fast_atoi(read_c_string(_fd_speed_sp, 5));
+        }
+        inline Motor& set_speed_sp(const int value)
+        {
+            write_c_string(_fd_speed_sp, Cache::get_cached_char(value));
+            return *this;
+        }
 
-        int get_ramp_up_sp() const;
-        Motor& set_ramp_up_sp(const int value);
+        inline std::string get_stop_action() const
+        {
+            return readString(_fd_stop_action, 10);
+        }
+        inline Motor& set_stop_action(const char *value)
+        {
+            write_c_string(_fd_stop_action, value);
+            return *this;
+        }
 
-        int get_speed() const;
+        inline int get_time_sp() const
+        {
+            return fast_atoi(read_c_string(_fd_position_sp, 5));
+        }
+        inline Motor& set_time_sp(const int value)
+        {
+            write_c_string(_fd_time_sp, Cache::get_cached_char(value));
+            return *this;
+        }
 
-        int get_speed_sp() const;
-        Motor& set_speed_sp(const int value);   
+        inline Motor& reset()
+        {
+            set_command(COMMAND_RESET);
+            return *this;
+        }
+        inline Motor& run_direct()
+        {
+            set_command(COMMAND_RUN_DIRECT);
+            return *this;
+        }
+        inline Motor& run_forever()
+        {
+            set_command(COMMAND_RUN_FOREVER);
+            return *this;
+        }
+        inline Motor& run_forever(const int speed_sp)
+        {
+            set_speed_sp(speed_sp);
+            set_command(COMMAND_RUN_FOREVER);
+            return *this;
+        }
+        inline Motor& run_timed()
+        {
+            set_command(COMMAND_RUN_TIMED);
+            return *this;
+        }
+        inline Motor& run_to_abs_pos()
+        {
+            set_command(COMMAND_RUN_TO_ABS_POS);
+            return *this;
+        }
+        inline Motor& run_to_rel_pos()
+        {
+            set_command(COMMAND_RUN_TO_REL_POS);
+            return *this;
+        }
 
-        std::string get_stop_action() const;
-        Motor& set_stop_action(const char* value);
+        Motor& run_timed(const int time_sp, const int speed_sp, const char* stop_action = STOP_ACTION_BRAKE);
+        Motor& run_to_abs_pos(const int position_sp,const int speed_sp, const char* stop_action = STOP_ACTION_BRAKE);
+        Motor& run_to_rel_pos( const int position_sp, const int speed_sp, const char* stop_action = STOP_ACTION_BRAKE);
+        bool wait(std::function<bool(const std::string&)> cond, int timeout = -1);
+        bool wait_until_not_moving(int timeout = -1);
+        bool wait_until_not_moving2(int timeout = -1);
 
-        int get_time_sp() const;
-        Motor& set_time_sp(const int value);
+        inline Motor& stop(const char *stop_action)
+        {
+            set_stop_action(stop_action);
+            set_command(COMMAND_STOP);
+            return *this;
+        }
+        inline Motor& stop()
+        {
+            set_command(COMMAND_STOP);
+            return *this;
+        }
 
-        Motor& reset();
-        Motor& run_direct();
-        Motor& run_forever();
-        Motor& run_timed(const int speed_sp, const int time_sp, const char* stop_action = STOP_ACTION_BRAKE);
-        Motor& run_to_abs_pos(const int speed_sp, const int position_sp, const char* stop_action = STOP_ACTION_BRAKE);
-        Motor& run_to_rel_pos(const int speed_sp, const int position_sp, const char* stop_action = STOP_ACTION_BRAKE);
-        Motor& stop(const char* stop_action = "");
 
         // missing wait, wait_until, wait_until_not_moving
         // run_forever_async?, stop_async?
@@ -348,15 +595,35 @@ class Led : public Device
         Led(const std::string& name);
         ~Led() override;
 
-        int get_max_brightness() const;
+        inline int get_max_brightness() const
+        {
+            return fast_atoi(read_c_string(_fd_max_brightness, 4));
+        }
 
-        int get_brightness() const;
-        Led& set_brightness(const int value);
+        inline int get_brightness() const
+        {
+            return fast_atoi(read_c_string(_fd_brightness, 4));
+        }
+        inline Led& set_brightness(const int value)
+        {
+            write_c_string(_fd_brightness, Cache::get_cached_char(value));
+            return *this;
+        }
 
-        std::string get_triggers() const;
+        inline std::string get_triggers() const
+        {
+            return rstrip(readString(_fd_trigger, 100));
+        }
 
-        std::string get_trigger() const;
-        Led& set_trigger(const char* value);
+        inline std::string get_trigger() const
+        {
+            return readString(_fd_trigger, 10);
+        }
+        inline Led& set_trigger(const char* value)
+        {
+            write_c_string(_fd_trigger, value);
+            return *this;
+        }
             
         // int get_delay_on() const;
         // Led& set_delay_on(const int value);
@@ -364,11 +631,23 @@ class Led : public Device
         // int get_delay_off() const;
         // Led& set_delay_off(const int value);
 
-        double get_brightness_pct() const;
-        Led& set_brightness_pct(const double value);
+        inline double get_brightness_pct() const
+        {
+            return static_cast<double>(get_brightness()) / get_max_brightness();
+        }
+        inline Led& set_brightness_pct(double value)
+        {
+            return set_brightness(value * get_max_brightness());
+        }
 
-        void on();
-        void off();
+        inline void on()
+        {
+            set_brightness(get_max_brightness()); 
+        }
+        inline void off()
+        {
+            set_brightness(0);
+        }
 
         // void flash(const unsigned on_ms, const unsigned off_ms);
 
@@ -382,32 +661,7 @@ class Led : public Device
         
 };
 
-class PowerSupply : public Device
-{
-    private:
-        int _fd_current_now;
-        int _fd_voltage_now;
-        int _fd_voltage_max_design;
-        int _fd_voltage_min_design;
-        int _fd_technology;
-        int _fd_type;
-    public:
-        PowerSupply();
-        ~PowerSupply() override;
-        int get_measured_current() const;
-        int get_measured_voltage() const;
 
-        int get_max_voltage() const;
-        int get_min_voltage() const;
-        
-        std::string get_technology() const;
-        std::string get_type() const;
-
-        double get_measured_amps() const;
-        double get_measured_volts() const;
-
-        static PowerSupply battery;
-};
 
 class Button
 {
@@ -428,6 +682,13 @@ class Button
         static Button enter;
 
         static bool process_all();
+
+        inline static void ButtonPress()
+        {   
+            while (!enter.pressed())
+            {
+            }
+        }
 
     private:
         int _bit;
@@ -455,9 +716,32 @@ class Sound
         static void speak(const std::string &text, bool bSynchronous = false);
 };
 
+class Font
+{
+    public:
+        Font(const char* font_bits, const int letter_width, const int letter_height, const int res = 16);
+        
+        const int _letter_width;
+        const int _letter_height;
+        const int _res; // dont know what this is
+
+        inline bool get_pixel(int x, int y) const
+        {
+            return (_font[(x >> 3) + (y * _res)] & (1 << (x & 7))) >> (x & 7);
+        }
+
+        static Font Large;
+        static Font Normal;
+        static Font Small;
+
+    private:
+        const char* _font;
+};
+
 class Lcd 
 {
     public:
+
         Lcd();
         ~Lcd();
 
@@ -470,21 +754,31 @@ class Lcd
         uint32_t get_frame_buffer_size() const { return _fbsize; }
         uint32_t get_line_length()       const { return _llength; }
 
-        unsigned char *get_frame_buffer() { return _fb; }
+        uint32_t *get_frame_buffer() { return _fb; }
 
         void fill(unsigned char pixel);
+        void set_font(const Font* font);
+
+        inline void set_pixel(const int32_t x, const int32_t y, const uint32_t color)
+        {
+            // fprintf(stderr, "x = %d y = %d index = %d\n",x, y,x + y * (get_line_length() / (get_bits_per_pixel() / 16)));
+            _fb[x + y * (get_line_length() / (get_bits_per_pixel() / 8))] = color;
+        }
+        void display_text(const int32_t x, const int32_t y, const char* text, const uint32_t color = 0x00000000);
 
     protected:
         void init();
         void deinit();
 
     private:
-        unsigned char *_fb;
+        uint32_t *_fb;
         uint32_t _fbsize;
         uint32_t _llength;
         uint32_t _xres;
         uint32_t _yres;
         uint32_t _bpp;
+
+        const Font* _font;
 };
 
 class Stopwatch 
