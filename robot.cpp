@@ -9,6 +9,7 @@
 #include <sys/stat.h>
 #include <cstring>
 #include <cmath>
+#include <thread>
 
 
 
@@ -276,7 +277,6 @@ namespace Robot
     {
         cache_func(cache_size);
     }
-
     void CachedFunction::cache_func(const int cache_size)
     {
         for (int i = 0; i < cache_size; i++)
@@ -305,27 +305,163 @@ namespace Robot
     Sensors(left_color_sensor_port, right_color_sensor_port, gyro_sensor_port), Debugger()
     {
         DisplayText("The end of the STORM");
-        battery_check();
+        PowerSupply::battery.battery_check();
         sw.reset();
         sw.start();
+
+        _robot_thread = thread(&Robot::predict_gyro, this);
+        
         reset();
     }
-    void Robot::battery_check()
+
+    Robot::~Robot()
     {
-        for (int i = 0; i < 3; i++)
+        _is_runnig = false;
+        if(_robot_thread.joinable())
         {
-            if(PowerSupply::battery.get_measured_volts() < MIN_VOLTAGE)
+            _robot_thread.join();
+        }
+        else
+        {
+            fprintf(stderr, "RobotThread not joinable");
+        }
+    }
+
+    void Robot::PrintMotorInfo()
+    {
+        fprintf(stderr, "leftSpeed: %d rightSpeed: %d leftSpeed_sp: %d rightSpeed_sp: %d\n", leftMotor.get_speed(), rightMotor.get_speed(), leftMotor.get_speed_sp(), rightMotor.get_speed_sp());
+    }
+
+    void Robot::turn_degrees(int speed, const int degrees, const double error_margin, const bool stop, const bool debug)
+    {
+        speed = abs(speed * 10);
+        SetRamp(300, 100);
+        SetStopAction(MediumMotor::STOP_ACTION_BRAKE);
+
+        int curr_speed;
+
+        const CachedFunction* FUNC_PTR = &CachedFunction::SIN;
+        const int OFFSET = -5;
+        const double min_speed = min(abs(speed), 210);
+
+        int SLOWDEGREE;
+        const double D = FUNC_PTR->Inverse(min_speed / speed) - error_margin;
+        const int sign = -abs(degrees) / degrees;
+
+        const int target_angle = gyroSensor.get_angle();
+        
+        if(stop)
+        {
+            SLOWDEGREE = 45; 
+        } 
+        else
+        {
+            SLOWDEGREE = -1;
+        }
+
+        while (true)
+        {
+            double diff = abs(target_angle - gyroSensor.get_angle());
+            if(diff <= error_margin)
             {
-                Sound::speak("low vaultage");
-            }
-            else
-            {
+                if(stop)
+                {
+                    StopBothMotors();
+                }
                 break;
+            }
+            else if(diff <= SLOWDEGREE)
+            {
+                
+                curr_speed = static_cast<int>(max(min_speed, speed * FUNC_PTR->Func(diff + D + OFFSET)) * sign);
+                RunBothMotors(curr_speed, -curr_speed);
+                if(debug)
+                {
+                    PrintMotorInfo();   
+                }
+            }
+        }
+        // not sure
+        // waitUntilNotMoving2();
+        waitUntilNotMoving();
+    }
+
+    void Robot::turn_degrees_one_wheel(const MediumMotor &motor, const int sign, int speed, const int degrees, const double error_margin, const bool stop, const bool debug)
+    {
+        SetRamp(100, 100);
+        SetStopAction(MediumMotor::STOP_ACTION_BRAKE);
+
+        if(speed < 0 || degrees < 0)
+        {
+            speed = -abs(speed);
+            degrees = -abs(speed);
+        }
+
+        speed *= 12;
+        const int speed_sign = speed / abs(speed);
+        const int min_speed = speed_sign * min(abs(speed), 210);
+
+        const CachedFunction* FUNC_PTR = &CachedFunction::SIN;
+        const int slow_degree = 45;
+        const int OFFSET = 5;
+
+        const double D = FUNC_PTR->Inverse(min_speed / speed) - error_margin;
+        
+        const double target_angle = gyroSensor.get_angle() + degrees * sign;
+
+        while (true)
+        {
+            double diff = abs(target_angle - gyroSensor.get_angle());
+            if(diff <= error_margin)
+            {
+                if(stop)
+                {
+                    motor.stop();
+                }
+                break;
+            }
+            if(diff <= slow_degree)
+            {
+                motor.run_forever(static_cast<int>(FUNC_PTR->Func(diff + D + OFFSET) * speed));
             }
         }
 
+        // dunno 
+        // motor.wait_until_not_moving2();
+        motor.wait_until_not_moving();
         
     }
+
+    void Robot::predict_gyro()
+    {
+        double gyro_speed_offset = 0;
+
+        int last_gyro_angle = gyroSensor.get_angle_raw();
+
+        double last_tick_count = 20.0;
+        double tick_count = 0.0;
+
+        while (_is_runnig)
+        {
+            tick_count++;
+            int gyro_angle_raw = gyroSensor.get_angle_raw();
+
+            if(last_gyro_angle != gyro_angle_raw)
+            {
+                gyro_speed_offset = 0;
+                last_tick_count = tick_count;
+                tick_count = 0.0;
+            }
+            else
+            {
+                gyro_speed_offset = gyro_angle_raw + tick_count / last_tick_count * Cache::get_angle_speed_diff(GetSpeedDiff());
+            }
+            gyroSensor.set_speed_offset(gyro_speed_offset);
+            last_gyro_angle = gyro_angle_raw;
+        }
+        
+    }
+
 #pragma endregion
 
 

@@ -84,6 +84,9 @@ class PowerSupply : public Device
         int _fd_voltage_min_design;
         int _fd_technology;
         int _fd_type;
+
+        
+
     public:
         PowerSupply();
         ~PowerSupply() override;
@@ -122,7 +125,9 @@ class PowerSupply : public Device
             return static_cast<double>(get_measured_voltage()) / 1000000.0;
         }
 
+        void battery_check();
         static PowerSupply battery;
+        static constexpr const double MIN_VOLTAGE = 7.7;
 };
 class Cache
 {
@@ -143,17 +148,17 @@ class Cache
                 return int_to_char_table[-value].second;
             }
         }
-        // 7.6 is minimum voltage, * 10 at the end is to convert from tenth to whole number 
-        static inline const int get_index_from_volts(const double measured_volts){return static_cast<int>((round(measured_volts * 10 ) / 10 - 7.6) * 10);}
+        // 7.7 is minimum voltage, * 10 at the end is to convert from tenth to whole number 
+        static inline const int get_index_from_volts(const double measured_volts){return static_cast<int>((round(measured_volts * 10 ) / 10 - PowerSupply::MIN_VOLTAGE) * 10);}
 
         // caches value for every 10 multiply (0, 10, 20, 30.. 3200) as max speed is 1600 (max speed diff is 2 * 1600)
         //
         // you can acces the corresponding values if you DIVIDE THESE BY 10 (0,1,2,3, 320)
         //
         // this function however does that for you
-        static inline const double get_angle_speed_diff(const int speed)
+        static inline const double get_angle_speed_diff(const int speed_diff)
         {
-            return angle_speed_diff_table[abs(speed / 10)][get_index_from_volts(PowerSupply::battery.get_measured_volts())];
+            return  (speed_diff < 0) ? -1 : (speed_diff > 0) * -angle_speed_diff_table[abs(speed_diff / 10)][get_index_from_volts(PowerSupply::battery.get_measured_volts())];
         }
     private:
         static std::vector<std::pair<const char*, const char*>> int_to_char_table;
@@ -223,6 +228,7 @@ class GyroSensor : public Sensor
     private:
         static const std::string _DIRVER_NAME;
         int _offset;
+        double _speed_offset;
     public:
         static constexpr char MODE_GYRO_ANG[] = "GYRO-ANG";
         static constexpr char MODE_GYRO_CAL[] = "GYRO-CAL";
@@ -240,12 +246,48 @@ class GyroSensor : public Sensor
 
         void calibrate_angle();
         
-        inline int get_angle() const{return get_angle_raw() - _offset;}
+        inline double get_angle() const {return get_angle_raw() - _offset + _speed_offset;}
         inline void calibrate_on_wall(){_offset = get_rounded_angle(90) - get_angle();}
+        inline void set_speed_offset(const double offset) {_speed_offset = offset;} 
 
         inline int get_rounded_angle(const int round_to_next_angle) const{return std::round(get_angle() / round_to_next_angle) * round_to_next_angle;}
     };
+class Interval
+{
+    
+    private:
+        const int _start;
+        const int _end;
 
+    public:
+        Interval(const int start, const int end);
+        inline bool contains(const int num) const
+        {
+            return num > _start && num < _end;
+        }
+
+};
+class Color
+{
+    private:
+        const Interval _red;
+        const Interval _green;
+        const Interval _blue;
+    
+    public:
+        Color(const Interval red, const Interval green, const Interval blue);
+        Color(const int red, const int green, const int blue, const int offset);
+        Color(const int red_start, const int red_end, const int green_start, const int green_end, const int blue_start, const int blue_end);
+
+        inline bool is_color(const int red, const int green, const int blue) const
+        {
+            return _red.contains(red) && _green.contains(green) && _blue.contains(blue);
+        }
+        inline bool is_color(int16_t *rgb)
+        {
+            return _red.contains(rgb[0]) && _green.contains(rgb[1]) && _blue.contains(rgb[0]);
+        }
+};
 class ColorSensor : public Sensor
 {
     
@@ -302,7 +344,9 @@ class ColorSensor : public Sensor
         void load_refl_calib_data();
         void load_col_calib_data();
 
-       int get_reflection();
+        int get_reflection();
+
+        bool is_color(const Color color) const;
 
 
         

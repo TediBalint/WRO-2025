@@ -547,6 +547,26 @@ namespace ev3fast
         sleep(1.5);
     }
 #pragma endregion
+#pragma region Interval
+    Interval::Interval(const int start, const int end) 
+    : _start(std::min(start, end)), _end(std::max(start, end))
+    {
+    }
+#pragma region Color
+    Color::Color(const Interval red, const Interval green, const Interval blue)
+    : _red(red), _green(green), _blue(blue)
+    {
+    }
+    Color::Color(const int red, const int green, const int blue, const int offset)
+    : _red(red - offset, red + offset), _green(green - offset, green + offset), _blue(blue - offset, blue + offset)
+    {
+    }
+    Color::Color(const int red_start, const int red_end, const int green_start, const int green_end, const int blue_start, const int blue_end)
+    : _red(red_start, red_end), _green(green_start, green_end), _blue(blue_start, blue_end)
+    {
+    }
+#pragma endregion
+#pragma endregion
 #pragma region ColorSensor
 
     const std::string ColorSensor::REFL_CALIB_FILE_NAME_BASE = "reflection_values";
@@ -731,6 +751,11 @@ namespace ev3fast
         return (_black_value - get_reflected_light_intensity()) * 100 / diff;
     }
 
+    bool ColorSensor::is_color(Color color) const
+    {
+        return color.is_color(get_rgb());
+    }
+
 #pragma endregion
 #pragma region Motor
 
@@ -762,7 +787,7 @@ namespace ev3fast
     
     Motor::Motor(const std::string& port, const std::string& driver_name) : Device(port, "/sys/class/tacho-motor/motor", driver_name)
     {
-        _max_speed = 1000;
+        _max_speed = 1200;
         _count_per_rot = 360;
         _max_rps = static_cast<double>(_max_speed) / static_cast<double>(_count_per_rot);
         _max_rpm = _max_rps * 60;
@@ -959,8 +984,23 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
 
 #pragma endregion
 #pragma region PowerSupply
-    
-    PowerSupply::PowerSupply() : Device("/sys/class/power_supply/lego-ev3-battery/", "lego-ev3-battery") 
+
+    void PowerSupply::battery_check()
+    {
+        for (int i = 0; i < 3; i++)
+        {
+            if(battery.get_measured_volts() < MIN_VOLTAGE)
+            {
+                Sound::speak("low vaultage");
+            }
+            else
+            {
+                break;
+            }
+        }
+    }
+
+    PowerSupply::PowerSupply() : Device("/sys/class/power_supply/lego-ev3-battery/", "lego-ev3-battery")
     {
         _fd_current_now = open_fd("current_now", O_RDONLY);
         _fd_voltage_now = open_fd("voltage_now", O_RDONLY);
@@ -1261,5 +1301,7 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
         }
     }
 #pragma endregion
+
+   
 
 }

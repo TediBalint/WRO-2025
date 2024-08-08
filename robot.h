@@ -3,6 +3,7 @@
 #include "ev3fast.h"
 #include <string>
 #include <fstream>
+#include <thread>
 #include <functional>
 
 using namespace ev3fast;
@@ -80,7 +81,7 @@ class Debugger
     public:
         Debugger();
         Debugger(const string& file_name);
-        ~Debugger();
+        virtual ~Debugger();
         void DebugText(const string& text) const;
         void CacheText(const string& text);
         string DebugCachedText();
@@ -178,11 +179,40 @@ class Robot : public MoveMotors, public UtilityMotors, public Sensors, public De
             const string& grabber_port, const string& lifter_port, 
             const string& left_color_sensor_port,const string& right_color_sensor_port, const string& gyro_sensor_port
         );
+
+        ~Robot() override;
+        void PrintMotorInfo();
+
+        inline void TurnLeft(const int speed, const int degrees, const double error_margin = 1.0, const bool stop = true, const bool debug = false)
+        {
+            turn_degrees(speed, degrees, error_margin, stop, debug);
+        }
+        inline void TurnRight(const int speed, const int degrees, const double error_margin = 1.0, const bool stop = true, const bool debug = false)
+        {
+            turn_degrees(speed, -degrees, error_margin, stop, debug);
+        }
+        inline void TurnLeftOneWheel(const int speed, const int degrees, const double error_margin = 1.0, const bool stop = true, const bool debug = false)
+        {
+            turn_degrees_one_wheel(rightMotor, 1 ,speed, degrees, error_margin, stop, debug);
+        }
+        inline void TurnRightOneWheel(const int speed, const int degrees, const double error_margin = 1.0, const bool stop = true, const bool debug = false)
+        {
+            turn_degrees_one_wheel(leftMotor, -1 ,speed, degrees, error_margin, stop, debug);
+        }
+
     
     private:
-        static constexpr const double MIN_VOLTAGE = 7.7;
+        bool _is_runnig = true;
+        thread _robot_thread;
 
-        void battery_check();
+        void turn_degrees(int speed, const int degrees, const double error_margin, const bool stop, const bool debug);
+        void turn_degrees_one_wheel(const MediumMotor& motor, const int sign, int speed, const int degrees, const double error_margin, const bool stop, const bool debug);
+        void forward_cm_while_cond();
+
+        // run in different thread
+        void predict_gyro();
+
+        
 };
 
 
