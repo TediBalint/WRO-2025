@@ -19,10 +19,9 @@ main()
 {
     constexpr int CACHE_SIZE = 10000;
     Cache::make_int_char_cache_table(CACHE_SIZE);
-    Debugger debugger;
-    debugger.DebugText("text");
-    debugger.DebugText("more text");
-    debugger.DisplayText("sadjasdjasodjasidioasjdasidjasodiasodjasdijasodoasdsa");
+    Cache::make_angle_speed_diff_table();
+    // Debugger debugger;
+    // debugger.DebugText("text");
     
     return 0;
 }

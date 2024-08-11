@@ -167,7 +167,7 @@ namespace ev3fast
     void Cache::make_angle_speed_diff_table()
     {
 
-        std::ifstream file(ANLGE_SPEED_DIFF_FILE_NAME);
+        std::ifstream file(CACHE_DIR_BASE + "/" + ANLGE_SPEED_DIFF_FILE_NAME);
 
         if (!file.is_open()) 
         {

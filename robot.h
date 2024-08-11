@@ -5,6 +5,8 @@
 #include <fstream>
 #include <thread>
 #include <functional>
+#include <memory>
+#include <unordered_map>
 
 using namespace ev3fast;
 using namespace std;
@@ -168,6 +170,53 @@ class CachedFunction : public FunctionHolder
         
 };
 
+class RobotFunction
+{
+    public:
+        virtual void Execute() = 0;
+        RobotFunction(const string& func_string);
+
+    protected:
+        string _func;
+        vector<int> _params;
+    private:
+        void Parse(const string& func_string);
+};
+class TurnFunc : public RobotFunction
+{
+    public:
+        TurnFunc(const string& func_string);
+        void Execute() override;
+};
+class ForwardCmGyroFunc : public RobotFunction
+{
+    public:
+        ForwardCmGyroFunc(const string& func_string);
+        void Execute() override;
+};
+class RobotFunctionFactory 
+{
+
+    public:
+        static void RegisterFuncs();
+        static unique_ptr<RobotFunction> Create(const string& func_string);
+
+    private:
+        static unordered_map<string, function<unique_ptr<RobotFunction>(const string&)>>& GetRegistry();
+        static void Register(const string& name, function<unique_ptr<RobotFunction>(const string&)> creator);
+};
+class RobotProgram
+{
+    public:
+        void Execute();
+        RobotProgram(const string& path);
+    
+    private:
+        string _path;
+        vector<unique_ptr<RobotFunction>> _robot_funcs;
+        void Parse();
+};
+
 class Robot : public MoveMotors, public UtilityMotors, public Sensors, public Debugger
 {
     public:
@@ -206,8 +255,16 @@ class Robot : public MoveMotors, public UtilityMotors, public Sensors, public De
         thread _robot_thread;
 
         void turn_degrees(int speed, const int degrees, const double error_margin, const bool stop, const bool debug);
-        void turn_degrees_one_wheel(const MediumMotor& motor, const int sign, int speed, const int degrees, const double error_margin, const bool stop, const bool debug);
-        void forward_cm_while_cond();
+        void turn_degrees_one_wheel(MediumMotor& motor, const int sign, int speed, int degrees, const double error_margin, const bool stop, const bool debug);
+
+        template <typename Func, typename... Args>
+        inline void forward_gyro_while_cond(Func cond_func, int speed, const double target_angle, const bool stop, const bool debug, Args... args)
+        {
+            speed *= 10;
+            ResetPosition();
+            const int sign = abs(speed)/speed;
+ 
+        }
 
         // run in different thread
         void predict_gyro();

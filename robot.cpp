@@ -7,6 +7,7 @@
 #include <string>
 #include <algorithm>
 #include <sys/stat.h>
+#include <sstream>
 #include <cstring>
 #include <cmath>
 #include <thread>
@@ -286,13 +287,134 @@ namespace Robot
     }
 
     const CachedFunction CachedFunction::SIN(360, 
-    [](double x) { return std::sin(x * M_PI / 180); }, 
-    [](double y) { return std::asin(y) * 180 / M_PI; });
+    [](double x) { return sin(x * M_PI / 180); }, 
+    [](double y) { return asin(y) * 180 / M_PI; });
 
     const CachedFunction CachedFunction::COS(360, 
-    [](double x) { return std::cos(x * M_PI / 180); }, 
-    [](double y) { return std::acos(y) * 180 / M_PI; });
+    [](double x) { return cos(x * M_PI / 180); }, 
+    [](double y) { return acos(y) * 180 / M_PI; });
 
+#pragma endregion
+
+#pragma region RobotFunction
+    RobotFunction::RobotFunction(const string &func_string)
+    {
+        Parse(func_string);
+    }
+    void RobotFunction::Parse(const string &func_string)
+    {
+        size_t start_pos = func_string.find('(');
+        size_t end_pos = func_string.find(')');
+        
+        _func = func_string.substr(0, start_pos);
+
+        string params_str = func_string.substr(start_pos + 1, end_pos - start_pos - 1);
+
+        params_str.erase(remove(params_str.begin(), params_str.end(), ' '), params_str.end());
+
+        stringstream ss(params_str);
+        string param;
+        while (getline(ss, param, ',')) 
+        {
+            _params.push_back(stoi(param));
+        }
+    }
+#pragma endregion
+#pragma region TurnFunc
+    TurnFunc::TurnFunc(const string &func_string) : RobotFunction(func_string)
+    {
+    }
+    void TurnFunc::Execute()
+    {
+    }
+#pragma endregion
+#pragma region ForwardCmGyroFunc
+    ForwardCmGyroFunc::ForwardCmGyroFunc(const string &func_string) : RobotFunction(func_string)
+    {
+    }
+    void ForwardCmGyroFunc::Execute()
+    {
+    }
+#pragma endregion
+#pragma region RobotFunctionFactory
+
+    void RobotFunctionFactory::RegisterFuncs()
+    {
+        RobotFunctionFactory::Register("TurnLeft", [](const string& func_string) -> unique_ptr<RobotFunction> 
+        {
+            return make_unique<TurnFunc>(func_string);
+        });
+        RobotFunctionFactory::Register("TurnRight", [](const string& func_string) -> unique_ptr<RobotFunction> 
+        {
+            return make_unique<TurnFunc>(func_string);
+        });
+        RobotFunctionFactory::Register("TurnLeftOneWheel", [](const string& func_string) -> unique_ptr<RobotFunction> 
+        {
+            return make_unique<TurnFunc>(func_string);
+        });
+        RobotFunctionFactory::Register("TurnRightOneWheel", [](const string& func_string) -> unique_ptr<RobotFunction> 
+        {
+            return make_unique<TurnFunc>(func_string);
+        });
+        RobotFunctionFactory::Register("ForwardCm", [](const string& func_string) -> unique_ptr<RobotFunction> 
+        {
+            return make_unique<ForwardCmGyroFunc>(func_string);
+        });
+        RobotFunctionFactory::Register("ForwardCmSnap", [](const string& func_string) -> unique_ptr<RobotFunction> 
+        {
+            return make_unique<ForwardCmGyroFunc>(func_string);
+        });
+    }
+
+    unique_ptr<RobotFunction> RobotFunctionFactory::Create(const string &func_string)
+    {
+        size_t pos = func_string.find('(');
+        if (pos == string::npos) 
+        {
+            throw invalid_argument("In robot.cpp/RobotFunctionFactory RegisterFuncs, some func name is wrong (probably forgot to change it)\n");
+        }
+        string name = func_string.substr(0, pos);
+
+        auto it = GetRegistry().find(name);
+        if (it != GetRegistry().end()) {
+            return (it->second)(func_string);
+        }
+        return nullptr;
+    }
+
+    unordered_map<string, function<unique_ptr<RobotFunction>(const string&)>>& RobotFunctionFactory::GetRegistry() 
+    {
+        static unordered_map<string, function<unique_ptr<RobotFunction>(const string&)>> registry;
+        return registry;
+    }
+    void RobotFunctionFactory::Register(const string& name, function<unique_ptr<RobotFunction>(const string&)> creator) 
+    {
+        GetRegistry()[name] = creator;
+    }
+    
+#pragma endregion
+#pragma region RobotProgram
+    void RobotProgram::Execute()
+    {
+        for (const auto& robo_func: _robot_funcs)
+        {
+            robo_func->Execute();
+        }
+        
+    }
+    RobotProgram::RobotProgram(const string &path)
+    : _path(path)
+    {
+    }
+    void RobotProgram::Parse()
+    {
+        ifstream _stream(_path);
+        string line;
+        while (getline(_stream, line))
+        {
+            _robot_funcs.push_back(RobotFunctionFactory::Create(line));
+        }
+    }
 #pragma endregion
 #pragma region Robot
     Robot::Robot
@@ -386,7 +508,7 @@ namespace Robot
         waitUntilNotMoving();
     }
 
-    void Robot::turn_degrees_one_wheel(const MediumMotor &motor, const int sign, int speed, const int degrees, const double error_margin, const bool stop, const bool debug)
+    void Robot::turn_degrees_one_wheel(MediumMotor &motor, const int sign, int speed, int degrees, const double error_margin, const bool stop, const bool debug)
     {
         SetRamp(100, 100);
         SetStopAction(MediumMotor::STOP_ACTION_BRAKE);
@@ -394,7 +516,7 @@ namespace Robot
         if(speed < 0 || degrees < 0)
         {
             speed = -abs(speed);
-            degrees = -abs(speed);
+            degrees = -abs(degrees);
         }
 
         speed *= 12;
@@ -463,6 +585,7 @@ namespace Robot
     }
 
 #pragma endregion
+
 
 
 }
