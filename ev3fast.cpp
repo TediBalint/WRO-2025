@@ -12,6 +12,7 @@
 #include <dirent.h>
 #include <cstdlib>
 #include <poll.h>
+#include <cctype>
 
 #include <sys/mman.h>
 #include <sys/stat.h>
@@ -69,6 +70,17 @@ namespace ev3fast
         }
         return tokens;
     }
+    std::string join(const std::vector<int>& vec, const std::string& delimiter) 
+    {
+        std::ostringstream oss;
+        for (size_t i = 0; i < vec.size(); ++i) {
+            oss << vec[i];
+            if (i != vec.size() - 1) { // Add delimiter except after the last element
+                oss << delimiter;
+            }
+        }
+        return oss.str();
+    }
     std::string get_file_content(const std::string &filePath)
     {
         std::ifstream _stream(filePath);
@@ -110,7 +122,11 @@ namespace ev3fast
             }
         }
     }
-    std::string get_cpu_info() 
+    void print_memory_info()
+    {
+        fprintf(stderr, "%s\n%s\n", get_memory_usage().c_str(), get_total_memory().c_str());
+    }
+    std::string get_cpu_info()
     {
         std::ifstream cpuInfoFile("/proc/cpuinfo");
         std::stringstream cpuInfoStream;
@@ -138,6 +154,11 @@ namespace ev3fast
         return val * sign;
     }
 
+    bool is_numeric(const std::string &str)
+    {
+        return !str.empty() && std::all_of(str.begin(), str.end(), ::isdigit);
+    }
+
 #pragma endregion
 #pragma region Constants
     static const int bits_per_long = sizeof(long) * 8;
@@ -148,7 +169,7 @@ namespace ev3fast
     const std::string Cache::ANLGE_SPEED_DIFF_FILE_NAME = "angle_speed_diff_table.txt";
 
     std::vector<std::pair<const char*, const char*>> Cache::int_to_char_table; // around 39 kb
-    std::vector<std::vector<double>> Cache::angle_speed_diff_table(241, std::vector<double>(8, 0.0)); // around 150 kb
+    std::vector<std::vector<double>> Cache::angle_speed_diff_table(241, std::vector<double>(9, 0.0)); // around 150 kb
 
     void Cache::make_int_char_cache_table(const int size)
     {
@@ -181,7 +202,11 @@ namespace ev3fast
         {
             if(i >= angle_speed_diff_table[0].size())
             {
-                i = 0; 
+                i = 0;
+            }
+            if(!is_numeric(split(line, ';')[0]) || std::stod(split(line, ';')[0]) > 10.0)
+            {
+                continue;
             }
             double gyro_angle_diff = std::stod(split(line, ';')[0]);
             double measured_volts = std::stod(split(line, ';')[1]);
@@ -191,7 +216,10 @@ namespace ev3fast
             {
                 angle_speed_diff_table[i][second_index] = (angle_speed_diff_table[i][second_index] + gyro_angle_diff) / 2;
             }
-            angle_speed_diff_table[i][second_index] = gyro_angle_diff;
+            else
+            {
+                angle_speed_diff_table[i][second_index] = gyro_angle_diff;
+            }
             i++;
         }
 
@@ -205,7 +233,12 @@ namespace ev3fast
       _DRIVER_NAME(driver_name)
     {
         connect(port);
-        pre_read();
+        if (_is_openable)
+        {
+            pre_read();
+        }
+        
+        
     }
     Device::Device(const std::string& name, const std::string& dir_base, const std::string& driver_name, const std::map<std::string, std::set<std::string>> &match)
         : 
@@ -244,7 +277,10 @@ namespace ev3fast
             else
             {
                 // could implement getting sensor based on driver_name
-                throw std::runtime_error("Port not set for a sensor");
+                fprintf(stderr, "WARNING: Port not set for a sensor\n");
+                _is_openable = false;
+                break;
+                // throw std::runtime_error("Port not set for a sensor");
             }
         }
     }
@@ -372,25 +408,31 @@ namespace ev3fast
     }
     Sensor::Sensor(const std::string &port, const std::string &driver_name) : Device(port, "/sys/class/lego-sensor/sensor", driver_name)
     {
-        _port = port;
-        _currentMode = get_file_content(_directory + "mode");
-        _fd_bin_data = open_fd("bin_data", O_RDONLY);
-        _fd_bin_data_format = open_fd("bin_data_format", O_RDONLY);
-        _fd_command = open_fd("command", O_WRONLY);
-        _fd_decimals = open_fd("decimals", O_RDONLY);
-        _fd_mode = open_fd("mode", O_RDWR);
-        _fd_num_values = open_fd("num_values", O_RDONLY);
-        _fd_units = open_fd("units", O_RDONLY);
+        if(_is_openable)
+        {
+            _port = port;
+            _currentMode = get_file_content(_directory + "mode");
+            _fd_bin_data = open_fd("bin_data", O_RDONLY);
+            _fd_bin_data_format = open_fd("bin_data_format", O_RDONLY);
+            _fd_command = open_fd("command", O_WRONLY);
+            _fd_decimals = open_fd("decimals", O_RDONLY);
+            _fd_mode = open_fd("mode", O_RDWR);
+            _fd_num_values = open_fd("num_values", O_RDONLY);
+            _fd_units = open_fd("units", O_RDONLY);
+        }       
     }
     Sensor::~Sensor()
     {
-        close(_fd_bin_data);
-        close(_fd_bin_data_format);
-        close(_fd_command);
-        close(_fd_decimals);
-        close(_fd_mode);
-        close(_fd_num_values);
-        close(_fd_units);
+        if(_is_openable)
+        {
+            close(_fd_bin_data);
+            close(_fd_bin_data_format);
+            close(_fd_command);
+            close(_fd_decimals);
+            close(_fd_mode);
+            close(_fd_num_values);
+            close(_fd_units);
+        }
     }
 
     std::vector<char> Sensor::get_bin_data(const std::string& format)
@@ -726,7 +768,12 @@ namespace ev3fast
     }
     void ColorSensor::load_refl_calib_data()
     {
-        std::ifstream stream(Cache::CACHE_DIR_BASE + REFL_CALIB_FILE_NAME_BASE + _port + ".txt");
+        std::ifstream stream(Cache::CACHE_DIR_BASE + "/" + REFL_CALIB_FILE_NAME_BASE + _port + ".txt");
+        if(!stream.is_open())
+        {
+            fprintf(stderr, "WARNING: could not find refl_calib_data in: %s\n", (Cache::CACHE_DIR_BASE + "/" + REFL_CALIB_FILE_NAME_BASE + _port + ".txt").c_str());
+            return;
+        }
         std::string text;
         getline(stream, text);
         _white_value = std::stoi(text);
@@ -735,7 +782,12 @@ namespace ev3fast
     }
     void ColorSensor::load_col_calib_data()
     {
-        std::ifstream stream(Cache::CACHE_DIR_BASE + COL_CALIB_FILE_NAME_BASE + _port + ".txt");
+        std::ifstream stream(Cache::CACHE_DIR_BASE + "/" + COL_CALIB_FILE_NAME_BASE + _port + ".txt");
+        if(!stream.is_open())
+        {
+            fprintf(stderr, "WARNING: could not find col_calib_data in: %s\n", (Cache::CACHE_DIR_BASE + "/" + COL_CALIB_FILE_NAME_BASE + _port + ".txt").c_str());
+            return;
+        }
         std::string text;
         getline(stream, text);
         _red_max = std::stoi(text);
@@ -991,7 +1043,7 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
         {
             if(battery.get_measured_volts() < MIN_VOLTAGE)
             {
-                Sound::speak("low vaultage");
+                Sound::speak("low voltage", true);
             }
             else
             {

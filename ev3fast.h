@@ -30,17 +30,22 @@ constexpr char OUTPUT_D[] = "ev3-ports:outD"; // Motor port D
 
 #pragma endregion
 #pragma region Other Functions
+
 std::string rstrip(const std::string& str);
 char* rstrip(const char* str);
 std::vector<std::string> split(const std::string &s, char delimiter);
+std::string join(const std::vector<int>& vec, const std::string& delimiter);
 std::string get_file_content(const std::string& filePath);
 // time in seconds
 void sleep(const double time);
 void sleep(const int time);
 std::string get_memory_usage();
 std::string get_total_memory();
+void print_memory_info();
 std::string get_cpu_info();
 int fast_atoi( const char * str );
+bool is_numeric(const std::string& str);
+
 #pragma endregion
 #pragma region Class Headers
 
@@ -71,7 +76,10 @@ class Device
 
         std::string _address;
         std::string _driver_name;   
+
+        bool _is_openable = true;
     private:
+        
         void connect(const std::string &dir, const std::string &pattern, const std::map<std::string, std::set<std::string>> &match) noexcept;
         void connect(const std::string& port);
 };
@@ -227,7 +235,7 @@ class GyroSensor : public Sensor
 {
     private:
         static const std::string _DIRVER_NAME;
-        int _offset;
+        double _offset;
         double _speed_offset;
     public:
         static constexpr char MODE_GYRO_ANG[] = "GYRO-ANG";
@@ -246,11 +254,11 @@ class GyroSensor : public Sensor
 
         void calibrate_angle();
         
-        inline double get_angle() const {return get_angle_raw() - _offset + _speed_offset;}
+        inline double get_angle() const {return static_cast<double>(get_angle_raw()) - _offset + _speed_offset;}
         inline void calibrate_on_wall(){_offset = get_rounded_angle(90) - get_angle();}
-        inline void set_speed_offset(const double offset) {_speed_offset = offset;} 
+        inline void set_speed_offset(const double offset) {_speed_offset = offset;}
 
-        inline int get_rounded_angle(const int round_to_next_angle) const{return std::round(get_angle() / round_to_next_angle) * round_to_next_angle;}
+        inline int get_rounded_angle(const int round_to_next_angle) const {return std::round(get_angle() / round_to_next_angle) * round_to_next_angle;}
     };
 class Interval
 {
@@ -356,7 +364,7 @@ class Motor : public Device
 {
 
     private:
-        static constexpr double _ANGLE_TO_CM = 20.454545; // 360 / 17.6
+        
         
         int _fd_command;
         int _fd_duty_cycle;
@@ -392,6 +400,7 @@ class Motor : public Device
         void pre_read() override;
         
     public:
+        static constexpr double _ANGLE_TO_CM = 20.454545; // 360 / 17.6
         
         static constexpr char COMMAND_RESET[] = "reset";
         static constexpr char COMMAND_RUN_DIRECT[] = "run-direct";
@@ -521,7 +530,7 @@ class Motor : public Device
         {
             write_c_string(_fd_ramp_up_sp, Cache::get_cached_char(value));
             return *this;
-        }  
+        } 
 
         inline int get_speed() const
         {
@@ -557,7 +566,14 @@ class Motor : public Device
             write_c_string(_fd_time_sp, Cache::get_cached_char(value));
             return *this;
         }
-
+        inline int get_angles_left(const int distance_angle) const
+        {
+            return abs(distance_angle) - abs(get_position_angle());
+        }
+        inline double get_cm_left(const double distance_cm) const
+        {
+            return abs(distance_cm) - abs(get_position_cm());
+        }
         inline Motor& reset()
         {
             set_command(COMMAND_RESET);
