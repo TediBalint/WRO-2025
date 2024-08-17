@@ -18,6 +18,7 @@ namespace robot
 class MoveMotors
 {
     public:
+        static constexpr int SPEED_CACHE_SIZE = 10000;
         MediumMotor leftMotor;
         MediumMotor rightMotor;
 
@@ -140,60 +141,6 @@ class Debugger
 
 };
 
-
-class FunctionHolder 
-{
-    public:
-        FunctionHolder(const function<double(double)>& f,const function<double(double)>& inv);
-        virtual ~FunctionHolder() = default;
-        virtual inline double Func(double x) const
-        {
-            return _func(x);
-        }
-        inline double Inverse(double x) const
-        {
-            return _inverse(x);
-        }
-
-    protected:
-        const std::function<double(double)> _func;
-    private:
-        const std::function<double(double)> _inverse;
-};
-
-class LinearFunction : public FunctionHolder
-{
-    public:
-        LinearFunction(const double m, const double b);
-};
-
-class CachedFunction : public FunctionHolder
-{
-    public:
-        CachedFunction(const int cache_size, const function<double(double)>& f,const std::function<double(double)>& inv);
-
-        virtual inline double Func(double x) const override
-        {
-            if(x >= 0)
-            {
-                return _func_cache[static_cast<int>(x)].first;
-            }
-            else
-            {
-                return _func_cache[static_cast<int>(-x)].second;
-            }
-        }
-
-        static const CachedFunction SIN;
-        static const CachedFunction COS; 
-        static const CachedFunction SQUARE;
-
-    private:
-        vector<pair<double, double>> _func_cache;
-        void cache_func(const int cache_size);
-        
-};
-
 class RobotFunction
 {
     public:
@@ -246,7 +193,7 @@ class RobotProgram
 class Robot : public MoveMotors, public UtilityMotors, public Sensors, public Debugger
 {
     public:
-        static constexpr int SPEED_CACHE_SIZE = 10000;
+        
         Stopwatch sw;
 
         Robot
@@ -294,6 +241,12 @@ class Robot : public MoveMotors, public UtilityMotors, public Sensors, public De
             _func_debugger.DebugText(ss.str());
         }
 
+        void Acceleration1(const int start_speed, const int max_speed, const double distance_cm);
+        void Acceleration1_2(const int start_speed, const int max_speed, const double distance_cm);
+        void Acceleration2(const int start_speed, const int max_speed, const double distance_cm);
+        void Acceleration3(const int start_speed, const int max_speed, const double target_angle, const double distance_cm);
+
+        void Deceleration(int max_speed, const double full_distance_cm, const double target_angle, const int sign);
     
     private:
         bool _is_runnig = true;
@@ -303,20 +256,7 @@ class Robot : public MoveMotors, public UtilityMotors, public Sensors, public De
         void turn_degrees(int speed, const int degrees, const double error_margin, const bool stop, const bool debug);
         void turn_degrees_one_wheel(MediumMotor& motor, const int sign, int speed, int degrees, const double error_margin, const bool stop, const bool debug);
 
-        template <typename Func, typename... Args>
-        inline void forward_gyro_while_cond(Func cond_func, int speed, const double target_angle, const bool stop, const bool debug, Args... args)
-        {
-            speed *= 10;
-            ResetPosition();
-            const int sign = abs(speed)/speed;
- 
-        }
-
-        void Acceleration(const int start_speed, const int max_speed, const double distance_cm);
-        void Acceleration2(const int start_speed, const int max_speed, const double distance_cm);
-        void Acceleration3(const int start_speed, const int max_speed, const double target_angle, const double distance_cm);
-
-        void Deceleration(int max_speed, const double full_distance_cm, const double target_angle, const int sign);
+        
 
         // run in different thread
         void predict_gyro();

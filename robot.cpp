@@ -1,29 +1,26 @@
 #include "robot.h"
-#include "ev3fast.h"
+#include "math.h"
 #include <iostream>
-#include <fstream>
 #include <vector>
 #include <dirent.h>
-#include <string>
 #include <algorithm>
 #include <sys/stat.h>
-#include <sstream>
 #include <cstring>
 #include <cmath>
 #include <thread>
-
 
 
 namespace robot
 {
     using namespace ev3fast;
     using namespace std;
+    using namespace math;
 
 #pragma region MoveMotors
     MoveMotors::MoveMotors(const string& left_motor_port, const string& right_motor_port)
     : leftMotor(left_motor_port), rightMotor(right_motor_port)
     {
-        
+        Cache::make_int_char_cache_table(SPEED_CACHE_SIZE);
         rightMotor.set_polarity(MediumMotor::POLARITY_INVERSED);
         SetRamp(500, 100);
         ResetPosition();
@@ -121,14 +118,14 @@ namespace robot
     }
     void UtilityMotors::reset()
     {
-        grabberMotor.run_timed(1000, 300);
-        grabberMotor.wait_until_not_moving();
+        // grabberMotor.run_timed(1000, 300);
+        // grabberMotor.wait_until_not_moving();
         // lifterMotor.run_timed(1000, 300);
         // lifterMotor.wait_until_not_moving();
         lifterMotor.set_position_angle(0); // 14 volt ????
         grabberMotor.set_position_angle(0); // - 20 volt ????
-        grabberMotor.stop(MediumMotor::STOP_ACTION_BRAKE);
-        lifterMotor.stop(MediumMotor::STOP_ACTION_HOLD);
+        grabberMotor.stop(MediumMotor::STOP_ACTION_COAST);
+        lifterMotor.stop(MediumMotor::STOP_ACTION_COAST);
     }
     void UtilityMotors::grabber_move(const int position_sp, const int speed_sp, const bool wait)
     {
@@ -280,47 +277,7 @@ namespace robot
     {
     }
 #pragma endregion
-#pragma region FunctionHolder
-    FunctionHolder::FunctionHolder(const function<double(double)>& f, const function<double(double)>& inv)
-    : _func(f), _inverse(inv)
-    {
-    }
 
-#pragma endregion
-#pragma region LinearFunction
-
-    LinearFunction::LinearFunction(const double m, const double b) : FunctionHolder([m,b](double x) { return m * x + b;}, [m,b](double y) { return (y - b)/ m;}
-    )
-    {
-    }
-
-#pragma endregion
-#pragma region CachedFunctionHolder
-    CachedFunction::CachedFunction(const int cache_size, const function<double(double)>& f, const function<double(double)>& inv) : FunctionHolder(f, inv)
-    {
-        cache_func(cache_size);
-    }
-    void CachedFunction::cache_func(const int cache_size)
-    {
-        for (int i = 0; i < cache_size; i++)
-        {
-            _func_cache.emplace_back(_func(static_cast<double>(i)), _func(static_cast<double>(-i)));
-        }
-    }
-
-    const CachedFunction CachedFunction::SIN(360, 
-    [](double x) { return sin(x * M_PI / 180); }, 
-    [](double y) { return asin(y) * 180 / M_PI; });
-
-    const CachedFunction CachedFunction::COS(360, 
-    [](double x) { return cos(x * M_PI / 180); }, 
-    [](double y) { return acos(y) * 180 / M_PI; });
-
-    const CachedFunction CachedFunction::SQUARE(100, 
-    [](double x) { return x * x; }, 
-    [](double y) { return sqrt(abs(y)); });
-
-#pragma endregion
 
 #pragma region RobotFunction
     RobotFunction::RobotFunction(const string &func_string)
@@ -464,7 +421,7 @@ namespace robot
         Cache::make_angle_speed_diff_table();
         
         DisplayText("The end of the STORM");
-        // PowerSupply::battery.battery_check();
+        PowerSupply::battery.battery_check();
         sw.reset();
         sw.start();
 
@@ -473,11 +430,6 @@ namespace robot
             fprintf(stderr, "Started gyro prediction thread\n");
             _robot_thread = thread(&Robot::predict_gyro, this);
         }
-        else
-        {
-            gyroSensor.set_speed_offset(0.0);
-        }
-
         reset();
     }
 
@@ -494,7 +446,7 @@ namespace robot
         Cache::make_angle_speed_diff_table();
         
         DisplayText("The end of the STORM");
-        // PowerSupply::battery.battery_check();
+        PowerSupply::battery.battery_check();
         sw.reset();
         sw.start();
 
@@ -623,25 +575,38 @@ namespace robot
         
     }
 
-    void Robot::Acceleration(const int start_speed, const int max_speed, const double distance_cm)
+    void Robot::Acceleration1(const int start_speed, const int max_speed, const double distance_cm)
     {
         ResetPosition();
-        CachedFunction func = CachedFunction::SQUARE;
+        PowerFunction func(log_ab(distance_cm, max_speed - start_speed));
         
         while (abs(GetPositionSumCm()) / 2 < distance_cm)
         {
-            const int curr_speed = min(max_speed, start_speed + static_cast<int>(func.Func(GetPositionSumCm())));    
-            RunBothMotors(curr_speed, curr_speed);
+            const int left_speed = min(max_speed, start_speed + static_cast<int>(func.Func(rightMotor.get_position_cm())));
+            const int right_speed = min(max_speed, start_speed + static_cast<int>(func.Func(leftMotor.get_position_cm())));    
+            RunBothMotors(left_speed, right_speed);
         }
+    }
+
+    void Robot::Acceleration1_2(const int start_speed, const int max_speed, const double distance_cm)
+    {
+        ResetPosition();
+        ExponentialFunction func(pow(max_speed - start_speed, 1 / distance_cm));
         
+        while (abs(GetPositionSumCm()) / 2 < distance_cm)
+        {
+            const int left_speed = min(max_speed, start_speed + static_cast<int>(func.Func(rightMotor.get_position_cm())));
+            const int right_speed = min(max_speed, start_speed + static_cast<int>(func.Func(leftMotor.get_position_cm())));    
+            RunBothMotors(left_speed, right_speed);
+        }
     }
 
     void Robot::Acceleration2(const int start_speed, const int max_speed, const double distance_cm)
     {
-        const double Kp = 0.5;
+        const double Kp = 0.7;
         ResetPosition();
 
-        CachedFunction func = CachedFunction::SQUARE;
+        PowerFunction func(2);
         while (GetPositionSumCm() / 2 < distance_cm)
         {
             const int diff = static_cast<int>(GetPositionDiff() * Kp);
@@ -658,7 +623,7 @@ namespace robot
 
         ResetPosition();
 
-        CachedFunction func = CachedFunction::SQUARE;
+        PowerFunction func(2);
         while (GetPositionSumCm() / 2 < distance_cm)
         {
             const int diff = static_cast<int>(GetPositionDiff() * Kp_Motor - (target_angle - gyroSensor.get_angle()) * Kp_Gyro);
@@ -720,17 +685,24 @@ namespace robot
                 gyro_speed_offset = 0.0;
                 last_tick_count = tick_count;
                 tick_count = 0.0;
+                gyroSensor.set_angle(gyro_angle_raw);
+                fprintf(stderr, "angle set to %d\n", gyro_angle_raw);
             }
             else
             {
-                gyro_speed_offset = tick_count / last_tick_count * Cache::get_angle_speed_diff(GetSpeedDiff()); // might have to -1 * GetSpeedDiff
+                gyro_speed_offset = min(1.0, tick_count / last_tick_count) * Cache::get_angle_speed_diff(GetSpeedDiff()); // might have to -1 * GetSpeedDiff
+                gyroSensor.set_angle(gyro_angle_raw - gyro_speed_offset);
+                fprintf(stderr, "angle set to %f\n", gyro_angle_raw - gyro_speed_offset);
             }
-            gyroSensor.set_speed_offset(gyro_speed_offset);
+            
+            // gyroSensor.set_speed_offset(gyro_speed_offset);
             last_gyro_angle = gyro_angle_raw;
         }
         
     }
 
 #pragma endregion
+
+    
 
 }

@@ -6,11 +6,12 @@
 #include <algorithm>
 #include <unordered_map>
 #include <functional>
-#include <memory>
-#include <chrono>
 #include <unistd.h>
 #include <cstring>
-#include <math.h>
+#include <mutex>
+#include <condition_variable>
+#include "math.h"
+
 // arm-linux-gnueabi-g++ -Wno-psabi -o main GyroSensorTest.cpp ev3fast.cpp robot.cpp
 
 namespace ev3fast
@@ -143,7 +144,11 @@ class Cache
         static const std::string CACHE_DIR_BASE;
         static const std::string ANLGE_SPEED_DIFF_FILE_NAME;
         static void make_int_char_cache_table(const int size);
+
+        static bool is_valid_line(std::string& line);
         static void make_angle_speed_diff_table();
+        static void ensure_angle_speed_diff_table();
+        static void set_closest_not_null_speed_diff(const int index);
 
         static inline const char* get_cached_char(const int value)
         {
@@ -166,7 +171,7 @@ class Cache
         // this function however does that for you
         static inline const double get_angle_speed_diff(const int speed_diff)
         {
-            return  (speed_diff < 0) ? -1 : (speed_diff > 0) * -angle_speed_diff_table[abs(speed_diff / 10)][get_index_from_volts(PowerSupply::battery.get_measured_volts())];
+            return  ((speed_diff < 0) ? -1 : (speed_diff > 0)) * angle_speed_diff_table[get_index_from_volts(PowerSupply::battery.get_measured_volts())][abs(speed_diff / 10)];
         }
     private:
         static std::vector<std::pair<const char*, const char*>> int_to_char_table;
@@ -236,7 +241,11 @@ class GyroSensor : public Sensor
     private:
         static const std::string _DIRVER_NAME;
         double _offset;
-        double _speed_offset;
+        double _angle;
+        std::mutex _angle_mutex;
+        std::condition_variable _cv;
+        bool _updated = false;
+
     public:
         static constexpr char MODE_GYRO_ANG[] = "GYRO-ANG";
         static constexpr char MODE_GYRO_CAL[] = "GYRO-CAL";
@@ -254,11 +263,23 @@ class GyroSensor : public Sensor
 
         void calibrate_angle();
         
-        inline double get_angle() const {return static_cast<double>(get_angle_raw()) - _offset + _speed_offset;}
+        inline void set_angle(const double angle)
+        {
+            std::lock_guard<std::mutex> lock(_angle_mutex);
+            _angle = angle - _offset;
+            _updated = true;
+            _cv.notify_all();
+        }
+        inline double get_angle() 
+        {
+            std::unique_lock<std::mutex> lock(_angle_mutex);
+            _cv.wait(lock, [this]() {return _updated;});
+            _updated = false;
+            return _angle;
+        }
         inline void calibrate_on_wall(){_offset = get_rounded_angle(90) - get_angle();}
-        inline void set_speed_offset(const double offset) {_speed_offset = offset;}
-
-        inline int get_rounded_angle(const int round_to_next_angle) const {return std::round(get_angle() / round_to_next_angle) * round_to_next_angle;}
+        inline int get_rounded_angle(const int round_to_next_angle) {return std::round(get_angle() / round_to_next_angle) * round_to_next_angle;}
+       
     };
 class Interval
 {

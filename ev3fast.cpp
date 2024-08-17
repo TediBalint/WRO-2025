@@ -1,25 +1,20 @@
 #include "ev3fast.h"
 
-#include <string>
-#include <cstring>
 #include <sstream>
 #include <iostream>
-#include <fstream> 
+#include <fstream>
 #include <utility>
-#include <mutex>
-#include <chrono>
-#include <stdexcept>
 #include <dirent.h>
-#include <cstdlib>
 #include <poll.h>
+#include <cmath>
 #include <cctype>
+#include <string>
+#include <cstdio>
+#include <regex>
+#include <numeric>
 
 #include <sys/mman.h>
-#include <sys/stat.h>
 #include <fcntl.h>
-#include <unistd.h>
-#include <stdlib.h>
-#include <errno.h>
 
 #include "large_font.xbm"
 #include "normal_font.xbm"
@@ -154,9 +149,29 @@ namespace ev3fast
         return val * sign;
     }
 
+    // bool is_numeric(const std::string &str)
+    // {
+    //     return !str.empty() && std::all_of(str.begin(), str.end(), ::isdigit);
+    // }
     bool is_numeric(const std::string &str)
     {
-        return !str.empty() && std::all_of(str.begin(), str.end(), ::isdigit);
+        if (str.empty())
+            return false;
+
+        try
+        {
+            std::size_t pos;
+            double value = std::stod(str, &pos);  // Convert string to double
+            return pos == str.size() && (!std::isnan(value));  // Check if the entire string was used
+        }
+        catch (const std::invalid_argument&) 
+        {
+            return false;  // Conversion failed
+        }
+        catch (const std::out_of_range&) 
+        {
+            return false;  // Number out of range
+        }
     }
 
 #pragma endregion
@@ -169,7 +184,7 @@ namespace ev3fast
     const std::string Cache::ANLGE_SPEED_DIFF_FILE_NAME = "angle_speed_diff_table.txt";
 
     std::vector<std::pair<const char*, const char*>> Cache::int_to_char_table; // around 39 kb
-    std::vector<std::vector<double>> Cache::angle_speed_diff_table(241, std::vector<double>(9, 0.0)); // around 150 kb
+    std::vector<std::vector<double>> Cache::angle_speed_diff_table(9, std::vector<double>(241, 0.0)); // around 150 kb
 
     void Cache::make_int_char_cache_table(const int size)
     {
@@ -184,10 +199,14 @@ namespace ev3fast
             int_to_char_table.emplace_back(buff1, buff2);
         }
     }
+    bool Cache::is_valid_line(std::string &line)
+    {
+        return !(std::isdigit(line[0]) || line[1] != '.');
+    }
     // need to test
     void Cache::make_angle_speed_diff_table()
     {
-
+        fprintf(stderr, "started making angle_speed_diff_table\n");
         std::ifstream file(CACHE_DIR_BASE + "/" + ANLGE_SPEED_DIFF_FILE_NAME);
 
         if (!file.is_open()) 
@@ -204,26 +223,89 @@ namespace ev3fast
             {
                 i = 0;
             }
-            if(!is_numeric(split(line, ';')[0]) || std::stod(split(line, ';')[0]) > 10.0)
+            if(is_valid_line(line))
             {
-                continue;
-            }
-            double gyro_angle_diff = std::stod(split(line, ';')[0]);
-            double measured_volts = std::stod(split(line, ';')[1]);
-            int second_index = get_index_from_volts(measured_volts);
-
-            if(angle_speed_diff_table[i][second_index] != 0)
-            {
-                angle_speed_diff_table[i][second_index] = (angle_speed_diff_table[i][second_index] + gyro_angle_diff) / 2;
-            }
-            else
-            {
-                angle_speed_diff_table[i][second_index] = gyro_angle_diff;
+                double gyro_angle_diff = std::stod(split(line, ';')[0]);
+                double measured_volts = std::stod(split(line, ';')[1]);
+                int fist_index = get_index_from_volts(measured_volts);
+                if(angle_speed_diff_table[fist_index][i] != 0)
+                {
+                    angle_speed_diff_table[fist_index][i] = (angle_speed_diff_table[fist_index][i] + gyro_angle_diff) / 2;
+                }
+                else
+                {
+                    angle_speed_diff_table[fist_index][i] = gyro_angle_diff;
+                }
             }
             i++;
         }
 
+
         file.close();
+        ensure_angle_speed_diff_table();
+        fprintf(stderr, "finished making angle_speed_diff_table\n");
+
+        fprintf(stderr, "started smoothening\n");
+        math::MatrixSmoothener<math::LinearSmoothener> smoothener(angle_speed_diff_table, 0);
+        fprintf(stderr, "finished smoothening\n");
+    }
+    void Cache::ensure_angle_speed_diff_table()
+    {
+        for (int i = 0; i < angle_speed_diff_table.size(); i++)
+        {
+            const double sum = std::accumulate(angle_speed_diff_table[i].begin(), angle_speed_diff_table[i].end(), 0.0);
+            if (sum == 0)
+            {
+                set_closest_not_null_speed_diff(i);
+            }
+            
+        }
+        
+    }
+    void Cache::set_closest_not_null_speed_diff(const int index)
+    {
+        int left = index; 
+        int right = index;
+
+        double left_sum = 0;
+        double right_sum = 0;
+
+        for (int left; left >= 0; left--)
+        {
+            left_sum = std::accumulate(angle_speed_diff_table[left].begin(), angle_speed_diff_table[left].end(), 0.0);
+            if(left_sum != 0)
+            {
+                break;
+            }
+        }
+        for (int right; right < angle_speed_diff_table.size(); right++)
+        {
+            right_sum = std::accumulate(angle_speed_diff_table[left].begin(), angle_speed_diff_table[left].end(), 0.0);
+            if(right_sum != 0)
+            {
+                break;
+            }
+        }
+        if(left_sum != 0 && right_sum != 0)
+        {
+            for (int j = 0; j < angle_speed_diff_table[left].size(); j++)
+            {
+                angle_speed_diff_table[index][j] = (angle_speed_diff_table[left][j] + angle_speed_diff_table[right][j]) / 2;
+            }
+        }
+        else if(left_sum != 0)
+        {
+            angle_speed_diff_table[index] = angle_speed_diff_table[left];
+        }    
+        else if(right_sum != 0)
+        {
+            angle_speed_diff_table[index] = angle_speed_diff_table[right];
+        }
+        else
+        {
+            fprintf(stderr, "Every value in angle_speed_diff_table is 0\n");
+        }
+        
     }
 #pragma endregion
 #pragma region Device
@@ -586,7 +668,7 @@ namespace ev3fast
     {
         ensure_mode(MODE_GYRO_RATE);
         ensure_mode(MODE_GYRO_ANG);
-        sleep(1.5);
+        sleep(0.5);
     }
 #pragma endregion
 #pragma region Interval
