@@ -524,8 +524,8 @@ namespace robot
             }
         }
         // not sure
-        // waitUntilNotMoving2();
-        waitUntilNotMoving();
+        waitUntilNotMoving2();
+        // waitUntilNotMoving();
     }
 
     void Robot::turn_degrees_one_wheel(MediumMotor &motor, const int sign, int speed, int degrees, const double error_margin, const bool stop, const bool debug)

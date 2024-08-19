@@ -201,11 +201,12 @@ namespace ev3fast
     }
     bool Cache::is_valid_line(std::string &line)
     {
-        return !(std::isdigit(line[0]) || line[1] != '.');
+        return std::isdigit(line[0]) && line[1] == '.';
     }
-    // need to test
+    // bit slow
     void Cache::make_angle_speed_diff_table()
     {
+        // 8.16 battery its good
         fprintf(stderr, "started making angle_speed_diff_table\n");
         std::ifstream file(CACHE_DIR_BASE + "/" + ANLGE_SPEED_DIFF_FILE_NAME);
 
@@ -270,7 +271,7 @@ namespace ev3fast
         double left_sum = 0;
         double right_sum = 0;
 
-        for (int left; left >= 0; left--)
+        for (; left >= 0; left--)
         {
             left_sum = std::accumulate(angle_speed_diff_table[left].begin(), angle_speed_diff_table[left].end(), 0.0);
             if(left_sum != 0)
@@ -278,9 +279,9 @@ namespace ev3fast
                 break;
             }
         }
-        for (int right; right < angle_speed_diff_table.size(); right++)
+        for (; right < angle_speed_diff_table.size(); right++)
         {
-            right_sum = std::accumulate(angle_speed_diff_table[left].begin(), angle_speed_diff_table[left].end(), 0.0);
+            right_sum = std::accumulate(angle_speed_diff_table[right].begin(), angle_speed_diff_table[right].end(), 0.0);
             if(right_sum != 0)
             {
                 break;
@@ -296,6 +297,7 @@ namespace ev3fast
         else if(left_sum != 0)
         {
             angle_speed_diff_table[index] = angle_speed_diff_table[left];
+            
         }    
         else if(right_sum != 0)
         {
@@ -666,6 +668,8 @@ namespace ev3fast
     // Calibrates for angle mode
     void GyroSensor::calibrate_angle()
     {
+        // ensure_mode(MODE_GYRO_CAL);
+        // sleep(1);
         ensure_mode(MODE_GYRO_RATE);
         ensure_mode(MODE_GYRO_ANG);
         sleep(0.5);

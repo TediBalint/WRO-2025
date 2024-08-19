@@ -94,24 +94,24 @@ namespace math
 
         double slope, intercept;
         linear_regression(x, y, slope, intercept);
-        fprintf(stderr, "slope: %f intercept: %f\n", slope, intercept);
+        // fprintf(stderr, "slope: %f intercept: %f\n", slope, intercept);
 
         for (int i = _skip_count; i < _data.size(); i++)
         {
-            _data[i] = slope * i + intercept;
+            _data[i] = std::max(0.0, slope * i + intercept);
         }
     }
    
     #pragma endregion
     #pragma region MovingAvrageSmoothener
-    MovingAvrageSmoothener::MovingAvrageSmoothener(std::vector<double> &data, const int skip_count, const int window_size) 
-    : VectorSmoothener(data, skip_count), _window_size(window_size) 
+    MovingAvrageSmoothener::MovingAvrageSmoothener(std::vector<double> &data, const int skip_count) 
+    : VectorSmoothener(data, skip_count) 
     {
     }
     void MovingAvrageSmoothener::Smoothen()
     {
         std::vector<double> smoothed_data(_data.size(), 0.0);
-        const int half_window = _window_size / 2;
+        const int half_window = WINDOW_SIZE / 2;
 
         for (int i = _skip_count; i < _data.size(); ++i) {
             int count = 0;

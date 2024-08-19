@@ -162,7 +162,7 @@ class Cache
             }
         }
         // 7.7 is minimum voltage, * 10 at the end is to convert from tenth to whole number 
-        static inline const int get_index_from_volts(const double measured_volts){return static_cast<int>((round(measured_volts * 10 ) / 10 - PowerSupply::MIN_VOLTAGE) * 10);}
+        static inline const int get_index_from_volts(const double measured_volts){return std::min(static_cast<int>(angle_speed_diff_table.size() - 1), static_cast<int>((round(measured_volts * 10 ) / 10 - PowerSupply::MIN_VOLTAGE) * 10));}
 
         // caches value for every 10 multiply (0, 10, 20, 30.. 3200) as max speed is 1600 (max speed diff is 2 * 1600)
         //
@@ -241,7 +241,7 @@ class GyroSensor : public Sensor
     private:
         static const std::string _DIRVER_NAME;
         double _offset;
-        double _angle;
+        double _angle = 0.0;
         std::mutex _angle_mutex;
         std::condition_variable _cv;
         bool _updated = false;

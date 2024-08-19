@@ -118,11 +118,11 @@ class LinearSmoothener : public VectorSmoothener<LinearSmoothener>
 class MovingAvrageSmoothener : public VectorSmoothener<MovingAvrageSmoothener>
 {
     public:
-        MovingAvrageSmoothener(std::vector<double>& data, const int skip_count, const int window_size);
+        MovingAvrageSmoothener(std::vector<double>& data, const int skip_count);
         void Smoothen() override;
 
     private:
-        const int _window_size;
+        static constexpr int WINDOW_SIZE = 5;
 };
 
 template <typename Smoothener>
@@ -138,11 +138,12 @@ private:
 };
 
 template <typename Smoothener>
-MatrixSmoothener<Smoothener>::MatrixSmoothener(std::vector<std::vector<double>>& matrix, int skip_count)
+MatrixSmoothener<Smoothener>::MatrixSmoothener(std::vector<std::vector<double>>& matrix, const int skip_count)
     : _matrix(matrix), _skip_count(skip_count)
 {
     ApplySmoothener();  
 }
+
 template <typename Smoothener>
 void MatrixSmoothener<Smoothener>::ApplySmoothener()
 {
