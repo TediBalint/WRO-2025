@@ -14,25 +14,39 @@ namespace math
     #pragma region LinearFunction
 
     LinearFunction::LinearFunction(const double m, const double b) 
-    : FunctionHolder([m,b](double x) { return m * x + b;}, [m,b](double y) { return (y - b)/ m;}
-    )
+    : FunctionHolder([m,b](double x) { return m * x + b;}, [m,b](double y) { return (y - b)/ m;})
     {
     }
 
-    #pragma endregion
+    LinearFunction LinearFunction::FromAccelerationParams(const int start_speed, const int max_speed, const double distance_cm)
+    {
+        const double MAX_ACCELERATION = 175.0;
+        fprintf(stderr, "%f\n", static_cast<double>(abs(max_speed) - abs(start_speed)) / abs(distance_cm));
+        return LinearFunction(std::min(MAX_ACCELERATION, static_cast<double>(abs(max_speed) - abs(start_speed)) / abs(distance_cm)), abs(start_speed));
+    }
+
+#pragma endregion
     #pragma region ExponentialFunction
     ExponentialFunction::ExponentialFunction(const double a)
     : FunctionHolder([a](double x) {return pow(a, x);}, [a](double y) { return log_ab(a, y);})
     {
     }
-    #pragma endregion
-    #pragma region PowerFunction
+    ExponentialFunction ExponentialFunction::FromAccelerationParams(const int start_speed, const int max_speed, const double distance_cm)
+    {
+        return ExponentialFunction(pow(abs(max_speed) - abs(start_speed), 1.0 / abs(distance_cm)));
+    }
+#pragma endregion
+#pragma region PowerFunction
     PowerFunction::PowerFunction(const double a)
     : FunctionHolder([a](double x) {return pow(x, a);}, [a](double y) { return pow(y, 1 / a);})
     {
     }
-    #pragma endregion
-    #pragma region CachedFunctionHolder
+    PowerFunction PowerFunction::FromAccelerationParams(const int start_speed, const int max_speed, const double distance_cm)
+    {
+        return PowerFunction(log_ab(abs(distance_cm), abs(max_speed) - abs(start_speed)));
+    }
+#pragma endregion
+#pragma region CachedFunctionHolder
     CachedFunction::CachedFunction(const int cache_size, const std::function<double(double)>& f, const std::function<double(double)>& inv) : FunctionHolder(f, inv)
     {
         cache_func(cache_size);

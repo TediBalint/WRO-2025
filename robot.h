@@ -19,12 +19,13 @@ class MoveMotors
 {
     public:
         static constexpr int SPEED_CACHE_SIZE = 10000;
+
         MediumMotor leftMotor;
         MediumMotor rightMotor;
 
         MoveMotors(const string& left_motor_port, const string& right_motor_port);
         void RunBothMotors(const int left_speed, const int right_speed);
-        void SleepUntilAbsSpeed(const int speed, const int offset = 5) const;
+        void WaitUntilAbsSpeed(const int speed, const int offset = 5) const;
         
         void SetStopAction(const char* stop_action); 
         void StopBothMotors();
@@ -41,8 +42,15 @@ class MoveMotors
         inline int GetPositionSumAngle(){return leftMotor.get_position_angle() + rightMotor.get_position_angle();}
         inline double GetPositionSumCm(){return leftMotor.get_position_cm() + rightMotor.get_position_cm();}
 
-        inline int GetPositionDiff(){return leftMotor.get_position_angle() - rightMotor.get_position_angle();} // might have to * -1
+        inline int GetPositionDiffAngle(){return leftMotor.get_position_angle() - rightMotor.get_position_angle();} // might have to * -1
+        inline int GetPositionAvgAngle(){return (leftMotor.get_position_angle() + rightMotor.get_position_angle()) / 2;}
+        inline double GetPositionAvgCm(){return (leftMotor.get_position_cm() + rightMotor.get_position_cm()) / 2;}
+
         inline int GetSpeedDiff(){return leftMotor.get_speed() - rightMotor.get_speed();} 
+        inline int GetSpeedAvg()
+        {
+            return (leftMotor.get_speed() + rightMotor.get_speed()) / 2;
+        }
 
         inline void waitUntilNotMoving()
         {
@@ -54,6 +62,8 @@ class MoveMotors
             leftMotor.wait_until_not_moving2();
             rightMotor.wait_until_not_moving2();
         }
+        void PrintSpeedMotorInfo();
+        void PrintMotorPositionInfo();
 
     protected:
         void SetSpeedSp(const int left_speed, const int right_speed);
@@ -208,32 +218,30 @@ class Robot : public MoveMotors, public UtilityMotors, public Sensors, public De
             const string& grabber_port, const string& lifter_port, 
             const string& gyro_sensor_port
         );
+        
 
-        ~Robot() override;
-        void PrintMotorInfo();
-
-        inline void TurnLeft(const int speed, const int degrees, const double error_margin = 1.0, const bool stop = true, const bool debug = false)
+        inline void TurnLeft(const int speed, const int degrees, const int error_margin = 1, const bool stop = true, const bool debug = false)
         {
             turn_degrees(speed, -degrees, error_margin, stop, debug);
             stringstream ss;
             ss << "TurnLeft(" << speed << ", " << degrees << ", " << error_margin << ", " << static_cast<int>(stop) << ", " << static_cast<int>(debug) << ")\n";
             _func_debugger.DebugText(ss.str());
         }
-        inline void TurnRight(const int speed, const int degrees, const double error_margin = 1.0, const bool stop = true, const bool debug = false)
+        inline void TurnRight(const int speed, const int degrees, const int error_margin = 1, const bool stop = true, const bool debug = false)
         {
             turn_degrees(speed, degrees, error_margin, stop, debug);
             stringstream ss;
             ss << "TurnRight(" << speed << ", " << degrees << ", " << error_margin << ", " << static_cast<int>(stop) << ", " << static_cast<int>(debug) << ")\n";
             _func_debugger.DebugText(ss.str());
         }
-        inline void TurnLeftOneWheel(const int speed, const int degrees, const double error_margin = 1.0, const bool stop = true, const bool debug = false)
+        inline void TurnLeftOneWheel(const int speed, const int degrees, const int error_margin = 1, const bool stop = true, const bool debug = false)
         {
             turn_degrees_one_wheel(rightMotor, 1 ,speed, degrees, error_margin, stop, debug);
             stringstream ss;
             ss << "TurnLeftOneWheel(" << speed << ", " << degrees << ", " << error_margin << ", " << static_cast<int>(stop) << ", " << static_cast<int>(debug) << ")\n";
             _func_debugger.DebugText(ss.str());
         }
-        inline void TurnRightOneWheel(const int speed, const int degrees, const double error_margin = 1.0, const bool stop = true, const bool debug = false)
+        inline void TurnRightOneWheel(const int speed, const int degrees, const int error_margin = 1, const bool stop = true, const bool debug = false)
         {
             turn_degrees_one_wheel(leftMotor, -1 ,speed, degrees, error_margin, stop, debug);
             stringstream ss;
@@ -241,26 +249,21 @@ class Robot : public MoveMotors, public UtilityMotors, public Sensors, public De
             _func_debugger.DebugText(ss.str());
         }
 
-        void Acceleration1(const int start_speed, const int max_speed, const double distance_cm);
-        void Acceleration1_2(const int start_speed, const int max_speed, const double distance_cm);
-        void Acceleration2(const int start_speed, const int max_speed, const double distance_cm);
-        void Acceleration3(const int start_speed, const int max_speed, const double target_angle, const double distance_cm);
+        void Acceleration(int start_speed, int max_speed, double distance_cm, const int target_angle);
+        void AccelerationRate(int start_speed, int max_speed, double distance_cm);
 
-        void Deceleration(int max_speed, const double full_distance_cm, const double target_angle, const int sign);
+        double Deceleration(int start_speed, int min_speed, double distance_cm, const int target_angle);
+
     
     private:
-        bool _is_runnig = true;
-        thread _robot_thread;
         Debugger _func_debugger;
 
-        void turn_degrees(int speed, const int degrees, const double error_margin, const bool stop, const bool debug);
-        void turn_degrees_one_wheel(MediumMotor& motor, const int sign, int speed, int degrees, const double error_margin, const bool stop, const bool debug);
+        void turn_degrees(int speed, const int degrees, const int error_margin, const bool stop, const bool debug);
+        void turn_degrees_one_wheel(MediumMotor& motor, const int sign, int speed, int degrees, const int error_margin, const bool stop, const bool debug);
 
+        // returns sign
+        int prepare_acceleration(int& start_speed, int& max_speed, double& distance_cm);
         
-
-        // run in different thread
-        void predict_gyro();
-
         
 };
 

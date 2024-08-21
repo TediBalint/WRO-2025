@@ -142,13 +142,7 @@ class Cache
 {
     public:
         static const std::string CACHE_DIR_BASE;
-        static const std::string ANLGE_SPEED_DIFF_FILE_NAME;
         static void make_int_char_cache_table(const int size);
-
-        static bool is_valid_line(std::string& line);
-        static void make_angle_speed_diff_table();
-        static void ensure_angle_speed_diff_table();
-        static void set_closest_not_null_speed_diff(const int index);
 
         static inline const char* get_cached_char(const int value)
         {
@@ -161,21 +155,8 @@ class Cache
                 return int_to_char_table[-value].second;
             }
         }
-        // 7.7 is minimum voltage, * 10 at the end is to convert from tenth to whole number 
-        static inline const int get_index_from_volts(const double measured_volts){return std::min(static_cast<int>(angle_speed_diff_table.size() - 1), static_cast<int>((round(measured_volts * 10 ) / 10 - PowerSupply::MIN_VOLTAGE) * 10));}
-
-        // caches value for every 10 multiply (0, 10, 20, 30.. 3200) as max speed is 1600 (max speed diff is 2 * 1600)
-        //
-        // you can acces the corresponding values if you DIVIDE THESE BY 10 (0,1,2,3, 320)
-        //
-        // this function however does that for you
-        static inline const double get_angle_speed_diff(const int speed_diff)
-        {
-            return  ((speed_diff < 0) ? -1 : (speed_diff > 0)) * angle_speed_diff_table[get_index_from_volts(PowerSupply::battery.get_measured_volts())][abs(speed_diff / 10)];
-        }
     private:
         static std::vector<std::pair<const char*, const char*>> int_to_char_table;
-        static std::vector<std::vector<double>> angle_speed_diff_table;
 
 };
 class Sensor : public Device
@@ -240,11 +221,7 @@ class GyroSensor : public Sensor
 {
     private:
         static const std::string _DIRVER_NAME;
-        double _offset;
-        double _angle = 0.0;
-        std::mutex _angle_mutex;
-        std::condition_variable _cv;
-        bool _updated = false;
+        int _offset = 0;
 
     public:
         static constexpr char MODE_GYRO_ANG[] = "GYRO-ANG";
@@ -258,28 +235,23 @@ class GyroSensor : public Sensor
         GyroSensor(const std::string& port);
         int16_t get_angle_raw() const;
         int16_t get_rate() const;
+
         std::pair<int16_t, int16_t> get_angle_and_rate() const;
+        
+
         int16_t get_fast_rate() const;
 
         void calibrate_angle();
+        void calibrate_angle_and_rate();
         
-        inline void set_angle(const double angle)
+
+        inline int get_angle() 
         {
-            std::lock_guard<std::mutex> lock(_angle_mutex);
-            _angle = angle - _offset;
-            _updated = true;
-            _cv.notify_all();
+            return get_angle_raw() - _offset;
         }
-        inline double get_angle() 
-        {
-            std::unique_lock<std::mutex> lock(_angle_mutex);
-            _cv.wait(lock, [this]() {return _updated;});
-            _updated = false;
-            return _angle;
-        }
-        inline void calibrate_on_wall(){_offset = get_rounded_angle(90) - get_angle();}
+        inline void calibrate_on_wall(){_offset = get_rounded_angle(90) - get_angle_raw();}
         inline int get_rounded_angle(const int round_to_next_angle) {return std::round(get_angle() / round_to_next_angle) * round_to_next_angle;}
-       
+    
     };
 class Interval
 {
@@ -294,7 +266,6 @@ class Interval
         {
             return num > _start && num < _end;
         }
-
 };
 class Color
 {
@@ -316,6 +287,13 @@ class Color
         {
             return _red.contains(rgb[0]) && _green.contains(rgb[1]) && _blue.contains(rgb[0]);
         }
+
+        static Color Red;
+        static Color Blue;
+        static Color Green;
+        static Color Grey;
+        static Color White;
+        static Color Black;
 };
 class ColorSensor : public Sensor
 {
@@ -421,7 +399,7 @@ class Motor : public Device
         void pre_read() override;
         
     public:
-        static constexpr double _ANGLE_TO_CM = 20.454545; // 360 / 17.6
+        static constexpr double _ANGLE_TO_CM = 20.168067226890756302521008403361; // 360 / 17.85   360 / 17.6 helyett
         
         static constexpr char COMMAND_RESET[] = "reset";
         static constexpr char COMMAND_RUN_DIRECT[] = "run-direct";

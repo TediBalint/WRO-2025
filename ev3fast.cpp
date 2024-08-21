@@ -181,10 +181,8 @@ namespace ev3fast
 #pragma region Cache
 
     const std::string Cache::CACHE_DIR_BASE = "Cache_Values";
-    const std::string Cache::ANLGE_SPEED_DIFF_FILE_NAME = "angle_speed_diff_table.txt";
 
     std::vector<std::pair<const char*, const char*>> Cache::int_to_char_table; // around 39 kb
-    std::vector<std::vector<double>> Cache::angle_speed_diff_table(9, std::vector<double>(241, 0.0)); // around 150 kb
 
     void Cache::make_int_char_cache_table(const int size)
     {
@@ -198,116 +196,6 @@ namespace ev3fast
             sprintf(buff2, "%d", -j);
             int_to_char_table.emplace_back(buff1, buff2);
         }
-    }
-    bool Cache::is_valid_line(std::string &line)
-    {
-        return std::isdigit(line[0]) && line[1] == '.';
-    }
-    // bit slow
-    void Cache::make_angle_speed_diff_table()
-    {
-        // 8.16 battery its good
-        fprintf(stderr, "started making angle_speed_diff_table\n");
-        std::ifstream file(CACHE_DIR_BASE + "/" + ANLGE_SPEED_DIFF_FILE_NAME);
-
-        if (!file.is_open()) 
-        {
-            fprintf(stderr, "Error opening file: %s\n", ANLGE_SPEED_DIFF_FILE_NAME.c_str());
-            return;
-        }
-
-        int i = 0;
-        std::string line;
-        while (std::getline(file, line)) 
-        {
-            if(i >= angle_speed_diff_table[0].size())
-            {
-                i = 0;
-            }
-            if(is_valid_line(line))
-            {
-                double gyro_angle_diff = std::stod(split(line, ';')[0]);
-                double measured_volts = std::stod(split(line, ';')[1]);
-                int fist_index = get_index_from_volts(measured_volts);
-                if(angle_speed_diff_table[fist_index][i] != 0)
-                {
-                    angle_speed_diff_table[fist_index][i] = (angle_speed_diff_table[fist_index][i] + gyro_angle_diff) / 2;
-                }
-                else
-                {
-                    angle_speed_diff_table[fist_index][i] = gyro_angle_diff;
-                }
-            }
-            i++;
-        }
-
-
-        file.close();
-        ensure_angle_speed_diff_table();
-        fprintf(stderr, "finished making angle_speed_diff_table\n");
-
-        fprintf(stderr, "started smoothening\n");
-        math::MatrixSmoothener<math::LinearSmoothener> smoothener(angle_speed_diff_table, 0);
-        fprintf(stderr, "finished smoothening\n");
-    }
-    void Cache::ensure_angle_speed_diff_table()
-    {
-        for (int i = 0; i < angle_speed_diff_table.size(); i++)
-        {
-            const double sum = std::accumulate(angle_speed_diff_table[i].begin(), angle_speed_diff_table[i].end(), 0.0);
-            if (sum == 0)
-            {
-                set_closest_not_null_speed_diff(i);
-            }
-            
-        }
-        
-    }
-    void Cache::set_closest_not_null_speed_diff(const int index)
-    {
-        int left = index; 
-        int right = index;
-
-        double left_sum = 0;
-        double right_sum = 0;
-
-        for (; left >= 0; left--)
-        {
-            left_sum = std::accumulate(angle_speed_diff_table[left].begin(), angle_speed_diff_table[left].end(), 0.0);
-            if(left_sum != 0)
-            {
-                break;
-            }
-        }
-        for (; right < angle_speed_diff_table.size(); right++)
-        {
-            right_sum = std::accumulate(angle_speed_diff_table[right].begin(), angle_speed_diff_table[right].end(), 0.0);
-            if(right_sum != 0)
-            {
-                break;
-            }
-        }
-        if(left_sum != 0 && right_sum != 0)
-        {
-            for (int j = 0; j < angle_speed_diff_table[left].size(); j++)
-            {
-                angle_speed_diff_table[index][j] = (angle_speed_diff_table[left][j] + angle_speed_diff_table[right][j]) / 2;
-            }
-        }
-        else if(left_sum != 0)
-        {
-            angle_speed_diff_table[index] = angle_speed_diff_table[left];
-            
-        }    
-        else if(right_sum != 0)
-        {
-            angle_speed_diff_table[index] = angle_speed_diff_table[right];
-        }
-        else
-        {
-            fprintf(stderr, "Every value in angle_speed_diff_table is 0\n");
-        }
-        
     }
 #pragma endregion
 #pragma region Device
@@ -629,11 +517,13 @@ namespace ev3fast
 
     
 
-    // IMPORTANT to ensure before that mode is MODE_GYRO_ANG
     GyroSensor::GyroSensor(const std::string& port) : Sensor(port, "lego-ev3-gyro")
     {
-        calibrate_angle();
+        calibrate_angle_and_rate();
+        // calibrate_angle();
     }
+
+    // IMPORTANT to ensure before that mode is MODE_GYRO_ANG or MODE_GYRO_G_A
     int16_t GyroSensor::get_angle_raw() const 
     {
         int16_t value;
@@ -641,24 +531,26 @@ namespace ev3fast
         return value;
     }
 
-    // IMPORTANT to ensure before that mode is MODE_GYRO_RATE
+    // IMPORTANT to ensure before that mode is MODE_GYRO_G_A
+    // erre visszatérek bazdmeg
     int16_t GyroSensor::get_rate() const 
     {
-        int16_t value;
-        pread(_fd_bin_data, &value, sizeof(value), 0);
-        return value;
+        // valamiért igy nem volt jo nemtom miért geci
+        // int16_t value;
+        // pread(_fd_bin_data, &value, sizeof(value), 2);
+        // return value;
+        
+        return get_angle_and_rate().second;
     }
 
     // IMPORTANT to ensure before that mode is MODE_GYRO_G_A
     std::pair<int16_t, int16_t> GyroSensor::get_angle_and_rate() const 
     {
-        uint8_t buffer[4];
         std::pair<int16_t, int16_t> outPut;
-        pread(_fd_bin_data, buffer, sizeof(buffer), 0);
-        std::memcpy(&outPut.first, buffer, sizeof(outPut.first));
-        std::memcpy(&outPut.second, buffer + sizeof(outPut.first), sizeof(outPut.second));
+        pread(_fd_bin_data, &outPut, sizeof(outPut), 0);
         return outPut;
     }
+    
     int16_t GyroSensor::get_fast_rate() const
     {
         int16_t value;
@@ -668,11 +560,20 @@ namespace ev3fast
     // Calibrates for angle mode
     void GyroSensor::calibrate_angle()
     {
-        // ensure_mode(MODE_GYRO_CAL);
-        // sleep(1);
+        ensure_mode(MODE_GYRO_CAL);
+        sleep(0.5);
         ensure_mode(MODE_GYRO_RATE);
         ensure_mode(MODE_GYRO_ANG);
         sleep(0.5);
+    }
+    void GyroSensor::calibrate_angle_and_rate()
+    {
+        ensure_mode(MODE_GYRO_CAL);
+        sleep(0.5);
+        ensure_mode(MODE_GYRO_ANG);
+        ensure_mode(MODE_GYRO_G_A);
+        sleep(0.5);
+        
     }
 #pragma endregion
 #pragma region Interval
