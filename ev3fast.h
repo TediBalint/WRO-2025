@@ -94,11 +94,6 @@ class PowerSupply : public Device
         int _fd_technology;
         int _fd_type;
 
-        
-
-    public:
-        PowerSupply();
-        ~PowerSupply() override;
         // in microamps
         inline int get_measured_current() const
         {
@@ -125,6 +120,12 @@ class PowerSupply : public Device
         {
             return readString(_fd_type, 10);
         }
+        
+
+    public:
+        PowerSupply();
+        ~PowerSupply() override;
+        
         inline double get_measured_amps() const
         {
             return static_cast<double>(get_measured_current()) / 1000000.0;
@@ -712,6 +713,8 @@ class Led : public Device
 
         static void all_off();
         static void set_all(const int red, const int green);
+        static void start_movement();
+        static void end_movement();
 
         static Led red_left;
         static Led red_right;
@@ -815,12 +818,11 @@ class Lcd
 
         uint32_t *get_frame_buffer() { return _fb; }
 
-        void fill(unsigned char pixel);
+        void fill(unsigned char color);
         void set_font(const Font* font);
 
         inline void set_pixel(const int32_t x, const int32_t y, const uint32_t color)
         {
-            // fprintf(stderr, "x = %d y = %d index = %d\n",x, y,x + y * (get_line_length() / (get_bits_per_pixel() / 16)));
             _fb[x + y * (get_line_length() / (get_bits_per_pixel() / 8))] = color;
         }
         void display_text(const int32_t x, const int32_t y, const char* text, const uint32_t color = 0x00000000);

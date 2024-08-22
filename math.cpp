@@ -11,42 +11,7 @@ namespace math
     {
     }
     #pragma endregion
-    #pragma region LinearFunction
-
-    LinearFunction::LinearFunction(const double m, const double b) 
-    : FunctionHolder([m,b](double x) { return m * x + b;}, [m,b](double y) { return (y - b)/ m;})
-    {
-    }
-
-    LinearFunction LinearFunction::FromAccelerationParams(const int start_speed, const int max_speed, const double distance_cm)
-    {
-        const double MAX_ACCELERATION = 175.0;
-        fprintf(stderr, "%f\n", static_cast<double>(abs(max_speed) - abs(start_speed)) / abs(distance_cm));
-        return LinearFunction(std::min(MAX_ACCELERATION, static_cast<double>(abs(max_speed) - abs(start_speed)) / abs(distance_cm)), abs(start_speed));
-    }
-
-#pragma endregion
-    #pragma region ExponentialFunction
-    ExponentialFunction::ExponentialFunction(const double a)
-    : FunctionHolder([a](double x) {return pow(a, x);}, [a](double y) { return log_ab(a, y);})
-    {
-    }
-    ExponentialFunction ExponentialFunction::FromAccelerationParams(const int start_speed, const int max_speed, const double distance_cm)
-    {
-        return ExponentialFunction(pow(abs(max_speed) - abs(start_speed), 1.0 / abs(distance_cm)));
-    }
-#pragma endregion
-#pragma region PowerFunction
-    PowerFunction::PowerFunction(const double a)
-    : FunctionHolder([a](double x) {return pow(x, a);}, [a](double y) { return pow(y, 1 / a);})
-    {
-    }
-    PowerFunction PowerFunction::FromAccelerationParams(const int start_speed, const int max_speed, const double distance_cm)
-    {
-        return PowerFunction(log_ab(abs(distance_cm), abs(max_speed) - abs(start_speed)));
-    }
-#pragma endregion
-#pragma region CachedFunctionHolder
+    #pragma region CachedFunctionHolder
     CachedFunction::CachedFunction(const int cache_size, const std::function<double(double)>& f, const std::function<double(double)>& inv) : FunctionHolder(f, inv)
     {
         cache_func(cache_size);
@@ -70,78 +35,37 @@ namespace math
     
 
     #pragma endregion
+    #pragma region LinearFunction
+    LinearFunction::LinearFunction(const double m, const double b) 
+    : FunctionHolder([m,b](double x) { return m * x + b;}, [m,b](double y) { return (y - b)/ m;})
+    {
+    }
+
+    LinearFunction LinearFunction::FromAccelerationParams(const int start_speed, const int max_speed, const double distance_cm)
+    {
+        const double MAX_ACCELERATION = 175.0;
+        return LinearFunction(std::min(MAX_ACCELERATION, static_cast<double>(abs(max_speed) - abs(start_speed)) / abs(distance_cm)), abs(start_speed));
+    }
+
 #pragma endregion
-
-#pragma region Smoothener Implementations
-    #pragma region LinearSmoothener
-    LinearSmoothener::LinearSmoothener(std::vector<double> &data, const int skip_count) 
-    : VectorSmoothener<LinearSmoothener>(data, skip_count)
+    #pragma region ExponentialFunction
+    ExponentialFunction::ExponentialFunction(const double a)
+    : FunctionHolder([a](double x) {return pow(a, x);}, [a](double y) { return log_ab(a, y);})
     {
     }
-    void LinearSmoothener::linear_regression(const std::vector<double>& x, const std::vector<double>& y, double &slope, double &intercept)
+    ExponentialFunction ExponentialFunction::FromAccelerationParams(const int start_speed, const int max_speed, const double distance_cm)
     {
-        const int n = x.size();
-        const double sum_x = accumulate(x.begin(), x.end(), 0.0);
-        const double sum_y = accumulate(y.begin(), y.end(), 0.0);
-        double sum_xy = 0.0;
-        double sum_x2 = 0.0;
-
-        for (int i = 0; i < n; i++)
-        {
-            sum_xy += x[i] * y[i];
-            sum_x2 += x[i] * x[i];
-        }
-        fprintf(stderr, "n: %d sum_x: %f sum_y: %f sum_xy: %f sum_x2: %f\n", n, sum_x, sum_y, sum_xy, sum_x2);
-        slope = (n * sum_xy - sum_x * sum_y) / (n * sum_x2 - sum_x * sum_x);
-        intercept = (sum_y - slope * sum_x) / n;        
+        return ExponentialFunction(pow(abs(max_speed) - abs(start_speed), 1.0 / abs(distance_cm)));
     }
-    void LinearSmoothener::Smoothen()
-    {
-        std::vector<double> x;
-        std::vector<double> y;
-
-        for (int i = _skip_count; i < _data.size(); i++)
-        {
-            x.push_back(i);
-            y.push_back(_data[i]);
-        }
-
-        double slope, intercept;
-        linear_regression(x, y, slope, intercept);
-        // fprintf(stderr, "slope: %f intercept: %f\n", slope, intercept);
-
-        for (int i = _skip_count; i < _data.size(); i++)
-        {
-            _data[i] = std::max(0.0, slope * i + intercept);
-        }
-    }
-   
-    #pragma endregion
-    #pragma region MovingAvrageSmoothener
-    MovingAvrageSmoothener::MovingAvrageSmoothener(std::vector<double> &data, const int skip_count) 
-    : VectorSmoothener(data, skip_count) 
+#pragma endregion
+#pragma region PowerFunction
+    PowerFunction::PowerFunction(const double a)
+    : FunctionHolder([a](double x) {return pow(x, a);}, [a](double y) { return pow(y, 1 / a);})
     {
     }
-    void MovingAvrageSmoothener::Smoothen()
+    PowerFunction PowerFunction::FromAccelerationParams(const int start_speed, const int max_speed, const double distance_cm)
     {
-        std::vector<double> smoothed_data(_data.size(), 0.0);
-        const int half_window = WINDOW_SIZE / 2;
-
-        for (int i = _skip_count; i < _data.size(); ++i) {
-            int count = 0;
-            double sum = 0.0;
-
-            for (int j = -half_window; j <= half_window; ++j) {
-                int idx = i + j;
-                if (idx >= 0 && idx < _data.size()) {
-                    sum += _data[idx];
-                    ++count;
-                }
-            }
-
-            smoothed_data[i] = sum / count;
-        }
-        _data = smoothed_data;
+        return PowerFunction(log_ab(abs(distance_cm), abs(max_speed) - abs(start_speed)));
     }
 #pragma endregion
 #pragma endregion

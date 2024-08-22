@@ -34,24 +34,6 @@ class FunctionHolder
     private:
         const std::function<double(double)> _inverse;
 };
-class LinearFunction : public FunctionHolder
-{
-    public:
-        LinearFunction(const double m, const double b);
-        static LinearFunction FromAccelerationParams(const int start_speed, const int max_speed, const double distance_cm);
-};
-class ExponentialFunction : public FunctionHolder
-{
-    public:
-        ExponentialFunction(const double a);
-        static ExponentialFunction FromAccelerationParams(const int start_speed, const int max_speed, const double distance_cm);
-};
-class PowerFunction : public FunctionHolder
-{
-    public:
-        PowerFunction(const double a);
-        static PowerFunction FromAccelerationParams(const int start_speed, const int max_speed, const double distance_cm);
-};
 class CachedFunction : public FunctionHolder
 {
     public:
@@ -77,85 +59,25 @@ class CachedFunction : public FunctionHolder
         void cache_func(const int cache_size);
         
 };
-
-#pragma endregion
-#pragma region Smoothener Classes
-template <typename Derived>
-class VectorSmoothener
+class LinearFunction : public FunctionHolder
 {
     public:
-        VectorSmoothener(std::vector<double>& data, const int skip_count);
-        void Apply();
-
-    protected:
-        std::vector<double>& _data;
-        const int _skip_count;
-        virtual void Smoothen() = 0;
-            
-
+        LinearFunction(const double m, const double b);
+        static LinearFunction FromAccelerationParams(const int start_speed, const int max_speed, const double distance_cm);
 };
-
-template <typename Derived>
-VectorSmoothener<Derived>::VectorSmoothener(std::vector<double>& data, int skip_count)
-: _data(data), _skip_count(skip_count)
-{
-    
-    
-}
-template <typename Derived>
-void VectorSmoothener<Derived>::Apply()
-{
-    static_cast<Derived*>(this)->Smoothen();
-}
-
-class LinearSmoothener : public VectorSmoothener<LinearSmoothener>
+class ExponentialFunction : public FunctionHolder
 {
     public:
-        LinearSmoothener(std::vector<double>& data, const int skip_count);
-        void Smoothen() override;
-
-    private:
-        void linear_regression(const std::vector<double>& x, const std::vector<double>& y, double& slope, double& intercept);
+        ExponentialFunction(const double a);
+        static ExponentialFunction FromAccelerationParams(const int start_speed, const int max_speed, const double distance_cm);
 };
-
-class MovingAvrageSmoothener : public VectorSmoothener<MovingAvrageSmoothener>
+class PowerFunction : public FunctionHolder
 {
     public:
-        MovingAvrageSmoothener(std::vector<double>& data, const int skip_count);
-        void Smoothen() override;
-
-    private:
-        static constexpr int WINDOW_SIZE = 5;
+        PowerFunction(const double a);
+        static PowerFunction FromAccelerationParams(const int start_speed, const int max_speed, const double distance_cm);
 };
 
-template <typename Smoothener>
-class MatrixSmoothener
-{
-public:
-    MatrixSmoothener(std::vector<std::vector<double>>& matrix, int skip_count);
 
-private:
-    std::vector<std::vector<double>>& _matrix;
-    int _skip_count;
-    void ApplySmoothener();
-};
-
-template <typename Smoothener>
-MatrixSmoothener<Smoothener>::MatrixSmoothener(std::vector<std::vector<double>>& matrix, const int skip_count)
-    : _matrix(matrix), _skip_count(skip_count)
-{
-    ApplySmoothener();  
-}
-
-template <typename Smoothener>
-void MatrixSmoothener<Smoothener>::ApplySmoothener()
-{
-    for (auto& vector : _matrix)
-    {
-        Smoothener smoothener(vector, _skip_count);
-        smoothener.Apply();
-        
-    }
-}
 #pragma endregion
 }

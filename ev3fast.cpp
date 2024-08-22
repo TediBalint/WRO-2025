@@ -26,8 +26,6 @@
 #  include <linux/input.h>
 #endif
 
-// arm-linux-gnueabi-g++ -Wno-psabi -o main GyroSensorTest.cpp ev3fast.cpp robot.cpp
-
 namespace ev3fast
 {
 
@@ -515,8 +513,6 @@ namespace ev3fast
     constexpr char GyroSensor::MODE_TILT_ANG[];
     constexpr char GyroSensor::MODE_TILT_RATE[];
 
-    
-
     GyroSensor::GyroSensor(const std::string& port) : Sensor(port, "lego-ev3-gyro")
     {
         calibrate_angle_and_rate();
@@ -594,6 +590,13 @@ namespace ev3fast
     : _red(red_start, red_end), _green(green_start, green_end), _blue(blue_start, blue_end)
     {
     }
+    Color Color::Red(255, 0,0, 50);
+    Color Color::Blue(0, 0,255, 50);
+    Color Color::Green(0, 255, 0, 50);
+    Color Color::Grey(128, 128, 128, 20);
+    Color Color::White(255, 255, 255, 40);
+    Color Color::Black(0,0,0, 40);
+
 #pragma endregion
 #pragma endregion
 #pragma region ColorSensor
@@ -686,9 +689,9 @@ namespace ev3fast
     int16_t *ColorSensor::get_rgb() const
     {
         int16_t* outPut = get_raw_data();
-        outPut[0] = outPut[0] * 255 / _red_max;
-        outPut[1] = outPut[1] * 255 / _green_max;
-        outPut[2] = outPut[2] * 255 / _blue_max;
+        outPut[0] = (outPut[0] * 255) / _red_max;
+        outPut[1] = (outPut[1] * 255) / _green_max;
+        outPut[2] = (outPut[2] * 255) / _blue_max;
         return outPut;
     }
     // ensure sensor is in MODE_RGB_RAW before calling
@@ -1015,7 +1018,17 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
         green_left.set_brightness(green);
         green_right.set_brightness(green);
     }
-   
+
+    void Led::start_movement()
+    {
+        set_all(128, 0);
+    }
+
+    void Led::end_movement()
+    {
+        set_all(0, 128);
+    }
+
     Led Led::red_left{"led0:red:brick-status"};
     Led Led::red_right{"led1:red:brick-status"};
     Led Led::green_left{"led0:green:brick-status"};

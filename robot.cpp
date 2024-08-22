@@ -49,15 +49,20 @@ namespace robot
     }
     void MoveMotors::StopBothMotors(const char* stop_action)
     {
-        leftMotor.stop(stop_action);
-        rightMotor.stop(stop_action);
+        SetStopAction(stop_action);
+        leftMotor.stop();
+        rightMotor.stop();
+    }
+    void MoveMotors::SetRamp(const int left_ramp_up, const int right_ramp_up, const int left_ramp_down, const int right_ramp_down)
+    {
+        leftMotor.set_ramp_up_sp(left_ramp_up);
+        leftMotor.set_ramp_down_sp(left_ramp_down);
+        rightMotor.set_ramp_up_sp(right_ramp_up);
+        rightMotor.set_ramp_down_sp(right_ramp_down);
     }
     void MoveMotors::SetRamp(const int ramp_up, const int ramp_down)
     {
-        leftMotor.set_ramp_up_sp(ramp_up);
-        rightMotor.set_ramp_up_sp(ramp_up);
-        leftMotor.set_ramp_down_sp(ramp_down);
-        rightMotor.set_ramp_down_sp(ramp_down);
+        SetRamp(ramp_up, ramp_up, ramp_down, ramp_down);
     }
     void MoveMotors::ResetPosition()
     {
@@ -427,12 +432,7 @@ namespace robot
     Sensors(left_color_sensor_port, right_color_sensor_port, gyro_sensor_port), Debugger(),
     _func_debugger(_log_dir_path, "Program.txt")
     {        
-        DisplayText("The end of the STORM");
-        PowerSupply::battery.battery_check();
-        sw.reset();
-        sw.start();
-
-        reset();
+       starting();
     }
 
     Robot::Robot
@@ -445,14 +445,20 @@ namespace robot
     Sensors("", "", gyro_sensor_port), Debugger(),
     _func_debugger(_log_dir_path, "Program.txt")
     {        
+        starting();
+    }
+
+    void Robot::starting()
+    {
         DisplayText("The end of the STORM");
         PowerSupply::battery.battery_check();
         sw.reset();
         sw.start();
 
+        Led::set_all(0, 128);
         reset();
     }
-   
+
     void Robot::turn_degrees(int speed, const int degrees, const int error_margin, const bool stop, const bool debug)
     {
         speed = abs(speed * 10);
@@ -559,7 +565,22 @@ namespace robot
     int Robot::prepare_acceleration(int& start_speed, int& max_speed, double& distance_cm)
     {
         ResetPosition();
-        SetRamp(100,150);
+        SetRamp(100,100,150, 150);
+        // full_error: -0.743750
+        // avrage cm_error_abs = 0.226417
+        // cm_error_sum: 4.528333
+        // biggest cm_error: 0.469375
+        // avrage gyro_error_abs: 0.100000
+        // biggest gyro_error_abs: 1
+
+        // SetRamp(100, 150);
+        // full_error: -0.123958
+        // avrage cm_error_abs = 0.227823
+        // cm_error_sum: 4.553125
+        // biggest cm_error: 0.395000
+        // avrage gyro_error_abs: 0.300000
+        // biggest gyro_error_abs: 1
+
         int sign = 1;
         if(start_speed < 0 || max_speed < 0)
         {
@@ -573,7 +594,7 @@ namespace robot
 
     void Robot::Acceleration(int start_speed, int max_speed, double distance_cm, const int target_angle)
     {
-        double Gyro_Kp = 10.0;
+        const double Gyro_Kp = 10.0;
         int sign = prepare_acceleration(start_speed, max_speed, distance_cm);
         LinearFunction func = LinearFunction::FromAccelerationParams(start_speed, max_speed, distance_cm);
         
@@ -582,6 +603,21 @@ namespace robot
             const int diff = (target_angle - gyroSensor.get_angle()) * Gyro_Kp * sign;
             const int left_speed = min(max_speed, start_speed + static_cast<int>(func.Func(abs(rightMotor.get_position_cm()))));
             const int right_speed = min(max_speed, start_speed + static_cast<int>(func.Func(abs(leftMotor.get_position_cm()))));    
+            RunBothMotors(sign * (left_speed - diff), sign * (right_speed + diff));
+        }
+    }
+
+    void Robot::AccelerationSpeed(int start_speed, int max_speed, double distance_cm, const int target_angle)
+    {
+        const double Gyro_Kp = 10.0;
+        int sign = prepare_acceleration(start_speed, max_speed, distance_cm);
+        LinearFunction func(1.1, 20);
+
+        while (abs(GetPositionSumCm()) / 2 < distance_cm)
+        {
+            const int diff = (target_angle - gyroSensor.get_angle()) * Gyro_Kp * sign;
+            const int left_speed = min(max_speed, start_speed + static_cast<int>(func.Func(abs(rightMotor.get_speed()))));
+            const int right_speed = min(max_speed, start_speed + static_cast<int>(func.Func(abs(leftMotor.get_speed()))));
             RunBothMotors(sign * (left_speed - diff), sign * (right_speed + diff));
         }
     }
@@ -601,6 +637,27 @@ namespace robot
     //     }
     // }
 
+    void Robot::ForwardMiddle(int speed, double distance_cm, const int target_angle)
+    {
+        ResetPosition();
+        int sign = 1;
+        if(speed < 0 || distance_cm < 0)
+        {
+            sign = -1;
+            speed = abs(speed);
+            distance_cm = abs(distance_cm);
+        } 
+        const double Gyro_Kp = 20.0;
+        const double Motor_Kp = 0.0;
+        
+        while (abs(GetPositionSumCm()) / 2 < distance_cm)
+        {
+            const int diff = static_cast<int>(((target_angle - gyroSensor.get_angle()) * Gyro_Kp + GetPositionDiffAngle() * Motor_Kp) * sign);
+            RunBothMotors(sign * (speed - diff), sign * (speed + diff));
+        }
+        
+    }
+
     double Robot::Deceleration(int start_speed, int min_speed, double distance_cm, const int target_angle)
     {
         const double STOP_CM = 0.5;
@@ -619,17 +676,22 @@ namespace robot
             left_cm_left = static_cast<double>(leftMotor.get_cm_left(distance_cm));
             right_cm_left = static_cast<double>(rightMotor.get_cm_left(distance_cm));
 
-            const double gyro_correction = Gyro_Kp * (target_angle - gyroSensor.get_angle()) * sign;
+            const double gyro_correction = (target_angle - gyroSensor.get_angle()) * Gyro_Kp * sign;
 
             const int left_speed = max(min_speed, static_cast<int>(func.Func(right_cm_left) - gyro_correction)) * sign;
-            const int right_speed = max(min_speed, static_cast<int>(func.Func(left_cm_left) - gyro_correction)) * sign;
+            const int right_speed = max(min_speed, static_cast<int>(func.Func(left_cm_left) + gyro_correction)) * sign;
 
             RunBothMotors(left_speed, right_speed);
         }
         StopBothMotors();
         waitUntilNotMoving2();
         return distance_gone + GetPositionSumCm() / 2;
-    }   
+    }
+
+    void Robot::ForwardCmToAngle(const int speed, const double distance_cm, const int target_angle, const bool stop)
+    {
+        
+    }
 
 #pragma endregion
 

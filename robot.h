@@ -31,6 +31,7 @@ class MoveMotors
         void StopBothMotors();
         void StopBothMotors(const char* stop_action);
         
+        void SetRamp(const int left_ramp_up, const int right_ramp_up, const int left_ramp_down, const int right_ramp_down);
         void SetRamp(const int ramp_up, const int ramp_down);
         void ResetPosition();
         
@@ -47,11 +48,7 @@ class MoveMotors
         inline double GetPositionAvgCm(){return (leftMotor.get_position_cm() + rightMotor.get_position_cm()) / 2;}
 
         inline int GetSpeedDiff(){return leftMotor.get_speed() - rightMotor.get_speed();} 
-        inline int GetSpeedAvg()
-        {
-            return (leftMotor.get_speed() + rightMotor.get_speed()) / 2;
-        }
-
+        inline int GetSpeedAvg(){return (leftMotor.get_speed() + rightMotor.get_speed()) / 2;}
         inline void waitUntilNotMoving()
         {
             leftMotor.wait_until_not_moving();
@@ -251,13 +248,17 @@ class Robot : public MoveMotors, public UtilityMotors, public Sensors, public De
 
         void Acceleration(int start_speed, int max_speed, double distance_cm, const int target_angle);
         void AccelerationRate(int start_speed, int max_speed, double distance_cm);
+        void AccelerationSpeed(int start_speed, int max_speed, double distance_cm, const int target_angle);
+
+        void ForwardMiddle(int speed, double distance_cm, const int target_angle);
 
         double Deceleration(int start_speed, int min_speed, double distance_cm, const int target_angle);
 
-    
+        void ForwardCmToAngle(const int speed, const double distance_cm, const int target_angle, const bool stop);
     private:
         Debugger _func_debugger;
 
+        void starting();
         void turn_degrees(int speed, const int degrees, const int error_margin, const bool stop, const bool debug);
         void turn_degrees_one_wheel(MediumMotor& motor, const int sign, int speed, int degrees, const int error_margin, const bool stop, const bool debug);
 
