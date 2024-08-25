@@ -40,11 +40,17 @@ namespace math
     : FunctionHolder([m,b](double x) { return m * x + b;}, [m,b](double y) { return (y - b)/ m;})
     {
     }
-
-    LinearFunction LinearFunction::FromAccelerationParams(const int start_speed, const int max_speed, const double distance_cm)
+    LinearFunction LinearFunction::From2PointsAbs(const double x1, const double x2, const double y1, const double y2)
     {
-        const double MAX_ACCELERATION = 175.0;
-        return LinearFunction(std::min(MAX_ACCELERATION, static_cast<double>(abs(max_speed) - abs(start_speed)) / abs(distance_cm)), abs(start_speed));
+        const double m = (std::abs(y2) - std::abs(y1)) / (std::abs(x2) - std::abs(x1));
+        const double b = std::abs(y1) - std::abs(x1) * m;
+        return LinearFunction(m, b);
+    }
+    LinearFunction LinearFunction::From2PointsMaxSlope(const double x1, const double x2, const double y1, const double y2, const double max_slope)
+    {
+        const double m = (std::abs(y2) - std::abs(y1)) / (std::abs(x2) - std::abs(x1));
+        const double b = std::abs(y1) - std::abs(x1) * m;
+        return LinearFunction(std::min(m, max_slope), b);
     }
 
 #pragma endregion
@@ -53,9 +59,9 @@ namespace math
     : FunctionHolder([a](double x) {return pow(a, x);}, [a](double y) { return log_ab(a, y);})
     {
     }
-    ExponentialFunction ExponentialFunction::FromAccelerationParams(const int start_speed, const int max_speed, const double distance_cm)
+    ExponentialFunction ExponentialFunction::From2PointsAbs(const int start_speed, const int max_speed, const double distance_cm)
     {
-        return ExponentialFunction(pow(abs(max_speed) - abs(start_speed), 1.0 / abs(distance_cm)));
+        return ExponentialFunction(pow(std::abs(max_speed) - std::abs(start_speed), 1.0 / std::abs(distance_cm)));
     }
 #pragma endregion
 #pragma region PowerFunction
@@ -63,9 +69,9 @@ namespace math
     : FunctionHolder([a](double x) {return pow(x, a);}, [a](double y) { return pow(y, 1 / a);})
     {
     }
-    PowerFunction PowerFunction::FromAccelerationParams(const int start_speed, const int max_speed, const double distance_cm)
+    PowerFunction PowerFunction::From2PointsAbs(const int start_speed, const int max_speed, const double distance_cm)
     {
-        return PowerFunction(log_ab(abs(distance_cm), abs(max_speed) - abs(start_speed)));
+        return PowerFunction(log_ab(std::abs(distance_cm), std::abs(max_speed) - std::abs(start_speed)));
     }
 #pragma endregion
 #pragma endregion

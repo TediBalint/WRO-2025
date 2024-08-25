@@ -11,7 +11,7 @@ namespace math
 #pragma region Other Functions
 inline double log_ab(const double a, const double b)
 {
-    return log(b) / log(a);
+    return std::log(b) / std::log(a);
 }
 #pragma endregion
 #pragma region Function Classes
@@ -63,19 +63,20 @@ class LinearFunction : public FunctionHolder
 {
     public:
         LinearFunction(const double m, const double b);
-        static LinearFunction FromAccelerationParams(const int start_speed, const int max_speed, const double distance_cm);
+        static LinearFunction From2PointsAbs(const double x1, const double x2, const double y1, const double y2);
+        static LinearFunction From2PointsMaxSlope(const double x1, const double x2, const double y1, const double y2, const double max_slope);
 };
 class ExponentialFunction : public FunctionHolder
 {
     public:
         ExponentialFunction(const double a);
-        static ExponentialFunction FromAccelerationParams(const int start_speed, const int max_speed, const double distance_cm);
+        static ExponentialFunction From2PointsAbs(const int start_speed, const int max_speed, const double distance_cm);
 };
 class PowerFunction : public FunctionHolder
 {
     public:
         PowerFunction(const double a);
-        static PowerFunction FromAccelerationParams(const int start_speed, const int max_speed, const double distance_cm);
+        static PowerFunction From2PointsAbs(const int start_speed, const int max_speed, const double distance_cm);
 };
 
 

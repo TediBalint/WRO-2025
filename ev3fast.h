@@ -245,7 +245,7 @@ class GyroSensor : public Sensor
         void calibrate_angle();
         void calibrate_angle_and_rate();
         
-
+        // positive is right negative is left
         inline int get_angle() 
         {
             return get_angle_raw() - _offset;
@@ -502,7 +502,7 @@ class Motor : public Device
         }
         inline double get_position_cm() const
         {
-            return get_position_angle() / _ANGLE_TO_CM;
+            return static_cast<double>(get_position_angle()) / _ANGLE_TO_CM;
         }
 
         inline int get_position_sp() const{return fast_atoi(read_c_string(_fd_position_sp, 8));}
@@ -534,12 +534,12 @@ class Motor : public Device
 
         inline int get_speed() const
         {
-            return fast_atoi(read_c_string(_fd_speed, 5));
+            return fast_atoi(read_c_string(_fd_speed, 6));
         }
 
         inline int get_speed_sp() const 
         {
-            return fast_atoi(read_c_string(_fd_speed_sp, 5));
+            return fast_atoi(read_c_string(_fd_speed_sp, 6));
         }
         inline Motor& set_speed_sp(const int value)
         {
@@ -568,11 +568,11 @@ class Motor : public Device
         }
         inline int get_angles_left(const int distance_angle) const
         {
-            return abs(distance_angle) - abs(get_position_angle());
+            return std::abs(distance_angle) - std::abs(get_position_angle());
         }
         inline double get_cm_left(const double distance_cm) const
         {
-            return abs(distance_cm) - abs(get_position_cm());
+            return std::abs(distance_cm) - std::abs(get_position_cm());
         }
         inline Motor& reset()
         {

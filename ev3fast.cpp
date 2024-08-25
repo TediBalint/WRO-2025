@@ -16,9 +16,9 @@
 #include <sys/mman.h>
 #include <fcntl.h>
 
-#include "large_font.xbm"
-#include "normal_font.xbm"
-#include "small_font.xbm"
+#include "Fonts/large_font.xbm"
+#include "Fonts/normal_font.xbm"
+#include "Fonts/small_font.xbm"
 
 
 #ifndef NO_LINUX_HEADERS
@@ -138,7 +138,7 @@ namespace ev3fast
 
         int val = 0;
         while( *str ) {
-            if(*str == '\n') 
+            if(*str == '\n' || *str == ' ') 
             {
                 return val * sign;
             }
@@ -1021,7 +1021,7 @@ MediumMotor::MediumMotor(const std::string &port):Motor(port, "lego-ev3-m-motor"
 
     void Led::start_movement()
     {
-        set_all(128, 0);
+        set_all(128, 80);
     }
 
     void Led::end_movement()
