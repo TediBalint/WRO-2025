@@ -217,8 +217,6 @@ class Robot : public MoveMotors, public UtilityMotors, public Sensors, public De
             const string& grabber_port, const string& lifter_port, 
             const string& gyro_sensor_port
         );
-        
-
         inline void TurnLeft(const int speed, const int degrees, const bool stop = true)
         {
             turn_degrees(speed, -degrees, stop);
@@ -233,18 +231,18 @@ class Robot : public MoveMotors, public UtilityMotors, public Sensors, public De
             ss << "TurnRight(" << speed << ", " << degrees << ", " << static_cast<int>(stop) << ")\n";
             _func_debugger.DebugText(ss.str());
         }
-        inline void TurnLeftOneWheel(const int speed, const int degrees, const int error_margin = 1, const bool stop = true, const bool debug = false)
+        inline void TurnLeftOneWheel(const int speed, const int degrees, const bool stop = true)
         {
-            turn_degrees_one_wheel(rightMotor, 1 ,speed, degrees, error_margin, stop, debug);
+            turn_degrees_one_wheel(rightMotor, -1 ,speed, degrees, stop);
             stringstream ss;
-            ss << "TurnLeftOneWheel(" << speed << ", " << degrees << ", " << error_margin << ", " << static_cast<int>(stop) << ", " << static_cast<int>(debug) << ")\n";
+            ss << "TurnLeftOneWheel(" << speed << ", " << degrees << ", " << static_cast<int>(stop) <<  ")\n";
             _func_debugger.DebugText(ss.str());
         }
-        inline void TurnRightOneWheel(const int speed, const int degrees, const int error_margin = 1, const bool stop = true, const bool debug = false)
+        inline void TurnRightOneWheel(const int speed, const int degrees, const bool stop = true)
         {
-            turn_degrees_one_wheel(leftMotor, -1 ,speed, degrees, error_margin, stop, debug);
+            turn_degrees_one_wheel(leftMotor, 1 ,speed, degrees, stop);
             stringstream ss;
-            ss << "TurnRightOneWheel(" << speed << ", " << degrees << ", " << error_margin << ", " << static_cast<int>(stop) << ", " << static_cast<int>(debug) << ")\n";
+            ss << "TurnRightOneWheel(" << speed << ", " << degrees << ", " << static_cast<int>(stop) << ")\n";
             _func_debugger.DebugText(ss.str());
         }
         // positive is to the right negative is to the left
@@ -252,14 +250,17 @@ class Robot : public MoveMotors, public UtilityMotors, public Sensors, public De
         inline void TurnToNextAngleLeft(const int speed, const int angle, const bool stop = true){turn_to_next_angle(speed, -angle, stop);}
         inline void TurnToNextAngleRight(const int speed, const int angle, const bool stop = true){turn_to_next_angle(speed, angle, stop);}
         
+        inline void TurnToAngleWithRightWheel(const int speed, const int angle, const bool stop = true){TurnLeftOneWheel(speed, -(angle - gyroSensor.get_angle()), stop);}
+        inline void TurnToAngleWithLeftWheel(const int speed, const int angle, const bool stop = true){TurnLeftOneWheel(speed, angle - gyroSensor.get_angle(), stop);}
+
         void Acceleration(int start_speed, int max_speed, double distance_cm, const int target_angle);
         void ForwardMiddle(int speed, double distance_cm, const int target_angle);
-        double Deceleration(int start_speed, int min_speed, double distance_cm, const int target_angle);
-        void ForwardCmToAngle(const int speed, const double distance_cm, const int target_angle, const bool stop);
+        double Deceleration(int start_speed, int min_speed, double distance_cm, const int target_angle, const bool stop = true);
+        void ForwardCmToAngle(const int speed, const double distance_cm, const int target_angle, const bool stop = true);
         inline void ForwardCm(const int speed, const double distance_cm, const bool stop = true){ForwardCmToAngle(speed, distance_cm, gyroSensor.get_angle(), stop);}
 
-        void AccelerationSpeed(int start_speed, int max_speed, double distance_cm, const int target_angle);
-        void AccelerationRate(int start_speed, int max_speed, double distance_cm);
+        void GoUntilColor(const int speed, ColorSensor& color_sensor, const Color color, const bool stop = true);
+
     private:
         Debugger _func_debugger;
 
@@ -268,8 +269,7 @@ class Robot : public MoveMotors, public UtilityMotors, public Sensors, public De
         void turn_degrees(int speed, const int degrees, const bool stop);
         void turn_to_next_angle(const int speed, const int round_angle, const bool stop);
 
-        void turn_degrees_one_wheel(MediumMotor& motor, const int sign, int speed, int degrees, const int error_margin, const bool stop, const bool debug);
-        void turn_degrees_one_wheel2(MediumMotor& motor, const int sign, int speed, int degrees, const bool stop);
+        void turn_degrees_one_wheel(MediumMotor& motor, const int sign, int speed, int degrees, const bool stop);
 
         // returns sign
         int prepare_acceleration(int& start_speed, int& max_speed, double& distance_cm);

@@ -284,7 +284,7 @@ class Color
         {
             return _red.contains(red) && _green.contains(green) && _blue.contains(blue);
         }
-        inline bool is_color(int16_t *rgb)
+        inline bool is_color(int16_t *rgb) const
         {
             return _red.contains(rgb[0]) && _green.contains(rgb[1]) && _blue.contains(rgb[0]);
         }
@@ -353,9 +353,9 @@ class ColorSensor : public Sensor
         void load_col_calib_data();
 
         int get_reflection();
-
+        
         bool is_color(const Color color) const;
-
+        void print_rgb() const;
 
         
 };

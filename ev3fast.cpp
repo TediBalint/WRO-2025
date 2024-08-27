@@ -724,15 +724,14 @@ namespace ev3fast
     }
     void ColorSensor::calibrate_colors()
     {
-        Button::ButtonPress();
-        Sound::speak("White");
+        Sound::speak("White", true);
         Button::ButtonPress();
         int16_t* raw = get_raw_data();
         _red_max = raw[0];
         _green_max = raw[1];
         _blue_max = raw[2];
 
-        std::ofstream stream(Cache::CACHE_DIR_BASE + COL_CALIB_FILE_NAME_BASE + _port + ".txt");
+        std::ofstream stream(Cache::CACHE_DIR_BASE + "/" +COL_CALIB_FILE_NAME_BASE + ":" + _port + ".txt");
 
         stream << _red_max << "\n" << _green_max << "\n" << _blue_max;
         stream.close();
@@ -741,15 +740,14 @@ namespace ev3fast
     }
     void ColorSensor::calibrate_reflection()
     {
-        Button::ButtonPress();
-        Sound::speak("White");
+        Sound::speak("White", true);
         Button::ButtonPress();
         _white_value = get_calibration_reflection_data();
         Sound::speak("Black");
         Button::ButtonPress();
         _black_value = get_calibration_reflection_data();
         
-        std::ofstream stream(Cache::CACHE_DIR_BASE + REFL_CALIB_FILE_NAME_BASE + _port + ".txt");
+        std::ofstream stream(Cache::CACHE_DIR_BASE + "/" + REFL_CALIB_FILE_NAME_BASE + ":" + _port + ".txt");
 
         stream << _white_value << "\n" << _black_value;
         stream.close();
@@ -758,7 +756,7 @@ namespace ev3fast
     }
     void ColorSensor::load_refl_calib_data()
     {
-        std::ifstream stream(Cache::CACHE_DIR_BASE + "/" + REFL_CALIB_FILE_NAME_BASE + _port + ".txt");
+        std::ifstream stream(Cache::CACHE_DIR_BASE + "/" + REFL_CALIB_FILE_NAME_BASE + ":" + _port + ".txt");
         if(!stream.is_open())
         {
             fprintf(stderr, "WARNING: could not find refl_calib_data in: %s\n", (Cache::CACHE_DIR_BASE + "/" + REFL_CALIB_FILE_NAME_BASE + _port + ".txt").c_str());
@@ -772,7 +770,7 @@ namespace ev3fast
     }
     void ColorSensor::load_col_calib_data()
     {
-        std::ifstream stream(Cache::CACHE_DIR_BASE + "/" + COL_CALIB_FILE_NAME_BASE + _port + ".txt");
+        std::ifstream stream(Cache::CACHE_DIR_BASE + "/" + COL_CALIB_FILE_NAME_BASE + ":" + _port + ".txt");
         if(!stream.is_open())
         {
             fprintf(stderr, "WARNING: could not find col_calib_data in: %s\n", (Cache::CACHE_DIR_BASE + "/" + COL_CALIB_FILE_NAME_BASE + _port + ".txt").c_str());
@@ -793,9 +791,15 @@ namespace ev3fast
         return (_black_value - get_reflected_light_intensity()) * 100 / diff;
     }
 
-    bool ColorSensor::is_color(Color color) const
+    bool ColorSensor::is_color(const Color color) const
     {
         return color.is_color(get_rgb());
+    }
+
+    void ColorSensor::print_rgb() const
+    {
+        int16_t* rgb = get_rgb();
+        fprintf(stderr, "R: %d G: %d B: %d\n", rgb[0], rgb[1], rgb[2]);
     }
 
 #pragma endregion
