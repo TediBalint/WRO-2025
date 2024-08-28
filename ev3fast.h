@@ -251,7 +251,7 @@ class GyroSensor : public Sensor
             return get_angle_raw() - _offset;
         }
         inline void calibrate_on_wall(){_offset = get_rounded_angle(90) - get_angle_raw();}
-        inline int get_rounded_angle(const int round_to_next_angle) {return std::round(get_angle() / round_to_next_angle) * round_to_next_angle;}
+        inline int get_rounded_angle(const int round_to_next_angle) {return std::round(static_cast<double>(get_angle()) / round_to_next_angle) * round_to_next_angle;}
     
     };
 class Interval
@@ -401,6 +401,7 @@ class Motor : public Device
         
     public:
         static constexpr double _ANGLE_TO_CM = 20.168067226890756302521008403361; // 360 / 17.85   360 / 17.6 helyett
+        static constexpr int _DEGREE_TO_CM = 6;
         
         static constexpr char COMMAND_RESET[] = "reset";
         static constexpr char COMMAND_RUN_DIRECT[] = "run-direct";
