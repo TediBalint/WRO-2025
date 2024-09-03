@@ -222,9 +222,20 @@ class GyroSensor : public Sensor
 {
     private:
         static const std::string _DIRVER_NAME;
+
         int _offset = 0;
+        int _sign;
+
+        // not tested
+        void load_sign();
+        
+        // not tested
+        inline int get_rounded_raw_angle(const int round_to_next_angle) {return std::round(static_cast<double>(get_angle_raw()) / round_to_next_angle) * round_to_next_angle;}
+
 
     public:
+        static const std::string GYRO_SIGN_FILE_NAME;
+
         static constexpr char MODE_GYRO_ANG[] = "GYRO-ANG";
         static constexpr char MODE_GYRO_CAL[] = "GYRO-CAL";
         static constexpr char MODE_GYRO_FAS[] = "GYRO-FAS";
@@ -242,15 +253,19 @@ class GyroSensor : public Sensor
 
         int16_t get_fast_rate() const;
 
+
         void calibrate_angle();
         void calibrate_angle_and_rate();
-        
+
         // positive is right negative is left
         inline int get_angle() 
         {
-            return get_angle_raw() - _offset;
+            return _sign * (get_angle_raw() - _offset);
         }
-        inline void calibrate_on_wall(){_offset = get_rounded_angle(90) - get_angle_raw();}
+        // not tested
+        inline void calibrate_on_wall(){_offset = _sign * (get_rounded_raw_angle(90) - get_angle_raw());}
+
+        // not tested
         inline int get_rounded_angle(const int round_to_next_angle) {return std::round(static_cast<double>(get_angle()) / round_to_next_angle) * round_to_next_angle;}
     
     };

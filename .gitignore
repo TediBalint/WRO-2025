@@ -1,9 +1,6 @@
 /.vscode
-/button-test.cpp
-/buttonTest
-/ev3dev.cpp
-/ev3dev.h
-/ev3fast.py
 /test.cpp
 /main
 /Cache_Values
+/motorcontroll.cpp
+/motorcontroll.h

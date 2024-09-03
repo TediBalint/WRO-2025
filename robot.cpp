@@ -459,7 +459,33 @@ namespace robot
         reset();
     }
 
-    #pragma region Turn
+    // run when you rebuilt the robot and the gyro points in a different direction
+    void Robot::calibrate_gyro_sign()
+    {
+        Sound::speak("GyroSignCalibration", true);
+
+        leftMotor.run_forever(100);
+        sleep(0.5);
+        leftMotor.stop(MediumMotor::STOP_ACTION_BRAKE);
+        leftMotor.wait_until_not_moving2();
+
+        std::ofstream stream(Cache::CACHE_DIR_BASE + "/" + GyroSensor::GYRO_SIGN_FILE_NAME + ".txt");
+        if(gyroSensor.get_angle_raw() > 0)
+        {
+            stream << "1\n";
+            fprintf(stderr, "calibrated gyro: right is positive\n");
+        }
+        else
+        {   
+            stream << "-1\n";
+            fprintf(stderr, "calibrated gyro: left is positive\n");
+
+        }
+        stream.close();
+
+    }
+
+#pragma region Turn
     void Robot::turn_degrees(int speed, const int degrees, const bool stop)
     {
         const int SLOWDOWNDEGREE = min(static_cast<int>(abs(degrees) / 3 * 2.95), 55);

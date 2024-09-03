@@ -505,6 +505,9 @@ namespace ev3fast
 
 #pragma endregion
 #pragma region GyroSensor
+
+    const std::string GyroSensor::GYRO_SIGN_FILE_NAME = "gyro_sign";
+
     constexpr char GyroSensor::MODE_GYRO_ANG[];
     constexpr char GyroSensor::MODE_GYRO_CAL[];
     constexpr char GyroSensor::MODE_GYRO_FAS[];
@@ -513,8 +516,24 @@ namespace ev3fast
     constexpr char GyroSensor::MODE_TILT_ANG[];
     constexpr char GyroSensor::MODE_TILT_RATE[];
 
-    GyroSensor::GyroSensor(const std::string& port) : Sensor(port, "lego-ev3-gyro")
+    void GyroSensor::load_sign()
     {
+        std::ifstream stream(Cache::CACHE_DIR_BASE + "/" + GYRO_SIGN_FILE_NAME + ".txt");
+        if(!stream.is_open())
+        {
+            fprintf(stderr, "WARNING: could not find gyro_sign in: %s -> DEFAULTING TO 1\n", (Cache::CACHE_DIR_BASE + "/" + GYRO_SIGN_FILE_NAME + ".txt").c_str());
+            _sign = 1;
+            return;
+        }
+        std::string text;
+        getline(stream, text);
+        _sign = std::stoi(text);
+        stream.close();
+    }
+
+    GyroSensor::GyroSensor(const std::string &port) : Sensor(port, "lego-ev3-gyro")
+    {
+        load_sign();
         calibrate_angle_and_rate();
         // calibrate_angle();
     }
@@ -544,6 +563,8 @@ namespace ev3fast
     {
         std::pair<int16_t, int16_t> outPut;
         pread(_fd_bin_data, &outPut, sizeof(outPut), 0);
+        outPut.first = (outPut.first - _offset) * _sign;
+        outPut.second *= _sign;
         return outPut;
     }
     
@@ -569,7 +590,6 @@ namespace ev3fast
         ensure_mode(MODE_GYRO_ANG);
         ensure_mode(MODE_GYRO_G_A);
         sleep(0.5);
-        
     }
 #pragma endregion
 #pragma region Interval
@@ -767,6 +787,7 @@ namespace ev3fast
         _white_value = std::stoi(text);
         getline(stream, text);
         _black_value = std::stoi(text);
+        stream.close();
     }
     void ColorSensor::load_col_calib_data()
     {
@@ -783,6 +804,7 @@ namespace ev3fast
         _green_max = std::stoi(text);
         getline(stream, text);
         _blue_max = std::stoi(text);
+        stream.close();
     }
 
     int ColorSensor::get_reflection()

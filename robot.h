@@ -268,6 +268,9 @@ class Robot : public MoveMotors, public UtilityMotors, public Sensors, public De
 
         void starting();
 
+        // not tested
+        void calibrate_gyro_sign();
+
         void turn_degrees(int speed, const int degrees, const bool stop);
         void turn_to_next_angle(const int speed, const int round_angle, const bool stop);
 
