@@ -223,11 +223,12 @@ class GyroSensor : public Sensor
     private:
         static const std::string _DIRVER_NAME;
 
+        void load_sign();
+
         int _offset = 0;
         int _sign;
 
         // not tested
-        void load_sign();
         
         // not tested
         inline int get_rounded_raw_angle(const int round_to_next_angle) {return std::round(static_cast<double>(get_angle_raw()) / round_to_next_angle) * round_to_next_angle;}

@@ -208,7 +208,6 @@ namespace ev3fast
             pre_read();
         }
         
-        
     }
     Device::Device(const std::string& name, const std::string& dir_base, const std::string& driver_name, const std::map<std::string, std::set<std::string>> &match)
         : 

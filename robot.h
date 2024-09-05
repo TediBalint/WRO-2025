@@ -254,14 +254,23 @@ class Robot : public MoveMotors, public UtilityMotors, public Sensors, public De
         inline void TurnToAngleWithLeftWheel(const int speed, const int angle, const bool stop = true){TurnLeftOneWheel(speed, angle - gyroSensor.get_angle(), stop);}
 
         void Acceleration(int start_speed, int max_speed, double distance_cm, const int target_angle);
+        void Acceleration2(int start_speed, int max_speed, double distance_cm, const int target_angle);
+
+
         void ForwardMiddle(int speed, double distance_cm, const int target_angle);
         double Deceleration(int start_speed, int min_speed, double distance_cm, const int target_angle, const bool stop = true);
         void ForwardCmToAngle(const int speed, const double distance_cm, const int target_angle, const bool stop = true);
+
+
+
+
+
 
         inline void ForwardCm(const int speed, const double distance_cm, const bool stop = true){ForwardCmToAngle(speed, distance_cm, gyroSensor.get_angle(), stop);}
         inline void ForwardCmRoundAngle(const int speed, const double distance_cm, const bool stop = true, const int round_angle = 90){ForwardCmToAngle(speed, distance_cm, gyroSensor.get_rounded_angle(round_angle),stop);}
 
         void GoUntilColor(const int speed, ColorSensor& color_sensor, const Color color, const bool stop = true);
+        void calibrate_gyro_sign();
 
     private:
         Debugger _func_debugger;
@@ -269,7 +278,6 @@ class Robot : public MoveMotors, public UtilityMotors, public Sensors, public De
         void starting();
 
         // not tested
-        void calibrate_gyro_sign();
 
         void turn_degrees(int speed, const int degrees, const bool stop);
         void turn_to_next_angle(const int speed, const int round_angle, const bool stop);
