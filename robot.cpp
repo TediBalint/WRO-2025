@@ -476,11 +476,15 @@ namespace robot
             stream << "1\n";
             fprintf(stderr, "calibrated gyro: right is positive\n");
         }
-        else
+        else if(gyroSensor.get_angle_raw() < 0)
         {   
             stream << "-1\n";
             fprintf(stderr, "calibrated gyro: left is positive\n");
 
+        }
+        else
+        {
+            fprintf(stderr, "gyro calibration failed: Gyro value is 0\n");
         }
         stream.close();
 
@@ -607,7 +611,7 @@ namespace robot
         distance_cm = abs(distance_cm);
         return sign;
     }
-    
+    #pragma region forward1
     void Robot::Acceleration(int start_speed, int max_speed, double distance_cm, const int target_angle)
     {
         // double Gyro_Kp = 10.0;
@@ -649,24 +653,6 @@ namespace robot
             
             RunBothMotors(sign * (left_speed + diff), sign * (right_speed - diff));
         }
-    }
-    void Robot::Acceleration2(int start_speed, int max_speed, double distance_cm, const int target_angle)
-    {
-        const double MAX_ACCELERATION = 150.0;
-        int sign = prepare_acceleration(start_speed, max_speed, distance_cm);
-        LinearFunction speed_func = LinearFunction::From2PointsMaxSlope(0.0, distance_cm, static_cast<double>(start_speed), static_cast<double>(max_speed), MAX_ACCELERATION);
-        PIDController pid(2.0, 0.1, 0.01, target_angle);
-
-        while (abs(GetPositionSumCm()) / 2 < distance_cm)
-        {
-            const double avg_pos = (abs(rightMotor.get_position_cm()) + abs(leftMotor.get_position_cm())) / 2;
-            const int correction = static_cast<int>(pid.GetCorrection(gyroSensor.get_angle())) * sign;
-            const int speed = static_cast<int>(speed_func.Func(avg_pos));
-            RunBothMotors(sign * (speed + correction), sign * (speed - correction));
-        }
-        
-
-        
     }
     void Robot::ForwardMiddle(int speed, double distance_cm, const int target_angle)
     {
@@ -733,7 +719,6 @@ namespace robot
         
         return distance_gone + GetPositionSumCm() / 2;
     }
-
     void Robot::ForwardCmToAngle(const int speed, const double distance_cm, const int target_angle, const bool stop)
     {
         fprintf(stderr, "Forward target_angle: %d\n", target_angle);
@@ -758,9 +743,98 @@ namespace robot
             Deceleration(abs(GetSpeedAvg()), 50, distance_cm / 3 * 2, target_angle);
         }
         fprintf(stderr, "Forward end_angle: %d\n", gyroSensor.get_angle());
+    }
+    #pragma endregion
+    #pragma region forward2
+    void Robot::Acceleration2(int start_speed, int max_speed, double distance_cm, const int target_angle)
+    {
+        const double MAX_ACCELERATION = 150.0;
+        int sign = prepare_acceleration(start_speed, max_speed, distance_cm);
+        LinearFunction speed_func = LinearFunction::From2PointsMaxSlope(0.0, distance_cm, static_cast<double>(start_speed), static_cast<double>(max_speed), MAX_ACCELERATION);
+        PIDController pid(1.5, 0.4, 0.04, target_angle);
+        // PIDController pid(10.0, 1.1, 0.02, target_angle);
+
+        while (abs(GetPositionSumCm()) / 2 < distance_cm)
+        {
+            const double avg_pos = (abs(rightMotor.get_position_cm()) + abs(leftMotor.get_position_cm())) / 2;
+            const int correction = static_cast<int>(pid.GetCorrection(static_cast<double>(GetPositionDiffAngle()))) * sign;
+            const int speed = static_cast<int>(speed_func.Func(avg_pos));
+            RunBothMotors(sign * (speed + correction), sign * (speed - correction));
+        }
+    }
+    void Robot::ForwardMiddle2(int speed, double distance_cm, const int target_angle)
+    {
+        ResetPosition();
+        int sign = prepare_acceleration(speed, *(new int(0)), distance_cm);
+        PIDController pid(5.0, 0.1, 0.01, target_angle);
+        // PIDController pid(1, 0.1, 0.01, target_angle);
+        while (abs(GetPositionSumCm()) / 2 < distance_cm)
+        {
+            const int diff = static_cast<int>(pid.GetCorrection(gyroSensor.get_angle())) * sign;
+            RunBothMotors(sign * (speed + diff), sign * (speed - diff));
+        }
+    }
+    void Robot::Deceleration2(int start_speed, int min_speed, double distance_cm, const int target_angle, const bool stop)
+    {
+        ResetPosition();
+        SetStopAction(MediumMotor::STOP_ACTION_BRAKE);
+        const double MAX_DECELERATION = 80.0;
+        const double STOP_CM = 0.2;
+
+        int sign = prepare_acceleration(min_speed, start_speed, distance_cm);
+
+        LinearFunction speed_func = LinearFunction::From2PointsMaxSlope(0.0, distance_cm - STOP_CM, static_cast<double>(min_speed), static_cast<double>(start_speed), MAX_DECELERATION);
+        // PIDController pid(1.0, 0.1, 0.01, target_angle);
+        PIDController pid(5.0, 0.1, 0.01, target_angle);
+
+        double avg_cm_left = 20.0;
+
+        while (avg_cm_left > STOP_CM)
+        {
+            avg_cm_left = abs(leftMotor.get_cm_left(distance_cm) + rightMotor.get_cm_left(distance_cm)) / 2;
+            const int diff = static_cast<int>(pid.GetCorrection(static_cast<double>(gyroSensor.get_angle()))) * sign;
+            const int speed = speed_func.Func(avg_cm_left);
+            RunBothMotors(sign * (speed + diff), sign * (speed - diff));
+        }
+        if(stop)
+        {
+            StopBothMotors();
+            waitUntilNotMoving2();
+        }
 
         
+        
     }
+
+    
+
+    void Robot::ForwardCmToAngle2(const int speed, const double distance_cm, const int target_angle, const bool stop)
+    {
+        fprintf(stderr, "Forward target_angle: %d\n", target_angle);
+        // ResetPosition();
+        if(!stop)
+        {
+            const double acceleration_distance = min(8.0, abs(distance_cm)) * distance_cm / abs(distance_cm);
+            Acceleration2(80, speed, acceleration_distance, target_angle);
+            int sign = distance_cm/abs(distance_cm);
+            ForwardMiddle2(speed, (abs(distance_cm) - acceleration_distance) * sign, target_angle);
+        }
+        else if(abs(distance_cm) >= 24)
+        {
+            int sign = distance_cm/abs(distance_cm);
+            Acceleration2(80, speed, 8 * sign, target_angle);
+            ForwardMiddle2(GetSpeedAvg(), (abs(distance_cm) - 24) * sign, target_angle);
+            Deceleration2(GetSpeedAvg(), 50, 16 * sign, target_angle);
+        }
+        else if(abs(distance_cm) < 24)
+        {
+            Acceleration2(80, speed, distance_cm / 3, target_angle);
+            Deceleration2(abs(GetSpeedAvg()), 50, distance_cm / 3 * 2, target_angle);
+        }
+        fprintf(stderr, "Forward end_angle: %d\n", gyroSensor.get_angle());
+    }
+    #pragma endregion
+    
     
     void Robot::GoUntilColor(const int speed, ColorSensor &color_sensor, const Color color, const bool stop)
     {

@@ -14,8 +14,9 @@ namespace motorcontroll
     double PIDController::get_delta_time()
     {
         auto now = std::chrono::steady_clock::now();
+        const double DT = std::chrono::duration_cast<std::chrono::duration<double>>(now - _last_time).count();
         _last_time = now;
-        return std::chrono::duration_cast<std::chrono::duration<double>>(now - _last_time).count();
+        return DT;
     }
     void PIDController::reset()
     {
@@ -26,6 +27,7 @@ namespace motorcontroll
     double PIDController::GetCorrection(const double measured_value)
     {
         const double DELTA_TIME = get_delta_time();
+        
         const double ERROR = _desired_angle - measured_value;
 
         const double P = _KP * ERROR;
