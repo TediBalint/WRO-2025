@@ -268,7 +268,7 @@ class GyroSensor : public Sensor
 
         // not tested
         inline int get_rounded_angle(const int round_to_next_angle) {return std::round(static_cast<double>(get_angle()) / round_to_next_angle) * round_to_next_angle;}
-    
+        inline int get_sign(){return _sign;}
     };
 class Interval
 {
@@ -412,6 +412,7 @@ class Motor : public Device
         int _max_speed;
         std::string _stop_actions;
 
+        int _position_sum_angle = 0;
     protected:
         void pre_read() override;
         
@@ -505,23 +506,32 @@ class Motor : public Device
         inline int get_position_angle() const {return fast_atoi(read_c_string(_fd_position, 8));}
         inline Motor& set_position_angle(const int value)
         {
+            _position_sum_angle += get_position_angle() - value;
             write_c_string(_fd_position, Cache::get_cached_char(value));
             return *this;
         }
+        inline int get_position_sum_angle() const
+        {
+            return _position_sum_angle;
+        }
         inline Motor& reset_position()
         {
+            _position_sum_angle += get_position_angle();
             write_c_string(_fd_position, "0");
         }
         
         inline Motor& set_position_cm(const double value)
         {
-            return set_position_angle(value * _ANGLE_TO_CM);
+            return set_position_angle(static_cast<int>(value * _ANGLE_TO_CM));
         }
         inline double get_position_cm() const
         {
             return static_cast<double>(get_position_angle()) / _ANGLE_TO_CM;
         }
-
+        inline double get_position_sum_cm() const
+        {
+            return static_cast<double>(_position_sum_angle) / _ANGLE_TO_CM;
+        }
         inline int get_position_sp() const{return fast_atoi(read_c_string(_fd_position_sp, 8));}
         inline Motor& set_position_sp(const int value)
         {

@@ -219,14 +219,14 @@ class Robot : public MoveMotors, public UtilityMotors, public Sensors, public De
         );
         inline void TurnLeft(const int speed, const int degrees, const bool stop = true)
         {
-            turn_degrees(speed, -degrees, stop);
+            turn_degrees2(speed, -degrees, stop);
             stringstream ss;
             ss << "TurnLeft(" << speed << ", " << degrees << ", " << static_cast<int>(stop) << ")\n";
             _func_debugger.DebugText(ss.str());
         }
         inline void TurnRight(const int speed, const int degrees, const bool stop = true)
         {
-            turn_degrees(speed, degrees, stop);
+            turn_degrees2(speed, degrees, stop);
             stringstream ss;
             ss << "TurnRight(" << speed << ", " << degrees << ", " << static_cast<int>(stop) << ")\n";
             _func_debugger.DebugText(ss.str());
@@ -284,6 +284,8 @@ class Robot : public MoveMotors, public UtilityMotors, public Sensors, public De
         // not tested
 
         void turn_degrees(int speed, const int degrees, const bool stop);
+        void turn_degrees2(int speed, const int degrees, const bool stop);
+
         void turn_to_next_angle(const int speed, const int round_angle, const bool stop);
 
         void turn_degrees_one_wheel(MediumMotor& motor, const int sign, int speed, int degrees, const bool stop);

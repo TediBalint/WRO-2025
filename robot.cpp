@@ -463,6 +463,7 @@ namespace robot
     // run when you rebuilt the robot and the gyro points in a different direction
     void Robot::calibrate_gyro_sign()
     {
+        Debugger::EnsureDir(Cache::CACHE_DIR_BASE);
         Sound::speak("GyroSignCalibration", true);
 
         leftMotor.run_forever(100);
@@ -543,6 +544,40 @@ namespace robot
 
         sleep(0.033);
     }
+    void Robot::turn_degrees2(int speed, const int degrees, const bool stop)
+    {
+        const int ERROR_MARGIN = 1;
+        
+        ResetPosition();
+        SetRamp(100,100);
+        SetStopAction(MediumMotor::STOP_ACTION_BRAKE);
+
+        int sign = 1;
+        if(speed < 0 || degrees < 0)
+        {
+            sign = -1;
+            speed = abs(speed);
+        }
+        const int target_angle = gyroSensor.get_angle() + abs(degrees) * sign * gyroSensor;
+
+        PIDController pid(50.0, 5.0, 0.5, target_angle);
+        while (true)
+        {
+            const int gyro_diff = target_angle - gyroSensor.get_angle();
+            if(gyro_diff < ERROR_MARGIN)
+            {
+                StopBothMotors();
+                break;
+            }
+            const int speed = static_cast<int>(pid.GetCorrection(static_cast<double>(gyro_diff))) * sign;
+            fprintf(stderr, "diff: %d\tspeed: %d\n", gyro_diff, speed);
+
+            RunBothMotors(-speed, speed);
+        }
+        waitUntilNotMoving2();
+        
+
+    }
     void Robot::turn_to_next_angle(const int speed, const int round_angle, const bool stop)
     {
         TurnToAngle(speed, static_cast<int>(round(static_cast<double>(gyroSensor.get_angle() + round_angle) / round_angle) * round_angle), stop);
@@ -551,7 +586,7 @@ namespace robot
     #pragma region TurnOneWheel
     void Robot::turn_degrees_one_wheel(MediumMotor &motor, const int sign, int speed, int degrees, const bool stop)
     {
-        const int SLOWDOWNDEGREE = min(static_cast<int>( abs(degrees) / 3.0 * 2.65) , 30); // lehet kisebb?
+        const int SLOWDOWNDEGREE = min(static_cast<int>(abs(degrees) / 3.0 * 2.65) , 30); // lehet kisebb?
         const int MIN_SPEED = 55;
         const int ERROR_MARGIN = 1;
 
@@ -593,14 +628,13 @@ namespace robot
         }
         motor.wait_until_not_moving2();
         sleep(0.033);
-        
     }
     #pragma endregion
     #pragma region Forward
     int Robot::prepare_acceleration(int& start_speed, int& max_speed, double& distance_cm)
     {
         ResetPosition();
-        SetRamp(100,150);
+        SetRamp(300,150);
         int sign = 1;
         if(start_speed < 0 || max_speed < 0 || distance_cm < 0)
         {
