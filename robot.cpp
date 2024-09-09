@@ -753,12 +753,14 @@ namespace robot
         int sign = prepare_acceleration(start_speed, max_speed, distance_cm);
         LinearFunction speed_func = LinearFunction::From2PointsMaxSlope(0.0, distance_cm, static_cast<double>(start_speed), static_cast<double>(max_speed), MAX_ACCELERATION);
         PIDController pid(1.5, 0.4, 0.04, target_angle);
+        LinearFunction diff_func(1.0/1000.0, 0);
+
         // PIDController pid(10.0, 1.1, 0.02, target_angle);
 
         while (abs(GetPositionSumCm()) / 2 < distance_cm)
         {
             const double avg_pos = (abs(rightMotor.get_position_cm()) + abs(leftMotor.get_position_cm())) / 2;
-            const int correction = static_cast<int>(pid.GetCorrection(static_cast<double>(GetPositionDiffAngle()))) * sign;
+            const int correction = static_cast<int>(min(1, diff_func.Func(static_cast<double>(GetSpeedAbsAvg()))) * pid.GetCorrection(static_cast<double>(GetPositionDiffAngle()))) * sign;
             const int speed = static_cast<int>(speed_func.Func(avg_pos));
             RunBothMotors(sign * (speed + correction), sign * (speed - correction));
         }
@@ -791,13 +793,14 @@ namespace robot
         LinearFunction speed_func = LinearFunction::From2PointsMaxSlope(0.0, distance_cm - STOP_CM, static_cast<double>(min_speed), static_cast<double>(start_speed), MAX_DECELERATION);
         // PIDController pid(1.0, 0.1, 0.01, target_angle);
         PIDController pid(5.0, 0.1, 0.01, target_angle);
+        LinearFunction diff_func(1.0/1000.0, 0.1);
 
         double avg_cm_left = 20.0;
 
         while (avg_cm_left > STOP_CM)
         {
             avg_cm_left = abs(leftMotor.get_cm_left(distance_cm) + rightMotor.get_cm_left(distance_cm)) / 2;
-            const int diff = static_cast<int>(pid.GetCorrection(static_cast<double>(gyroSensor.get_angle()))) * sign;
+            const int diff = static_cast<int>(min(1, diff_func.Func(GetSpeedAbsAvg())) * (pid.GetCorrection(static_cast<double>(gyroSensor.get_angle())))) * sign;
             const int speed = speed_func.Func(avg_cm_left);
             RunBothMotors(sign * (speed + diff), sign * (speed - diff));
         }

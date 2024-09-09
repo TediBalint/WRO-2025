@@ -1,5 +1,7 @@
 #include "motorcontrol.h"
+#include "ev3fast.h"
 #include <cmath>
+#include <ifstream>
 
 namespace motorcontroll
 {
@@ -92,6 +94,52 @@ namespace motorcontroll
         auto now = std::chrono::steady_clock::now();
         _last_time = now;
         return std::chrono::duration_cast<std::chrono::duration<double>>(now - _last_time).count();
+    }
+#pragma endregion
+#pragma region AdaptiveControl
+    AdaptiveControl::AdaptiveControl(const double kp, const double lr, const double desired_angle)
+    : _KP(kp), _LR(lr), _desired_angle(desired_angle)
+    {
+    }
+    double AdaptiveControl::GetCorrection(const double measured_value)
+    {
+        const double error = _desired_angle - measured_value;
+        _KP += _LR * error;
+        return _KP * error;
+    }
+#pragma endregion
+#pragma region FuzzyControl
+
+    const std::string FUZZY_DIR_BASE = "FUZZY_CACHE";
+
+    FuzzyControl::FuzzyControl(const std::string &file_name)
+    {
+        read_file(ev3fast::Cache::CACHE_DIR_BASE + "/" + FUZZY_DIR_BASE + "/" + file_name);
+    }
+    double FuzzyControl::GetCorrection(const int measured_value)
+    {
+        if(measured_value >= 0)
+        {
+            return _values[measured_value];
+        }
+        return -_values[-measured_value];
+    }
+    void FuzzyControl::read_file(const std::string &file_path)
+    {
+        std::ifstream stream(file_path);
+        if(!stream.is_open())
+        {
+            fprintf(stderr, "WARNING: could not find FUZZY_CONTROL_CACHE in: %s\n", (file_path).c_str());
+            return;
+        }
+        std::string text;
+        while (getline(stream, text))
+        {
+            ev3fast::split(text, ";")
+        }
+        
+
+
     }
 #pragma endregion
 }
