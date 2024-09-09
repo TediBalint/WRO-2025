@@ -463,6 +463,7 @@ namespace robot
     // run when you rebuilt the robot and the gyro points in a different direction
     void Robot::calibrate_gyro_sign()
     {
+        Debugger::EnsureDir(Cache::CACHE_DIR_BASE);
         Sound::speak("GyroSignCalibration", true);
 
         leftMotor.run_forever(100);
@@ -761,6 +762,10 @@ namespace robot
             const int speed = static_cast<int>(speed_func.Func(avg_pos));
             RunBothMotors(sign * (speed + correction), sign * (speed - correction));
         }
+    }
+    void Robot::Acceleration3(int start_speed, int max_speed, double distance_cm, const int target_angle)
+    {
+        
     }
     void Robot::ForwardMiddle2(int speed, double distance_cm, const int target_angle)
     {

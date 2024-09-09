@@ -255,6 +255,7 @@ class Robot : public MoveMotors, public UtilityMotors, public Sensors, public De
 
         void Acceleration(int start_speed, int max_speed, double distance_cm, const int target_angle);
         void Acceleration2(int start_speed, int max_speed, double distance_cm, const int target_angle);
+        void Acceleration3(int start_speed, int max_speed, double distance_cm, const int target_angle);
 
         void ForwardMiddle(int speed, double distance_cm, const int target_angle);
         void ForwardMiddle2(int speed, double distance_cm, const int target_angle);
@@ -265,7 +266,7 @@ class Robot : public MoveMotors, public UtilityMotors, public Sensors, public De
         void ForwardCmToAngle(const int speed, const double distance_cm, const int target_angle, const bool stop = true);
         void ForwardCmToAngle2(const int speed, const double distance_cm, const int target_angle, const bool stop = true);
 
-
+        
 
 
 
