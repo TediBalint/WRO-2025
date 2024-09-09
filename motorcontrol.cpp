@@ -1,7 +1,7 @@
 #include "motorcontrol.h"
 #include "ev3fast.h"
 #include <cmath>
-#include <ifstream>
+#include <fstream>
 
 namespace motorcontroll
 {
@@ -110,13 +110,19 @@ namespace motorcontroll
 #pragma endregion
 #pragma region FuzzyControl
 
-    const std::string FUZZY_DIR_BASE = "FUZZY_CACHE";
+    const std::string FuzzyControl::FUZZY_DIR_BASE = "FUZZY_CACHE";
 
     FuzzyControl::FuzzyControl(const std::string &file_name)
     {
         read_file(ev3fast::Cache::CACHE_DIR_BASE + "/" + FUZZY_DIR_BASE + "/" + file_name);
     }
-    double FuzzyControl::GetCorrection(const int measured_value)
+
+    FuzzyControl::FuzzyControl(const std::vector<int> &values)
+    : _values(values)
+    {
+    }
+
+    double FuzzyControl::GetCorrection(const int measured_value) const
     {
         if(measured_value >= 0)
         {
@@ -135,11 +141,16 @@ namespace motorcontroll
         std::string text;
         while (getline(stream, text))
         {
-            ev3fast::split(text, ";")
+            std::vector<std::string> _split = ev3fast::split(text, ';');
+            const int value = std::stoi(_split[0]);
+            const int index = std::stoi(_split[1]);
+            
+            if(index >= _values.size())
+            {
+                _values.resize(index - _values.size() + 1);
+            }
+            _values[index] = value;
         }
-        
-
-
     }
 #pragma endregion
 }

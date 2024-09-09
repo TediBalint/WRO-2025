@@ -217,16 +217,26 @@ class Robot : public MoveMotors, public UtilityMotors, public Sensors, public De
             const string& grabber_port, const string& lifter_port, 
             const string& gyro_sensor_port
         );
-        inline void TurnLeft(const int speed, const int degrees, const bool stop = true)
+        inline void TurnLeft(int speed, const int degrees, const bool stop = true)
         {
-            turn_degrees(speed, -degrees, stop);
+            int sign = prepare_turn(speed, degrees);
+            if(!stop)
+            {
+                turn_degrees_no_stop(speed, gyroSensor.get_angle() - degrees, sign);
+            }
+            turn_degrees(speed, -degrees, sign);
             stringstream ss;
             ss << "TurnLeft(" << speed << ", " << degrees << ", " << static_cast<int>(stop) << ")\n";
             _func_debugger.DebugText(ss.str());
         }
-        inline void TurnRight(const int speed, const int degrees, const bool stop = true)
+        inline void TurnRight(int speed, const int degrees, const bool stop = true)
         {
-            turn_degrees(speed, degrees, stop);
+            int sign = prepare_turn(speed, degrees);
+            if(!stop)
+            {
+                turn_degrees_no_stop(speed, gyroSensor.get_angle() + degrees, sign);
+            }
+            turn_degrees(speed, degrees, sign);
             stringstream ss;
             ss << "TurnRight(" << speed << ", " << degrees << ", " << static_cast<int>(stop) << ")\n";
             _func_debugger.DebugText(ss.str());
@@ -267,10 +277,6 @@ class Robot : public MoveMotors, public UtilityMotors, public Sensors, public De
         void ForwardCmToAngle2(const int speed, const double distance_cm, const int target_angle, const bool stop = true);
 
         
-
-
-
-
         inline void ForwardCm(const int speed, const double distance_cm, const bool stop = true){ForwardCmToAngle(speed, distance_cm, gyroSensor.get_angle(), stop);}
         inline void ForwardCmRoundAngle(const int speed, const double distance_cm, const bool stop = true, const int round_angle = 90){ForwardCmToAngle(speed, distance_cm, gyroSensor.get_rounded_angle(round_angle),stop);}
 
@@ -284,12 +290,16 @@ class Robot : public MoveMotors, public UtilityMotors, public Sensors, public De
 
         // not tested
 
-        void turn_degrees(int speed, const int degrees, const bool stop);
+        void turn_degrees(int speed, const int degrees, const int sign);
+        void turn_degrees2(int speed, const int degrees, const int sign);
         void turn_to_next_angle(const int speed, const int round_angle, const bool stop);
+
+        void turn_degrees_no_stop(int speed, const int degrees, const int sign);
 
         void turn_degrees_one_wheel(MediumMotor& motor, const int sign, int speed, int degrees, const bool stop);
 
         // returns sign
+        int prepare_turn(int& speed, const int degrees);
         int prepare_acceleration(int& start_speed, int& max_speed, double& distance_cm);
         
         
