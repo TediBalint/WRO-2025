@@ -9,13 +9,14 @@
 #include <cmath>
 #include <thread>
 #include "motorcontrol.h"
+#include <memory>
 
 namespace robot
 {
     using namespace ev3fast;
     using namespace std;
     using namespace math;
-    using namespace motorcontroll;
+    using namespace motorcontrol;
 
 #pragma region MoveMotors
     MoveMotors::MoveMotors(const string& left_motor_port, const string& right_motor_port)
@@ -444,7 +445,7 @@ namespace robot
     )
     : MoveMotors(left_motor_port, right_motor_port), UtilityMotors(grabber_port, lifter_port), 
     Sensors("", "", gyro_sensor_port), Debugger(),
-    _func_debugger(_log_dir_path, "Program.txt")
+    _func_debugger(_log_dir_path, "Program.txt"), _turn_handler(make_unique<TurnLinearSlow>(*this))
     {        
         starting();
     }
@@ -481,7 +482,6 @@ namespace robot
         {   
             stream << "-1\n";
             fprintf(stderr, "calibrated gyro: left is positive\n");
-
         }
         else
         {
@@ -562,7 +562,7 @@ namespace robot
             sign = -1;
             speed = abs(speed);
         }
-        const int target_angle = gyroSensor.get_angle() + abs(degrees) * sign * gyroSensor;
+        const int target_angle = gyroSensor.get_angle() + abs(degrees) * sign;
 
         PIDController pid(50.0, 5.0, 0.5, target_angle);
         while (true)

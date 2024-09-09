@@ -8,12 +8,16 @@
 #include <sstream>
 #include <memory>
 #include <unordered_map>
+#include "movements.h"
 
 using namespace ev3fast;
 using namespace std;
 
 namespace robot
 {
+
+
+class TurnHandler;
 
 class MoveMotors
 {
@@ -288,10 +292,12 @@ class Robot : public MoveMotors, public UtilityMotors, public Sensors, public De
 
         void starting();
 
+        unique_ptr<TurnHandler> _turn_handler;
         // not tested
 
         void turn_degrees(int speed, const int degrees, const int sign);
         void turn_degrees2(int speed, const int degrees, const int sign);
+        void turn_degrees2(int speed, const int degrees, const bool stop);
         void turn_to_next_angle(const int speed, const int round_angle, const bool stop);
 
         void turn_degrees_no_stop(int speed, const int degrees, const int sign);

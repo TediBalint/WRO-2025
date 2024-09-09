@@ -14,7 +14,7 @@
 
 namespace ev3fast
 {
-// arm-linux-gnueabi-g++ -Wno-psabi -o main test.cpp ev3fast.cpp robot.cpp math.cpp motorcontrol.cpp -lpthread
+    //arm-linux-gnueabi-g++ -Wno-psabi -o main Tests/test.cpp ev3fast.cpp robot.cpp math.cpp motorcontrol.cpp movements.cpp -lpthread
 
 
 #pragma region Constants
