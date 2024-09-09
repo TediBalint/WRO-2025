@@ -12,10 +12,10 @@
 #include <condition_variable>
 #include "math.h"
 
-// arm-linux-gnueabi-g++ -Wno-psabi -o main GyroSensorTest.cpp ev3fast.cpp robot.cpp
-
 namespace ev3fast
 {
+// arm-linux-gnueabi-g++ -Wno-psabi -o main test.cpp ev3fast.cpp robot.cpp math.cpp motorcontrol.cpp -lpthread
+
 
 #pragma region Constants
 constexpr int CACHE_SIZE = 10000;
