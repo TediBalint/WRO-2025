@@ -124,8 +124,8 @@ namespace robot
     }
     void UtilityMotors::grab(const int speed_sp, const int hold_speed)
     {
-        grabber_move(0, speed_sp, true);
-        grabberMotor.run_forever(hold_speed);
+        grabber_move(80, -speed_sp, true); // motor direction is not good, spins the other way
+        grabberMotor.run_forever(-hold_speed);
     }
     void UtilityMotors::release(const int position_sp, const int speed_sp, const bool wait)
     {
@@ -432,7 +432,7 @@ namespace robot
     )
     : MoveMotors(left_motor_port, right_motor_port), UtilityMotors(grabber_port, lifter_port), 
     Sensors(left_color_sensor_port, right_color_sensor_port, gyro_sensor_port), Debugger(),
-    _func_debugger(_log_dir_path, "Program.txt")
+    _func_debugger(_log_dir_path, "Program.txt"), _turn_handler(make_unique<TurnLinearSlow>(*this))
     {        
        starting();
     }

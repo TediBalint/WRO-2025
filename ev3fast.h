@@ -137,7 +137,7 @@ class PowerSupply : public Device
 
         void battery_check();
         static PowerSupply battery;
-        static constexpr const double MIN_VOLTAGE = 7.7;
+        static constexpr const double MIN_VOLTAGE = 7.6;
 };
 class Cache
 {
@@ -302,7 +302,7 @@ class Color
         }
         inline bool is_color(int16_t *rgb) const
         {
-            return _red.contains(rgb[0]) && _green.contains(rgb[1]) && _blue.contains(rgb[0]);
+            return _red.contains(rgb[0]) && _green.contains(rgb[1]) && _blue.contains(rgb[2]);
         }
 
         static Color Red;

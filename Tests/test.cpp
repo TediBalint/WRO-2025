@@ -20,7 +20,7 @@ class Test
 {
     public:
         Test()
-        : robot(OUTPUT_B, OUTPUT_C, "", "", INPUT_4)
+        : robot(OUTPUT_B, OUTPUT_C, OUTPUT_A, OUTPUT_D, INPUT_2, INPUT_1, INPUT_4)
         {
         }
 
@@ -181,8 +181,8 @@ class Test
         {
             const int SPEED = 1000;
             const int test_amount = 20;
-            const double lower_bound = 5.0;
-            const double upper_bound = 30.0;
+            const double lower_bound = 24.0;
+            const double upper_bound = 40.0;
 
             random_device rd;
             mt19937 gen(rd());
@@ -242,21 +242,87 @@ class Test
         void CalibrateGyro()
         {
             robot.calibrate_gyro_sign();
-        }  
+        } 
+        void CalibrateColors()
+        {
+            robot.leftColorSensor.calibrate_colors();
+            robot.rightColorSensor.calibrate_colors();
+        }
+        // -21 - 84 grabber
+
+        void GrabberMeres()
+        {
+            while (true)
+            {
+                fprintf(stderr, "position: %d\n", robot.grabberMotor.get_position_angle());
+            }
+        }
+
+        // 406
+        // 300 a kocka
+        void LifterMeres()
+        {
+            while (true)
+            {
+                fprintf(stderr, "position: %d\n", robot.lifterMotor.get_position_angle());
+            }
+        }
+        void ColorMeres()
+        {
+            while (true)
+            {
+                fprintf(stderr, "isRed: %d", robot.leftColorSensor.is_color(Color::Red)); 
+            }
+            
+        }
+        void Feladat()
+        {   
+            const int V = 1000;
+            robot.lift(20, false);
+            robot.leftMotor.run_timed(3000, -400);
+            robot.rightMotor.run_timed(3000, -400);
+            robot.waitUntilNotMoving2();
+            robot.ForwardCm(V, 3);
+            robot.TurnRight(V, 90);
+            Button::ButtonPress();
+            // robot.GoUntilColor(400, robot.leftColorSensor, Color::Red, false);
+            robot.ForwardCm(V, 15);
+            Button::ButtonPress();
+            robot.grab();
+            robot.lift(300);
+            robot.ForwardCm(V, 12);
+            robot.release(0);
+            Button::ButtonPress();
+            robot.lift(70);
+            robot.TurnLeft(V, 70);
+            Button::ButtonPress();
+            robot.ForwardCm(V, 40);
+            Button::ButtonPress();
+            robot.TurnRight(V, 160);
+            Button::ButtonPress();
+            robot.leftMotor.run_timed(3000, -400);
+            robot.rightMotor.run_timed(3000, -400);
+            Button::ButtonPress();
+            robot.TurnRight(V, 90);
+            // robot.GoUntilColor(500, robot.leftColorSensor, Color::Red, false);
+            robot.ForwardCm(V, 15);
+            robot.grab();
+            robot.lift(300);
+            Button::ButtonPress();
+            robot.ForwardCm(V, 12);
+            Button::ButtonPress();
+            robot.release(0);
+            robot.lift(30);
+        }   
 
     private:
         Robot robot;
 };
 
-
-
-
-
- 
-main()
+int main()
 {
     Test test;
-    test.TurnTest();
+    test.Feladat();
     
     return 0;
 }

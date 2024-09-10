@@ -223,27 +223,17 @@ class Robot : public MoveMotors, public UtilityMotors, public Sensors, public De
         );
         inline void TurnLeft(int speed, const int degrees, const bool stop = true)
         {
-            int sign = prepare_turn(speed, degrees);
-            if(!stop)
-            {
-                turn_degrees_no_stop(speed, gyroSensor.get_angle() - degrees, sign);
-            }
-            turn_degrees(speed, -degrees, sign);
-            stringstream ss;
-            ss << "TurnLeft(" << speed << ", " << degrees << ", " << static_cast<int>(stop) << ")\n";
-            _func_debugger.DebugText(ss.str());
+            _turn_handler->TurnLeft(speed, degrees, stop);
+            // stringstream ss;
+            // ss << "TurnLeft(" << speed << ", " << degrees << ", " << static_cast<int>(stop) << ")\n";
+            // _func_debugger.DebugText(ss.str());
         }
         inline void TurnRight(int speed, const int degrees, const bool stop = true)
         {
-            int sign = prepare_turn(speed, degrees);
-            if(!stop)
-            {
-                turn_degrees_no_stop(speed, gyroSensor.get_angle() + degrees, sign);
-            }
-            turn_degrees(speed, degrees, sign);
-            stringstream ss;
-            ss << "TurnRight(" << speed << ", " << degrees << ", " << static_cast<int>(stop) << ")\n";
-            _func_debugger.DebugText(ss.str());
+            _turn_handler->TurnRight(speed, degrees, stop);
+            // stringstream ss;
+            // ss << "TurnRight(" << speed << ", " << degrees << ", " << static_cast<int>(stop) << ")\n";
+            // _func_debugger.DebugText(ss.str());
         }
         inline void TurnLeftOneWheel(const int speed, const int degrees, const bool stop = true)
         {
@@ -260,9 +250,9 @@ class Robot : public MoveMotors, public UtilityMotors, public Sensors, public De
             _func_debugger.DebugText(ss.str());
         }
         // positive is to the right negative is to the left
-        inline void TurnToAngle(const int speed, const int angle, const bool stop = true){turn_degrees(speed, angle - gyroSensor.get_angle(), stop);}
-        inline void TurnToNextAngleLeft(const int speed, const int angle, const bool stop = true){turn_to_next_angle(speed, -angle, stop);}
-        inline void TurnToNextAngleRight(const int speed, const int angle, const bool stop = true){turn_to_next_angle(speed, angle, stop);}
+        inline void TurnToAngle(const int speed, const int target_angle, const bool stop = true){_turn_handler->TurnToAngle(speed, target_angle, stop);}
+        inline void TurnToNextAngleLeft(const int speed, const int angle, const bool stop = true){_turn_handler->TurnToNextAngleLeft(speed, angle, stop);}
+        inline void TurnToNextAngleRight(const int speed, const int angle, const bool stop = true){_turn_handler->TurnToNextAngleRight(speed, angle, stop);}
         
         inline void TurnToAngleWithRightWheel(const int speed, const int angle, const bool stop = true){TurnLeftOneWheel(speed, -(angle - gyroSensor.get_angle()), stop);}
         inline void TurnToAngleWithLeftWheel(const int speed, const int angle, const bool stop = true){TurnLeftOneWheel(speed, angle - gyroSensor.get_angle(), stop);}
@@ -280,9 +270,8 @@ class Robot : public MoveMotors, public UtilityMotors, public Sensors, public De
         void ForwardCmToAngle(const int speed, const double distance_cm, const int target_angle, const bool stop = true);
         void ForwardCmToAngle2(const int speed, const double distance_cm, const int target_angle, const bool stop = true);
 
-        
-        inline void ForwardCm(const int speed, const double distance_cm, const bool stop = true){ForwardCmToAngle(speed, distance_cm, gyroSensor.get_angle(), stop);}
-        inline void ForwardCmRoundAngle(const int speed, const double distance_cm, const bool stop = true, const int round_angle = 90){ForwardCmToAngle(speed, distance_cm, gyroSensor.get_rounded_angle(round_angle),stop);}
+        inline void ForwardCm(const int speed, const double distance_cm, const bool stop = true){ForwardCmToAngle2(speed, distance_cm, gyroSensor.get_angle(), stop);}
+        inline void ForwardCmRoundAngle(const int speed, const double distance_cm, const bool stop = true, const int round_angle = 90){ForwardCmToAngle2(speed, distance_cm, gyroSensor.get_rounded_angle(round_angle),stop);}
 
         void GoUntilColor(const int speed, ColorSensor& color_sensor, const Color color, const bool stop = true);
         void calibrate_gyro_sign();

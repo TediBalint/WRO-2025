@@ -609,7 +609,7 @@ namespace ev3fast
     : _red(red_start, red_end), _green(green_start, green_end), _blue(blue_start, blue_end)
     {
     }
-    Color Color::Red(255, 0,0, 50);
+    Color Color::Red(255, 0, 0, 80);
     Color Color::Blue(0, 0,255, 50);
     Color Color::Green(0, 255, 0, 50);
     Color Color::Grey(128, 128, 128, 20);
@@ -657,6 +657,7 @@ namespace ev3fast
         _blue_max = 300;
         load_col_calib_data();
         load_refl_calib_data();
+        set_mode(MODE_RGB_RAW);
     }
     // ENSURE SENSOR IS IN CORRECT MODE BEFORE CALLING
     //
@@ -743,6 +744,7 @@ namespace ev3fast
     }
     void ColorSensor::calibrate_colors()
     {
+        set_mode(MODE_RGB_RAW);
         Sound::speak("White", true);
         Button::ButtonPress();
         int16_t* raw = get_raw_data();

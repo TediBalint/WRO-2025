@@ -15,23 +15,23 @@ namespace robot
     : _robot(robot)
     {
     }
-    inline void TurnHandler::TurnLeft(const int speed, const int degrees, const bool stop)
+    void TurnHandler::TurnLeft(const int speed, const int degrees, const bool stop)
     {
         turn_degrees(speed, -degrees, stop);
     }
-    inline void TurnHandler::TurnRight(const int speed, const int degrees, const bool stop)
+    void TurnHandler::TurnRight(const int speed, const int degrees, const bool stop)
     {
         turn_degrees(speed, degrees, stop);
     }
-    inline void TurnHandler::TurnToAngle(int speed, int target_angle, bool stop)
+    void TurnHandler::TurnToAngle(int speed, int target_angle, bool stop)
     {
         turn_degrees(speed, target_angle - _robot.gyroSensor.get_angle(), stop);
     }
-    inline void TurnHandler::TurnToNextAngleLeft(const int speed, const int angle, const bool stop)
+    void TurnHandler::TurnToNextAngleLeft(const int speed, const int angle, const bool stop)
     {
         turn_to_next_angle(speed, -angle, stop);
     }
-    inline void TurnHandler::TurnToNextAngleRight(const int speed, const int angle, const bool stop)
+    void TurnHandler::TurnToNextAngleRight(const int speed, const int angle, const bool stop)
     {
         turn_to_next_angle(speed, angle, stop);
     }
@@ -55,15 +55,15 @@ namespace robot
             _robot.RunBothMotors((speed + motor_diff) * sign, (speed - motor_diff) * sign);
         }
     }
-    inline void TurnHandler::turn_to_next_angle(const int speed, const int round_angle, const bool stop)
+    void TurnHandler::turn_to_next_angle(const int speed, const int round_angle, const bool stop)
     {
         TurnToAngle(speed, static_cast<int>(round(static_cast<double>(_robot.gyroSensor.get_angle() + round_angle) / round_angle) * round_angle), stop);
     }
-    inline int TurnHandler::get_target_angle(const int degrees, const int sign)
+    int TurnHandler::get_target_angle(const int degrees, const int sign)
     {
         return _robot.gyroSensor.get_angle() + degrees * sign;
     }
-    inline int TurnHandler::get_gyro_diff(const int target_angle, const int sign)
+    int TurnHandler::get_gyro_diff(const int target_angle, const int sign)
     {
         return (target_angle - _robot.gyroSensor.get_angle()) * sign;
     }
