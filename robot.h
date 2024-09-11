@@ -17,8 +17,6 @@ namespace robot
 {
 
 
-class TurnHandler;
-
 class MoveMotors
 {
     public:
@@ -29,6 +27,7 @@ class MoveMotors
 
         MoveMotors(const string& left_motor_port, const string& right_motor_port);
         void RunBothMotors(const int left_speed, const int right_speed);
+        void RunBothMotors(pair<int, int> speeds);
         void WaitUntilAbsSpeed(const int speed, const int offset = 5) const;
         
         void SetStopAction(const char* stop_action); 
@@ -46,6 +45,7 @@ class MoveMotors
 
         inline int GetPositionSumAngle(){return leftMotor.get_position_angle() + rightMotor.get_position_angle();}
         inline double GetPositionSumCm(){return leftMotor.get_position_cm() + rightMotor.get_position_cm();}
+        inline double GetAbsPositionSumCm(){return std::abs(leftMotor.get_position_cm()) + std::abs(rightMotor.get_position_cm());}
 
         inline int GetPositionDiffAngleAbs() {return std::abs(leftMotor.get_position_angle()) - std::abs(rightMotor.get_position_angle());}
         inline int GetPositionDiffAngle(){return leftMotor.get_position_angle() - rightMotor.get_position_angle();} // might have to * -1
@@ -257,25 +257,36 @@ class Robot : public MoveMotors, public UtilityMotors, public Sensors, public De
         inline void TurnToAngleWithRightWheel(const int speed, const int angle, const bool stop = true){TurnLeftOneWheel(speed, -(angle - gyroSensor.get_angle()), stop);}
         inline void TurnToAngleWithLeftWheel(const int speed, const int angle, const bool stop = true){TurnLeftOneWheel(speed, angle - gyroSensor.get_angle(), stop);}
 
-        void Acceleration(int start_speed, int max_speed, double distance_cm, const int target_angle);
-        void Acceleration2(int start_speed, int max_speed, double distance_cm, const int target_angle);
-        void Acceleration3(int start_speed, int max_speed, double distance_cm, const int target_angle);
+        inline void Acceleration(const int start_speed, const int max_speed, const double distance_cm, const int target_angle){_forward_handler->Acceleration(start_speed, max_speed, distance_cm, target_angle);}
 
-        void ForwardMiddle(int speed, double distance_cm, const int target_angle);
-        void ForwardMiddle2(int speed, double distance_cm, const int target_angle);
+        inline void ForwardMiddle(const int speed, const double distance_cm, const int target_angle){_forward_handler->ForwardMiddle(speed, distance_cm, target_angle);}
 
-        double Deceleration(int start_speed, int min_speed, double distance_cm, const int target_angle, const bool stop = true);
-        void Deceleration2(int start_speed, int min_speed, double distance_cm, const int target_angle, const bool stop = true);
+        inline void Deceleration(const int start_speed, const int min_speed, const double distance_cm, const int target_angle, const bool stop = true){_forward_handler->Deceleration(start_speed, min_speed, distance_cm, target_angle, stop);}
 
-        void ForwardCmToAngle(const int speed, const double distance_cm, const int target_angle, const bool stop = true);
-        void ForwardCmToAngle2(const int speed, const double distance_cm, const int target_angle, const bool stop = true);
+        inline void ForwardCmToAngle(const int speed, const double distance_cm, const int target_angle, const bool stop = true){_forward_handler->ForwardCmToAngle(speed, distance_cm, target_angle, stop);}
 
-        inline void ForwardCm(const int speed, const double distance_cm, const bool stop = true){ForwardCmToAngle2(speed, distance_cm, gyroSensor.get_angle(), stop);}
-        inline void ForwardCmRoundAngle(const int speed, const double distance_cm, const bool stop = true, const int round_angle = 90){ForwardCmToAngle2(speed, distance_cm, gyroSensor.get_rounded_angle(round_angle),stop);}
+        inline void ForwardCm(const int speed, const double distance_cm, const bool stop = true){ForwardCmToAngle(speed, distance_cm, gyroSensor.get_angle(), stop);}
+
+        inline void ForwardCmRoundAngle(const int speed, const double distance_cm, const bool stop = true, const int round_angle = 90)
+        {ForwardCmToAngle(speed, distance_cm, gyroSensor.get_rounded_angle(round_angle), stop);}
 
         void ForwardSecs(const int speed, const double time, const bool calibrate = true);
         void GoUntilColor(const int speed, ColorSensor& color_sensor, const Color color, const bool stop = true);
         void calibrate_gyro_sign();
+
+        template <typename Turn_Handler>
+        void SetTurnHandler() 
+        {
+            static_assert(is_base_of<TurnHandler, Turn_Handler>::value, "SetTurnHandler called with wrong typename: must be derived from TurnHandler");
+            _turn_handler = make_unique<Turn_Handler>(*this);
+        }
+
+        template <typename Forward_Handler>
+        void SetForwardHandler()
+        {
+            static_assert(is_base_of<ForwardHandler, Forward_Handler>::value, "SetForwardHandler called with wrong typename: must be derived from ForwardHandler");
+            _forward_handler = make_unique<Forward_Handler>(*this);
+        }
 
     private:
         Debugger _func_debugger;
@@ -283,22 +294,12 @@ class Robot : public MoveMotors, public UtilityMotors, public Sensors, public De
         void starting();
 
         unique_ptr<TurnHandler> _turn_handler;
+        unique_ptr<ForwardHandler> _forward_handler;
+
         // not tested
-
-        void turn_degrees(int speed, const int degrees, const int sign);
-        void turn_degrees2(int speed, const int degrees, const int sign);
-        void turn_degrees2(int speed, const int degrees, const bool stop);
-        void turn_to_next_angle(const int speed, const int round_angle, const bool stop);
-
-        void turn_degrees_no_stop(int speed, const int degrees, const int sign);
-
+        
         void turn_degrees_one_wheel(MediumMotor& motor, const int sign, int speed, int degrees, const bool stop);
-
-        // returns sign
-        int prepare_turn(int& speed, const int degrees);
-        int prepare_acceleration(int& start_speed, int& max_speed, double& distance_cm);
-        
-        
+          
 };
 
 

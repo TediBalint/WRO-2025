@@ -1,11 +1,16 @@
 #pragma once
 
 #include <cmath>
+#include "math.h"
+#include <utility>
 
 namespace robot
 {
 
 class Robot;
+
+using namespace math;
+using namespace std;
 
 #pragma region Turn
 class TurnHandler
@@ -13,12 +18,12 @@ class TurnHandler
     public:
         TurnHandler(Robot& robot);
         virtual ~TurnHandler() = default;
-        void TurnLeft(const int speed, const int degrees, const bool stop = true);
-        void TurnRight(const int speed, const int degrees, const bool stop = true);
+        inline void TurnLeft(const int speed, const int degrees, const bool stop = true){turn_degrees(speed, -degrees, stop);}
+        inline void TurnRight(const int speed, const int degrees, const bool stop = true){turn_degrees(speed, degrees, stop);}
         void TurnToAngle(int speed, int target_angle, bool stop = true);
 
-        void TurnToNextAngleLeft(const int speed, const int angle, const bool stop = true);
-        void TurnToNextAngleRight(const int speed, const int angle, const bool stop = true);
+        inline void TurnToNextAngleLeft(const int speed, const int angle, const bool stop = true){turn_to_next_angle(speed, -angle, stop);}
+        inline void TurnToNextAngleRight(const int speed, const int angle, const bool stop = true){turn_to_next_angle(speed, angle, stop);}
 
     protected:
 
@@ -28,18 +33,18 @@ class TurnHandler
         void turn_degrees_stop_false(const int speed, const int degrees, const int sign);
         void turn_to_next_angle(const int speed, const int round_angle, const bool stop);
 
-        inline int get_target_angle(const int degrees, const int sign);
-        inline int get_gyro_diff(const int target_angle, const int sign);
+        inline int get_target_angle(const int degrees, const int sign) const;
+        inline int get_gyro_diff(const int target_angle, const int sign) const;
 
         int prepare(int& speed, int& degrees);
         Robot& _robot;
 
 };
 
-class TurnLinearSlow : public TurnHandler
+class TurnLinear : public TurnHandler
 {
     public:
-        TurnLinearSlow(Robot& robot);
+        TurnLinear(Robot& robot);
     protected:
         void turn_signed_degrees(const int speed, const int degrees, const int sign) override;
 
@@ -63,11 +68,15 @@ class ForwardHandler
         virtual void Acceleration(int start_speed, int max_speed, double distance_cm, const int target_angle) = 0;
         virtual void ForwardMiddle(int speed, double distance_cm, const int target_angle) = 0;
         virtual void Deceleration(int start_speed, int min_speed, double distance_cm, const int target_angle, const bool stop) = 0;
-        void ForwardToAngle(const int speed, const double distance_cm, const int target_angle, const bool stop);
+        void ForwardCmToAngle(const int speed, const double distance_cm, const int target_angle, const bool stop);
 
     protected:
         int get_gyro_diff(const int target_angle) const;
         int prepare(int& start_speed, int& max_speed, double& distance_cm);
+
+        LinearFunction get_accel_speed_func(const int start_speed, const int max_speed, const double distance_cm) const;
+        LinearFunction get_decel_speed_func(const int min_speed, const int start_speed, const double distance_cm) const;
+
         void set_start_speed(const int start_speed);
         void set_slow_speed(const int slow_speed);
 
@@ -83,12 +92,14 @@ class ForwardHandler
 
         double _max_acceleration;
         double _max_deceleration;
+        double _stop_cm;
     private:
 
         constexpr static int _DEFAULT_START_SPEED = 60;
         constexpr static int _DEFAULT_SLOW_SPEED = 50;
         constexpr static double _DEFAULT_MAX_ACCELERATION = 150.0;
         constexpr static double _DEFAULT_MAX_DECELERATION = 80.0;
+        constexpr static double _DEFAULT_STOP_CM = 0.2;
         constexpr static double _DEFAULT_IDEAL_DISTANCE = 24.0;
         constexpr static double _DEFAULT_ACCELERATION_DECELERATION_RATIO = 1.0/2.0;
 
@@ -123,7 +134,22 @@ class ForwardLinearControl : public ForwardHandler
         void Acceleration(int start_speed, int max_speed, double distance_cm, const int target_angle) override;
         void ForwardMiddle(int speed, double distance_cm, const int target_angle) override;
         void Deceleration(int start_speed, int min_speed, double distance_cm, const int target_angle, const bool stop) override;
+
     private:
+
+        constexpr static int _GYRO_CORRECTION_THRESHOLD = 5;
+
+        int get_accel_gyro_correction(const int target_angle, LinearFunction& gyro_angle_kp_func, LinearFunction& gyro_rate_kp_func) const;
+        pair<int, int> get_accel_speeds(const int start_speed, const int max_speed, LinearFunction& speed_func, const int gyro_correction, const int sign) const;
+};
+
+class ForwardPIDControl : public ForwardHandler
+{
+    public:
+        ForwardPIDControl(Robot& robot);
+        void Acceleration(int start_speed, int max_speed, double distance_cm, const int target_angle) override;
+        void ForwardMiddle(int speed, double distance_cm, const int target_angle) override;
+        void Deceleration(int start_speed, int min_speed, double distance_cm, const int target_angle, const bool stop) override;
 };
 
 #pragma endregion
