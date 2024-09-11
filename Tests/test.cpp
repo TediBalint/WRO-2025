@@ -275,33 +275,43 @@ class Test
             }
             
         }
+        void ForwardSecTest()
+        {
+            sleep(1);
+            robot.ForwardSecs(-300, 0.5);
+        }
+        void GrabberTest()
+        {
+            robot.grab();
+        }
         void Feladat()
         {   
             const int V = 1000;
             robot.lift(20, false);
-            robot.leftMotor.run_timed(3000, -400);
-            robot.rightMotor.run_timed(3000, -400);
-            robot.waitUntilNotMoving2();
-            robot.ForwardCm(V, 3);
+            robot.ForwardCm(-700, 5, false);
+            robot.ForwardSecs(-500, 1, false);
+            robot.ForwardCm(V, 1);
             robot.TurnRight(V, 90);
-            Button::ButtonPress();
             // robot.GoUntilColor(400, robot.leftColorSensor, Color::Red, false);
-            robot.ForwardCm(V, 15);
+            robot.ForwardCm(V, 16);
             Button::ButtonPress();
             robot.grab();
-            robot.lift(300);
+            robot.lift(320);
             robot.ForwardCm(V, 12);
             robot.release(0);
             Button::ButtonPress();
-            robot.lift(70);
-            robot.TurnLeft(V, 70);
+            robot.lift(10);
+            robot.grab();
+            robot.lift(20);
+            robot.ForwardCm(V, -5);
+            robot.TurnLeftOneWheel(V, 70);                  
             Button::ButtonPress();
             robot.ForwardCm(V, 40);
             Button::ButtonPress();
             robot.TurnRight(V, 160);
             Button::ButtonPress();
-            robot.leftMotor.run_timed(3000, -400);
-            robot.rightMotor.run_timed(3000, -400);
+            robot.ForwardCm(-700, 10, false);
+            robot.ForwardSecs(-500, 1, false);
             Button::ButtonPress();
             robot.TurnRight(V, 90);
             // robot.GoUntilColor(500, robot.leftColorSensor, Color::Red, false);

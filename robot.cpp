@@ -105,6 +105,8 @@ namespace robot
         fprintf(stderr, "leftPosAngle: %d rightPosAngle: %d leftPosCm: %f rightPosCm: %f\n", leftMotor.get_position_angle(), rightMotor.get_position_angle(), leftMotor.get_position_cm(), rightMotor.get_position_cm());
     }
 
+    
+
 #pragma endregion
 #pragma region UtilityMotors
 
@@ -112,6 +114,7 @@ namespace robot
     : grabberMotor(grabber_port), lifterMotor(lifter_port)
     {
         grabberMotor.set_polarity(MediumMotor::POLARITY_INVERSED).set_position_angle(0);
+        // grabberMotor.set_position_angle(0);
         lifterMotor.set_position_angle(0);
     }
     void UtilityMotors::lift(const int position_sp, const bool wait, const int speed_sp)
@@ -124,8 +127,9 @@ namespace robot
     }
     void UtilityMotors::grab(const int speed_sp, const int hold_speed)
     {
-        grabber_move(80, -speed_sp, true); // motor direction is not good, spins the other way
-        grabberMotor.run_forever(-hold_speed);
+        grabber_move(80, speed_sp, true);
+        grabberMotor.run_forever(hold_speed);
+        sleep(1);
     }
     void UtilityMotors::release(const int position_sp, const int speed_sp, const bool wait)
     {
@@ -145,7 +149,7 @@ namespace robot
     }
     void UtilityMotors::grabber_move(const int position_sp, const int speed_sp, const bool wait)
     {
-        grabberMotor.run_to_abs_pos(-position_sp, speed_sp, MediumMotor::STOP_ACTION_HOLD);
+        grabberMotor.run_to_abs_pos(position_sp, speed_sp, MediumMotor::STOP_ACTION_HOLD);
         if(wait)
         {
             grabberMotor.wait_until_not_moving();
@@ -460,7 +464,7 @@ namespace robot
         Led::set_all(0, 128);
         reset();
     }
-
+    
     // run when you rebuilt the robot and the gyro points in a different direction
     void Robot::calibrate_gyro_sign()
     {
@@ -647,6 +651,17 @@ namespace robot
     }
     #pragma endregion
     #pragma region Forward
+    void Robot::ForwardSecs(const int speed, const double time, const bool calibrate)
+    {
+        leftMotor.run_timed(static_cast<int>(time * 1000), speed);
+        rightMotor.run_timed(static_cast<int>(time * 1000), speed);
+        waitUntilNotMoving();
+        waitUntilNotMoving2();
+        if(calibrate)
+        {
+            gyroSensor.calibrate_angle_and_rate();
+        }
+    }
     int Robot::prepare_turn(int &speed, const int degrees)
     {
         ResetPosition();

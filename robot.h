@@ -67,7 +67,7 @@ class MoveMotors
         }
         void PrintMotorSpeedInfo();
         void PrintMotorPositionInfo();
-
+        
     protected:
         void SetSpeedSp(const int left_speed, const int right_speed);
 
@@ -273,6 +273,7 @@ class Robot : public MoveMotors, public UtilityMotors, public Sensors, public De
         inline void ForwardCm(const int speed, const double distance_cm, const bool stop = true){ForwardCmToAngle2(speed, distance_cm, gyroSensor.get_angle(), stop);}
         inline void ForwardCmRoundAngle(const int speed, const double distance_cm, const bool stop = true, const int round_angle = 90){ForwardCmToAngle2(speed, distance_cm, gyroSensor.get_rounded_angle(round_angle),stop);}
 
+        void ForwardSecs(const int speed, const double time, const bool calibrate = true);
         void GoUntilColor(const int speed, ColorSensor& color_sensor, const Color color, const bool stop = true);
         void calibrate_gyro_sign();
 
