@@ -259,7 +259,7 @@ class GyroSensor : public Sensor
         void calibrate_angle_and_rate();
 
         // positive is right negative is left
-        inline int get_angle() 
+        inline int get_angle() const
         {
             return _sign * (get_angle_raw() - _offset);
         }
