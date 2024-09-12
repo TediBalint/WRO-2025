@@ -469,6 +469,7 @@ namespace robot
 
         SetForwardHandler<ForwardLinearControl>();
         SetTurnHandler<TurnLinear>();
+        SetTurnOneWheelHandler<TurnOneWheelLinear>();
 
         Led::set_all(0, 128);
         reset();
@@ -503,54 +504,6 @@ namespace robot
         stream.close();
 
     }
-
-#pragma region TurnOneWheel
-    void Robot::turn_degrees_one_wheel(MediumMotor &motor, const int sign, int speed, int degrees, const bool stop)
-    {
-        const int SLOWDOWNDEGREE = min(static_cast<int>(abs(degrees) / 3.0 * 2.65) , 30); // lehet kisebb?
-        const int MIN_SPEED = 55;
-        const int ERROR_MARGIN = 1;
-
-        motor.reset_position();
-        motor.set_ramp_up_sp(100);
-        motor.set_ramp_down_sp(100);
-        motor.set_stop_action(MediumMotor::STOP_ACTION_COAST);
-
-        int speed_sign = 1;
-        if(speed < 0 || degrees < 0)
-        {
-            speed_sign = -1;
-            degrees = abs(degrees);
-            speed = abs(speed);
-        }
-        const int target_angle = gyroSensor.get_angle() + degrees * sign * speed_sign;
-        if(!stop)
-        {
-            motor.run_forever(speed * speed_sign);
-            while ((target_angle - gyroSensor.get_angle()) * sign * speed_sign > ERROR_MARGIN)
-            {
-            }
-            return;
-        }
-        while ((target_angle - gyroSensor.get_angle()) * speed_sign * sign > SLOWDOWNDEGREE)
-        {
-            motor.run_forever(speed * speed_sign);
-        }
-        LinearFunction func = LinearFunction::From2PointsAbs(static_cast<double>(abs(target_angle - gyroSensor.get_angle())), 0.0,static_cast<double>(motor.get_speed()),static_cast<double>(MIN_SPEED));
-        while (true)
-        {
-            const int gyro_diff = target_angle - gyroSensor.get_angle();
-            if(gyro_diff * sign * speed_sign < ERROR_MARGIN)
-            {
-                motor.stop();
-                break;
-            }
-            motor.run_forever(func.Func(static_cast<double>(abs(gyro_diff))) * speed_sign);
-        }
-        motor.wait_until_not_moving2();
-        sleep(0.033);
-    }
-    #pragma endregion
     #pragma region Forward
     void Robot::ForwardSecs(const int speed, const double time, const bool calibrate)
     {

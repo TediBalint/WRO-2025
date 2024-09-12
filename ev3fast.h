@@ -263,11 +263,10 @@ class GyroSensor : public Sensor
         {
             return _sign * (get_angle_raw() - _offset);
         }
-        // not tested
         inline void calibrate_on_wall(){_offset = _sign * (get_rounded_raw_angle(90) - get_angle_raw());}
 
-        // not tested
-        inline int get_rounded_angle(const int round_to_next_angle) {return std::round(static_cast<double>(get_angle()) / round_to_next_angle) * round_to_next_angle;}
+        inline int get_rounded_angle(const int round_to_next_angle) {return std::round(static_cast<double>(get_angle()) / round_to_next_angle) * round_to_next_angle;} const
+        inline int get_next_angle(const int round_angle){return static_cast<int>(std::round(static_cast<double>(get_angle() + round_angle) / round_angle) * round_angle);} const
         inline int get_sign(){return _sign;}
     };
 class Interval
