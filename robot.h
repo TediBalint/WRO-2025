@@ -267,7 +267,7 @@ class Robot : public MoveMotors, public UtilityMotors, public Sensors, public De
         void SetTurnOneWheelHandler()
         {
             static_assert(is_base_of<TurnOneWheelHandler, Turn_One_Wheel_Handler>::value, "SetTurnOneWheelHandler called with wrong typename: must be derived from TurnOneWheelHandler");
-            _forward_handler = make_unique<Turn_One_Wheel_Handler>(*this);
+            _turn_one_wheel_hander = make_unique<Turn_One_Wheel_Handler>(*this);
         }
         template <typename Forward_Handler>
         void SetForwardHandler()
