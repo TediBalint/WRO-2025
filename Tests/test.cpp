@@ -120,7 +120,7 @@ class Test
         }
         int ForwardTest(const int speed, const int distance_cm)
         {
-            robot.SetForwardHandler<ForwardLinearControl>();
+            robot.SetForwardHandler<ForwardPIDControl>();
             int gyro_abs_error_sum = 0;
             robot.ForwardCmToAngle(speed, distance_cm, 0, true);
             gyro_abs_error_sum += abs(robot.gyroSensor.get_angle());

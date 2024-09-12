@@ -404,7 +404,7 @@ namespace robot
             }
             const int correction = static_cast<int>(min(1.0, correction_weight_func.Func(static_cast<double>(robot.GetSpeedAbsAvg()))) * pid.GetCorrection(static_cast<double>(robot.GetPositionDiffAngle())));
             const int speed = static_cast<int>(speed_func.Func(avg_pos)) * sign;
-            robot.RunBothMotors(speed + correction, speed - correction);
+            robot.RunBothMotors(speed, speed);
         }
         
     }
@@ -435,6 +435,10 @@ namespace robot
             const int correction = static_cast<int>(min(1.0, correction_weight_func.Func(robot.GetSpeedAbsAvg())) * (pid.GetCorrection(static_cast<double>(robot.gyroSensor.get_angle()))));
             const int speed = speed_func.Func(avg_cm_left) * sign;
             robot.RunBothMotors(speed + correction, speed - correction);
+            if(avg_cm_left < _stop_cm)
+            {
+                break;
+            }
         }
         
         if(stop)
