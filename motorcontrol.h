@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-namespace motorcontroll
+namespace motorcontrol
 {
 
 class PIDController

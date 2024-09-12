@@ -20,7 +20,7 @@ class Test
 {
     public:
         Test()
-        : robot(OUTPUT_B, OUTPUT_C, "", "", INPUT_4)
+        : robot(OUTPUT_B, OUTPUT_C, OUTPUT_A, OUTPUT_D, INPUT_2, INPUT_1, INPUT_4)
         {
         }
 
@@ -34,53 +34,6 @@ class Test
             }
             fprintf(stderr, "\n%d\n",i / 3);
             fprintf(stderr, "format: %s mode: %s\n" ,robot.gyroSensor.get_bin_data_format().c_str(), robot.gyroSensor.get_mode().c_str());    
-        }
-        void AccelerationTests()
-        {            
-            const int test_count = 20;
-
-            const double accelerate_cm = 6.0;
-            const double decelerate_cm = 12.0;
-            const double full_cm = accelerate_cm + decelerate_cm;
-            double distance_cm_error_sum_abs = 0.0;
-            double distance_cm_error_sum = 0.0;
-            double biggest_distance_error = 0.0;
-
-            double full_error_cm = 0.0;
-
-            int gyro_error_sum_abs = 0.0;
-            int biggest_gyro_error = 0.0;
-
-            for (int i = 0; i < test_count; i++)
-            {
-                int sign = 1;
-                if(i % 2 == 1)
-                {
-                    sign = -1;
-                }
-                Led::start_movement();
-                robot.Acceleration(sign * 100,sign * 1000, accelerate_cm, 0);
-
-                robot.PrintMotorSpeedInfo();
-
-                const double cm_gone = robot.Deceleration(robot.GetSpeedAvg(), 50, decelerate_cm, 0);
-                Led::end_movement();
-                const double distance_error_cm = abs(cm_gone) - full_cm;
-                const double distance_error_cm_abs = abs(distance_error_cm);
-
-                distance_cm_error_sum += distance_error_cm;
-                distance_cm_error_sum_abs += distance_error_cm_abs;
-                biggest_distance_error = max(distance_error_cm_abs, biggest_distance_error);
-
-                full_error_cm += cm_gone;
-
-                const int gyro_error_abs = abs(robot.gyroSensor.get_angle()); 
-                gyro_error_sum_abs += gyro_error_abs;
-                biggest_gyro_error = max(gyro_error_abs, biggest_gyro_error);
-
-                fprintf(stderr, "gyro_angle: %d\tmotor_pos_diff: %d\tmotor_pos_sum: %f\n\n", robot.gyroSensor.get_angle(), robot.GetPositionDiffAngle(), cm_gone);
-            }
-            fprintf(stderr, "\nfull_error: %f\navrage cm_error_abs = %f\ncm_error_sum: %f\nbiggest cm_error: %f\navrage gyro_error_abs: %f\nbiggest gyro_error_abs: %d\n", full_error_cm, distance_cm_error_sum_abs / test_count, distance_cm_error_sum, biggest_distance_error, static_cast<double>(gyro_error_sum_abs) / test_count, biggest_gyro_error);
         }
         void Forward_EZ()
         {
@@ -110,7 +63,6 @@ class Test
             int left_ramp_down = 500;
             int right_ramp_up = 500;
             int right_ramp_down = 500;
-
 
             for (int i = 0; i < 100; i++)
             {
@@ -168,11 +120,12 @@ class Test
         }
         int ForwardTest(const int speed, const int distance_cm)
         {
+            robot.SetForwardHandler<ForwardPIDControl>();
             int gyro_abs_error_sum = 0;
-            robot.ForwardCmToAngle2(speed, distance_cm, 0, true);
+            robot.ForwardCmToAngle(speed, distance_cm, 0, true);
             gyro_abs_error_sum += abs(robot.gyroSensor.get_angle());
             fprintf(stderr, "(Forward)angle: %d\n", robot.gyroSensor.get_angle());
-            robot.ForwardCmToAngle2(speed, -distance_cm, 0, true);
+            robot.ForwardCmToAngle(speed, -distance_cm, 0, true);
             gyro_abs_error_sum += abs(robot.gyroSensor.get_angle());
             fprintf(stderr, "(Backward)angle: %d\n", robot.gyroSensor.get_angle());
             return gyro_abs_error_sum;
@@ -181,8 +134,8 @@ class Test
         {
             const int SPEED = 1000;
             const int test_amount = 20;
-            const double lower_bound = 5.0;
-            const double upper_bound = 30.0;
+            const double lower_bound = 24.0;
+            const double upper_bound = 40.0;
 
             random_device rd;
             mt19937 gen(rd());
@@ -190,6 +143,9 @@ class Test
             uniform_real_distribution<> dis(lower_bound, upper_bound);
 
             int gyro_abs_error_sum = 0;
+
+            robot.ForwardCm(1000, 10);
+
             for (int i = 0; i < test_amount; i++)
             {
                 double distance = dis(gen);
@@ -242,21 +198,98 @@ class Test
         void CalibrateGyro()
         {
             robot.calibrate_gyro_sign();
-        }  
+        } 
+        void CalibrateColors()
+        {
+            robot.leftColorSensor.calibrate_colors();
+            robot.rightColorSensor.calibrate_colors();
+        }
+        // -21 - 84 grabber
+
+        void GrabberMeres()
+        {
+            while (true)
+            {
+                fprintf(stderr, "position: %d\n", robot.grabberMotor.get_position_angle());
+            }
+        }
+
+        // 406
+        // 300 a kocka
+        void LifterMeres()
+        {
+            while (true)
+            {
+                fprintf(stderr, "position: %d\n", robot.lifterMotor.get_position_angle());
+            }
+        }
+        void ColorMeres()
+        {
+            while (true)
+            {
+                fprintf(stderr, "isRed: %d", robot.leftColorSensor.is_color(Color::Red)); 
+            }
+            
+        }
+        void ForwardSecTest()
+        {
+            sleep(1);
+            robot.SetForwardHandler<ForwardPIDControl>();
+            robot.ForwardSecs(-300, 0.5);
+        }
+        void GrabberTest()
+        {
+            robot.grab();
+        }
+        void Feladat()
+        {   
+            const int V = 1000;
+            robot.lift(20, false);
+            robot.ForwardCm(-700, 5, false);
+            robot.ForwardSecs(-500, 1, false);
+            robot.ForwardCm(V, 1);
+            robot.TurnRight(V, 90);
+            // robot.GoUntilColor(400, robot.leftColorSensor, Color::Red, false);
+            robot.ForwardCm(V, 16);
+            Button::ButtonPress();
+            robot.grab();
+            robot.lift(320);
+            robot.ForwardCm(V, 12);
+            robot.release(0);
+            Button::ButtonPress();
+            robot.lift(10);
+            robot.grab();
+            robot.lift(20);
+            robot.ForwardCm(V, -5);
+            robot.TurnLeftOneWheel(V, 70);                  
+            Button::ButtonPress();
+            robot.ForwardCm(V, 40);
+            Button::ButtonPress();
+            robot.TurnRight(V, 160);
+            Button::ButtonPress();
+            robot.ForwardCm(-700, 10, false);
+            robot.ForwardSecs(-500, 1, false);
+            Button::ButtonPress();
+            robot.TurnRight(V, 90);
+            // robot.GoUntilColor(500, robot.leftColorSensor, Color::Red, false);
+            robot.ForwardCm(V, 15);
+            robot.grab();
+            robot.lift(300);
+            Button::ButtonPress();
+            robot.ForwardCm(V, 12);
+            Button::ButtonPress();
+            robot.release(0);
+            robot.lift(30);
+        }   
 
     private:
         Robot robot;
 };
 
-
-
-
-
- 
-main()
+int main()
 {
     Test test;
-    test.TurnTest();
+    test.ForwardTests();
     
     return 0;
 }

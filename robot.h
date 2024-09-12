@@ -8,12 +8,14 @@
 #include <sstream>
 #include <memory>
 #include <unordered_map>
+#include "movements.h"
 
 using namespace ev3fast;
 using namespace std;
 
 namespace robot
 {
+
 
 class MoveMotors
 {
@@ -25,6 +27,7 @@ class MoveMotors
 
         MoveMotors(const string& left_motor_port, const string& right_motor_port);
         void RunBothMotors(const int left_speed, const int right_speed);
+        void RunBothMotors(pair<int, int> speeds);
         void WaitUntilAbsSpeed(const int speed, const int offset = 5) const;
         
         void SetStopAction(const char* stop_action); 
@@ -42,6 +45,7 @@ class MoveMotors
 
         inline int GetPositionSumAngle(){return leftMotor.get_position_angle() + rightMotor.get_position_angle();}
         inline double GetPositionSumCm(){return leftMotor.get_position_cm() + rightMotor.get_position_cm();}
+        inline double GetAbsPositionSumCm(){return std::abs(leftMotor.get_position_cm()) + std::abs(rightMotor.get_position_cm());}
 
         inline int GetPositionDiffAngleAbs() {return std::abs(leftMotor.get_position_angle()) - std::abs(rightMotor.get_position_angle());}
         inline int GetPositionDiffAngle(){return leftMotor.get_position_angle() - rightMotor.get_position_angle();} // might have to * -1
@@ -63,7 +67,7 @@ class MoveMotors
         }
         void PrintMotorSpeedInfo();
         void PrintMotorPositionInfo();
-
+        
     protected:
         void SetSpeedSp(const int left_speed, const int right_speed);
 
@@ -217,92 +221,69 @@ class Robot : public MoveMotors, public UtilityMotors, public Sensors, public De
             const string& grabber_port, const string& lifter_port, 
             const string& gyro_sensor_port
         );
-        inline void TurnLeft(int speed, const int degrees, const bool stop = true)
-        {
-            int sign = prepare_turn(speed, degrees);
-            if(!stop)
-            {
-                turn_degrees_no_stop(speed, gyroSensor.get_angle() - degrees, sign);
-            }
-            turn_degrees(speed, -degrees, sign);
-            stringstream ss;
-            ss << "TurnLeft(" << speed << ", " << degrees << ", " << static_cast<int>(stop) << ")\n";
-            _func_debugger.DebugText(ss.str());
-        }
-        inline void TurnRight(int speed, const int degrees, const bool stop = true)
-        {
-            int sign = prepare_turn(speed, degrees);
-            if(!stop)
-            {
-                turn_degrees_no_stop(speed, gyroSensor.get_angle() + degrees, sign);
-            }
-            turn_degrees(speed, degrees, sign);
-            stringstream ss;
-            ss << "TurnRight(" << speed << ", " << degrees << ", " << static_cast<int>(stop) << ")\n";
-            _func_debugger.DebugText(ss.str());
-        }
-        inline void TurnLeftOneWheel(const int speed, const int degrees, const bool stop = true)
-        {
-            turn_degrees_one_wheel(rightMotor, -1 ,speed, degrees, stop);
-            stringstream ss;
-            ss << "TurnLeftOneWheel(" << speed << ", " << degrees << ", " << static_cast<int>(stop) <<  ")\n";
-            _func_debugger.DebugText(ss.str());
-        }
-        inline void TurnRightOneWheel(const int speed, const int degrees, const bool stop = true)
-        {
-            turn_degrees_one_wheel(leftMotor, 1 ,speed, degrees, stop);
-            stringstream ss;
-            ss << "TurnRightOneWheel(" << speed << ", " << degrees << ", " << static_cast<int>(stop) << ")\n";
-            _func_debugger.DebugText(ss.str());
-        }
-        // positive is to the right negative is to the left
-        inline void TurnToAngle(const int speed, const int angle, const bool stop = true){turn_degrees(speed, angle - gyroSensor.get_angle(), stop);}
-        inline void TurnToNextAngleLeft(const int speed, const int angle, const bool stop = true){turn_to_next_angle(speed, -angle, stop);}
-        inline void TurnToNextAngleRight(const int speed, const int angle, const bool stop = true){turn_to_next_angle(speed, angle, stop);}
+        // right is positive, left is negative
+
+        inline void TurnLeft(int speed, const int degrees, const bool stop = true) {_turn_handler->TurnLeft(speed, degrees, stop);}
+        inline void TurnRight(int speed, const int degrees, const bool stop = true){_turn_handler->TurnRight(speed, degrees, stop);}
+        inline void TurnToAngle(const int speed, const int target_angle, const bool stop = true){_turn_handler->TurnToAngle(speed, target_angle, stop);}
+        inline void TurnToNextAngleLeft(const int speed, const int angle, const bool stop = true){_turn_handler->TurnToNextAngleLeft(speed, angle, stop);}
+        inline void TurnToNextAngleRight(const int speed, const int angle, const bool stop = true){_turn_handler->TurnToNextAngleRight(speed, angle, stop);}
         
-        inline void TurnToAngleWithRightWheel(const int speed, const int angle, const bool stop = true){TurnLeftOneWheel(speed, -(angle - gyroSensor.get_angle()), stop);}
-        inline void TurnToAngleWithLeftWheel(const int speed, const int angle, const bool stop = true){TurnLeftOneWheel(speed, angle - gyroSensor.get_angle(), stop);}
+        inline void TurnLeftOneWheel(const int speed, const int degrees, const bool stop = true){_turn_one_wheel_hander->TurnLeftOneWheel(speed, degrees, stop);}
+        inline void TurnRightOneWheel(const int speed, const int degrees, const bool stop = true){ _turn_one_wheel_hander->TurnRightOneWheel(speed, degrees, stop);}
 
-        void Acceleration(int start_speed, int max_speed, double distance_cm, const int target_angle);
-        void Acceleration2(int start_speed, int max_speed, double distance_cm, const int target_angle);
-        void Acceleration3(int start_speed, int max_speed, double distance_cm, const int target_angle);
+        inline void TurnToAngleWithRightWheel(const int speed, const int angle, const bool stop = true){_turn_one_wheel_hander->TurnToAngleWithRightWheel(speed, angle, stop);}
+        inline void TurnToAngleWithLeftWheel(const int speed, const int angle, const bool stop = true){_turn_one_wheel_hander->TurnToAngleWithLeftWheel(speed, angle, stop);}
 
-        void ForwardMiddle(int speed, double distance_cm, const int target_angle);
-        void ForwardMiddle2(int speed, double distance_cm, const int target_angle);
+        inline void TurnToNextLeftAngleWithLeftWheel(const int speed, const int round_angle, const bool stop = true){_turn_one_wheel_hander->TurnToNextLeftAngleWithLeftWheel(speed, round_angle, stop);}
+        inline void TurnToNextRightAngleWithLeftWheel(const int speed, const int round_angle, const bool stop = true){_turn_one_wheel_hander->TurnToNextRightAngleWithLeftWheel(speed, round_angle, stop);}
+        inline void TurnToNextLeftAngleWithRightWheel(const int speed, const int round_angle, const bool stop = true){_turn_one_wheel_hander->TurnToNextLeftAngleWithRightWheel(speed, round_angle, stop);}
+        inline void TurnToNextRightAngleWithRightWheel(const int speed, const int round_angle, const bool stop = true){_turn_one_wheel_hander->TurnToNextRightAngleWithRightWheel(speed, round_angle, stop);}
 
-        double Deceleration(int start_speed, int min_speed, double distance_cm, const int target_angle, const bool stop = true);
-        void Deceleration2(int start_speed, int min_speed, double distance_cm, const int target_angle, const bool stop = true);
+        inline void Acceleration(const int start_speed, const int max_speed, const double distance_cm, const int target_angle){_forward_handler->Acceleration(start_speed, max_speed, distance_cm, target_angle);}
 
-        void ForwardCmToAngle(const int speed, const double distance_cm, const int target_angle, const bool stop = true);
-        void ForwardCmToAngle2(const int speed, const double distance_cm, const int target_angle, const bool stop = true);
+        inline void ForwardMiddle(const int speed, const double distance_cm, const int target_angle){_forward_handler->ForwardMiddle(speed, distance_cm, target_angle);}
 
-        
+        inline void Deceleration(const int start_speed, const int min_speed, const double distance_cm, const int target_angle, const bool stop = true){_forward_handler->Deceleration(start_speed, min_speed, distance_cm, target_angle, stop);}
+
+        inline void ForwardCmToAngle(const int speed, const double distance_cm, const int target_angle, const bool stop = true){_forward_handler->ForwardCmToAngle(speed, distance_cm, target_angle, stop);}
+
         inline void ForwardCm(const int speed, const double distance_cm, const bool stop = true){ForwardCmToAngle(speed, distance_cm, gyroSensor.get_angle(), stop);}
-        inline void ForwardCmRoundAngle(const int speed, const double distance_cm, const bool stop = true, const int round_angle = 90){ForwardCmToAngle(speed, distance_cm, gyroSensor.get_rounded_angle(round_angle),stop);}
 
+        inline void ForwardCmRoundAngle(const int speed, const double distance_cm, const bool stop = true, const int round_angle = 90)
+        {ForwardCmToAngle(speed, distance_cm, gyroSensor.get_rounded_angle(round_angle), stop);}
+
+        void ForwardSecs(const int speed, const double time, const bool calibrate = true);
         void GoUntilColor(const int speed, ColorSensor& color_sensor, const Color color, const bool stop = true);
         void calibrate_gyro_sign();
+
+        template <typename Turn_Handler>
+        void SetTurnHandler() 
+        {
+            static_assert(is_base_of<TurnHandler, Turn_Handler>::value, "SetTurnHandler called with wrong typename: must be derived from TurnHandler");
+            _turn_handler = make_unique<Turn_Handler>(*this);
+        }
+        template <typename Turn_One_Wheel_Handler>
+        void SetTurnOneWheelHandler()
+        {
+            static_assert(is_base_of<TurnOneWheelHandler, Turn_One_Wheel_Handler>::value, "SetTurnOneWheelHandler called with wrong typename: must be derived from TurnOneWheelHandler");
+            _forward_handler = make_unique<Turn_One_Wheel_Handler>(*this);
+        }
+        template <typename Forward_Handler>
+        void SetForwardHandler()
+        {
+            static_assert(is_base_of<ForwardHandler, Forward_Handler>::value, "SetForwardHandler called with wrong typename: must be derived from ForwardHandler");
+            _forward_handler = make_unique<Forward_Handler>(*this);
+        }
 
     private:
         Debugger _func_debugger;
 
         void starting();
 
-        // not tested
-
-        void turn_degrees(int speed, const int degrees, const int sign);
-        void turn_degrees2(int speed, const int degrees, const int sign);
-        void turn_to_next_angle(const int speed, const int round_angle, const bool stop);
-
-        void turn_degrees_no_stop(int speed, const int degrees, const int sign);
-
-        void turn_degrees_one_wheel(MediumMotor& motor, const int sign, int speed, int degrees, const bool stop);
-
-        // returns sign
-        int prepare_turn(int& speed, const int degrees);
-        int prepare_acceleration(int& start_speed, int& max_speed, double& distance_cm);
-        
-        
+        unique_ptr<TurnHandler> _turn_handler;
+        unique_ptr<TurnOneWheelHandler> _turn_one_wheel_hander;
+        unique_ptr<ForwardHandler> _forward_handler;          
 };
 
 

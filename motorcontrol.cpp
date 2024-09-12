@@ -3,7 +3,7 @@
 #include <cmath>
 #include <fstream>
 
-namespace motorcontroll
+namespace motorcontrol
 {
 
 

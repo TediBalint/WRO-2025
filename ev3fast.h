@@ -14,7 +14,7 @@
 
 namespace ev3fast
 {
-// arm-linux-gnueabi-g++ -Wno-psabi -o main test.cpp ev3fast.cpp robot.cpp math.cpp motorcontrol.cpp -lpthread
+    // arm-linux-gnueabi-g++ -Wno-psabi -o main Tests/test.cpp ev3fast.cpp robot.cpp math.cpp motorcontrol.cpp movements.cpp -lpthread
 
 
 #pragma region Constants
@@ -137,7 +137,7 @@ class PowerSupply : public Device
 
         void battery_check();
         static PowerSupply battery;
-        static constexpr const double MIN_VOLTAGE = 7.7;
+        static constexpr const double MIN_VOLTAGE = 7.6;
 };
 class Cache
 {
@@ -259,15 +259,14 @@ class GyroSensor : public Sensor
         void calibrate_angle_and_rate();
 
         // positive is right negative is left
-        inline int get_angle() 
+        inline int get_angle() const
         {
             return _sign * (get_angle_raw() - _offset);
         }
-        // not tested
         inline void calibrate_on_wall(){_offset = _sign * (get_rounded_raw_angle(90) - get_angle_raw());}
 
-        // not tested
-        inline int get_rounded_angle(const int round_to_next_angle) {return std::round(static_cast<double>(get_angle()) / round_to_next_angle) * round_to_next_angle;}
+        inline int get_rounded_angle(const int round_to_next_angle) {return std::round(static_cast<double>(get_angle()) / round_to_next_angle) * round_to_next_angle;} const
+        inline int get_next_angle(const int round_angle){return static_cast<int>(std::round(static_cast<double>(get_angle() + round_angle) / round_angle) * round_angle);} const
         inline int get_sign(){return _sign;}
     };
 class Interval
@@ -302,7 +301,7 @@ class Color
         }
         inline bool is_color(int16_t *rgb) const
         {
-            return _red.contains(rgb[0]) && _green.contains(rgb[1]) && _blue.contains(rgb[0]);
+            return _red.contains(rgb[0]) && _green.contains(rgb[1]) && _blue.contains(rgb[2]);
         }
 
         static Color Red;
