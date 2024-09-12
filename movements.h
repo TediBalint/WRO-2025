@@ -110,8 +110,6 @@ class ForwardHandler
         double _ideal_deceleration_distance;
         double _ideal_acceleration_distance;
         double _acceleration_deceleration_ratio;
-
-
         
         double get_acceleration_distance(const double distance, const bool stop) const;
         double get_middle_distance(const double distance, const double acceleration_distance, const bool stop) const;
@@ -136,7 +134,6 @@ class ForwardLinearControl : public ForwardHandler
         void Deceleration(int start_speed, int min_speed, double distance_cm, const int target_angle, const bool stop) override;
 
     private:
-
         constexpr static int _GYRO_CORRECTION_THRESHOLD = 5;
 
         int get_accel_gyro_correction(const int target_angle, LinearFunction& gyro_angle_kp_func, LinearFunction& gyro_rate_kp_func) const;

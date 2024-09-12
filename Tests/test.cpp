@@ -64,7 +64,6 @@ class Test
             int right_ramp_up = 500;
             int right_ramp_down = 500;
 
-
             for (int i = 0; i < 100; i++)
             {
                 int sign = 1;
@@ -121,6 +120,7 @@ class Test
         }
         int ForwardTest(const int speed, const int distance_cm)
         {
+            robot.SetForwardHandler<ForwardLinearControl>();
             int gyro_abs_error_sum = 0;
             robot.ForwardCmToAngle(speed, distance_cm, 0, true);
             gyro_abs_error_sum += abs(robot.gyroSensor.get_angle());
@@ -143,6 +143,9 @@ class Test
             uniform_real_distribution<> dis(lower_bound, upper_bound);
 
             int gyro_abs_error_sum = 0;
+
+            robot.ForwardCm(1000, 10);
+
             for (int i = 0; i < test_amount; i++)
             {
                 double distance = dis(gen);
@@ -231,6 +234,7 @@ class Test
         void ForwardSecTest()
         {
             sleep(1);
+            robot.SetForwardHandler<ForwardPIDControl>();
             robot.ForwardSecs(-300, 0.5);
         }
         void GrabberTest()
@@ -285,7 +289,7 @@ class Test
 int main()
 {
     Test test;
-    test.Feladat();
+    test.ForwardTests();
     
     return 0;
 }
