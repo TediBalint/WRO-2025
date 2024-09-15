@@ -580,5 +580,22 @@ namespace robot
 #pragma endregion
 #pragma endregion
 
+#pragma region MovementTests
+    MovementTester::MovementTester(Robot &robot)
+    : _robot(robot)
+    {
+    }
+#pragma region TurnOneWheelTests
+    TurnOneWheelGyroTest::TurnOneWheelGyroTest(Robot &robot)
+    : MovementTester(robot)
+    {
+    }
+    void TurnOneWheelGyroTest::test_movement()
+    {
+        
+        _robot.TurnLeftOneWheel()
+    }
+#pragma endregion
+#pragma endregion
     
 }

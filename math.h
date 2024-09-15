@@ -3,6 +3,7 @@
 #include <functional>
 #include <vector>
 #include <utility>
+#include <random>
 #include <cmath>
 
 namespace math
@@ -81,4 +82,17 @@ class PowerFunction : public FunctionHolder
 
 
 #pragma endregion
+class Random
+{
+    public:
+        Random();
+        static Random& GetInstance();
+    private:
+        std::random_device _rd;
+        std::mt19937 _gen;
+
+        static Random _instance;
+
+
+};
 }

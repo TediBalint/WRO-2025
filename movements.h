@@ -188,7 +188,31 @@ class ForwardPIDControl : public ForwardHandler
         void Deceleration(int start_speed, int min_speed, double distance_cm, const int target_angle, const bool stop) override;
 };
 
-#pragma endregion
 
+
+#pragma endregion
+#pragma region MovementTests
+class MovementTester
+{
+    public:
+        MovementTester(Robot& robot);
+        inline void Test(const int amount){for (int i = 0; i < amount; i++){test_movement();}}
+    protected:
+        virtual void test_movement() = 0;
+        Robot& _robot;
+};
+
+#pragma region TurnOneWheelTests
+class TurnOneWheelGyroTest : public MovementTester
+{
+    public:
+        TurnOneWheelGyroTest(Robot& robot);
+    protected:
+        void test_movement() override;
+        
+};
+
+#pragma endregion
+#pragma endregion
 
 }

@@ -75,5 +75,11 @@ namespace math
     }
 #pragma endregion
 #pragma endregion
-    
+#pragma region Random
+    Random& Random::GetInstance()
+    {
+        static Random instance;
+        return instance; 
+    }
+#pragma endregion
 }
