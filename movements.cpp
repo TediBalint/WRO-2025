@@ -585,17 +585,46 @@ namespace robot
     : _robot(robot)
     {
     }
+#pragma region MovementTestData
+    void MovementTestData::AddCurrentData(Robot &robot, RobotData target_data)
+    {
+        _data.emblace_back(target_data ,RobotData(robot));        
+    }
+
+    void MovementTestData::Print()
+    {
+        for (RobotData data : _data)
+        {
+            data.Print(data.GetForwardData());
+        }
+     
+    }
+    void MovementTestData::Debug(Robot& robot)
+    {
+        for (RobotData data : _data)
+        {
+            data.Debug(robot, data.GetForwardData());
+        }
+    }
+
+#pragma endregion
 #pragma region TurnOneWheelTests
     TurnOneWheelGyroTest::TurnOneWheelGyroTest(Robot &robot)
     : MovementTester(robot)
     {
     }
-    void TurnOneWheelGyroTest::test_movement()
+    void TurnOneWheelGyroTest::test_movement(const int speed)
     {
-        
-        _robot.TurnLeftOneWheel()
+        MovementTestData data;
+        const int turn_amount = Random::GetInstance().GetInt(5, 90);
+        RobotData target_angle(turn_amount, 0, 0);
+        _robot.TurnLeftOneWheel(speed, turn_amount);
+        _robot.ResetPosition();
+        data.AddCurrentData(_robot, target_angle);
     }
 #pragma endregion
 #pragma endregion
+
     
+
 }

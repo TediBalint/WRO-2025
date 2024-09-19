@@ -110,10 +110,8 @@ namespace robot
     {
         fprintf(stderr, "leftPosAngle: %d rightPosAngle: %d leftPosCm: %f rightPosCm: %f\n", leftMotor.get_position_angle(), rightMotor.get_position_angle(), leftMotor.get_position_cm(), rightMotor.get_position_cm());
     }
-
-    
-
 #pragma endregion
+
 #pragma region UtilityMotors
 
     UtilityMotors::UtilityMotors(const string& grabber_port, const string& lifter_port) 
@@ -295,6 +293,51 @@ namespace robot
         {
             fprintf(stderr, "Error opening file for logging: %s\n", _log_file_path.c_str());
         }
+    }
+#pragma endregion
+
+#pragma region RobotData
+    RobotData::RobotData(const int angle, const int left_motor_angle, const int right_motor_angle)
+    : _angle(angle), _left_position(left_motor_angle), _right_position(right_motor_angle)
+    {
+    }
+    RobotData::RobotData(Robot &robot)
+    {
+        SetData(robot);
+    }
+    void RobotData::SetData(Robot &robot)
+    {
+        _angle = robot.gyroSensor.get_angle();
+        _left_position = robot.leftMotor.get_position_angle();
+        _right_position = robot.rightMotor.get_position_angle();
+    }
+    void RobotData::Print()
+    {
+        fprintf(stderr, "%s", GetDefaultString().c_str());
+    }
+    void RobotData::Print(const string& s)
+    {
+        fprintf(stderr, "%s", s.c_str());
+    }
+    void RobotData::Debug(Debugger &debugger)
+    {
+        debugger.CacheText(GetDefaultString());
+    }
+    void RobotData::Debug(Debugger &debugger, const string& s)
+    {
+        debugger.CacheText(s);
+    }
+    string RobotData::GetDefaultString() const
+    {
+        stringstream ss;
+        ss << "gyro_angle: " << _angle << "left_motor_angle: " << _left_position << "right_motor_angle: " << _right_position << "\n"; 
+        return ss.str();
+    }
+    string RobotData::GetForwardData() const
+    {
+        stringstream ss;
+        ss << "gyro_angle: " << _angle << "motor_angle_diff: " << _left_position - _right_position << "\n";
+        return ss.str();
     }
 #pragma endregion
 #pragma region Sensors

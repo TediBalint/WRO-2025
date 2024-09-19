@@ -87,9 +87,12 @@ class Random
     public:
         Random();
         static Random& GetInstance();
+        int GetInt(const int start, const int end) const;
+        double GetDouble(const double start, const double end) const;
+    
     private:
         std::random_device _rd;
-        std::mt19937 _gen;
+        mutable std::mt19937 _gen;
 
         static Random _instance;
 

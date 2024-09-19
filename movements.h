@@ -4,11 +4,13 @@
 #include "math.h"
 #include <utility>
 #include "ev3fast.h"
+#include <vector>
 
 namespace robot
 {
 
 class Robot;
+class RobotData;
 
 using namespace math;
 using namespace std;
@@ -196,10 +198,20 @@ class MovementTester
 {
     public:
         MovementTester(Robot& robot);
-        inline void Test(const int amount){for (int i = 0; i < amount; i++){test_movement();}}
+        inline void Test(const int amount, const int speed){for (int i = 0; i < amount; i++){test_movement(speed);}}
     protected:
-        virtual void test_movement() = 0;
+        virtual void test_movement(const int speed) = 0;
         Robot& _robot;
+};
+
+class MovementTestData
+{
+    public:
+        void AddCurrentData(Robot& robot, RobotData target_data);
+        void Print();
+        void Debug(Robot& robot);
+    private:
+        vector<pair<RobotData>> _data;
 };
 
 #pragma region TurnOneWheelTests
@@ -208,8 +220,7 @@ class TurnOneWheelGyroTest : public MovementTester
     public:
         TurnOneWheelGyroTest(Robot& robot);
     protected:
-        void test_movement() override;
-        
+        void test_movement(const int speed) override;
 };
 
 #pragma endregion
