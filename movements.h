@@ -194,15 +194,7 @@ class ForwardPIDControl : public ForwardHandler
 
 #pragma endregion
 #pragma region MovementTests
-class MovementTester
-{
-    public:
-        MovementTester(Robot& robot);
-        inline void Test(const int amount, const int speed){for (int i = 0; i < amount; i++){test_movement(speed);}}
-    protected:
-        virtual void test_movement(const int speed) = 0;
-        Robot& _robot;
-};
+
 
 class MovementTestData
 {
@@ -211,7 +203,19 @@ class MovementTestData
         void Print();
         void Debug(Robot& robot);
     private:
-        vector<pair<RobotData>> _data;
+        vector<pair<RobotData, RobotData>> _data;
+};
+
+class MovementTester
+{
+    public:
+        MovementTester(Robot& robot);
+        void Test(const int amount, const int speed);
+
+    protected:
+        virtual void test_movement(const int speed) = 0;
+        Robot& _robot;
+        MovementTestData _movement_test_data;
 };
 
 #pragma region TurnOneWheelTests

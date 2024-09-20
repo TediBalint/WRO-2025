@@ -170,8 +170,8 @@ class RobotData
 
         void Print();
         void Print(const string& s);
-        void Debug(Debugger& debugger);
-        void Debug(Debugger& debugger, const string& s);
+        void Debug(Robot& debugger);
+        void Debug(Robot& debugger, const string& s);
 
         string GetDefaultString() const;
         string GetForwardData() const;

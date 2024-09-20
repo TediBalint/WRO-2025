@@ -319,13 +319,13 @@ namespace robot
     {
         fprintf(stderr, "%s", s.c_str());
     }
-    void RobotData::Debug(Debugger &debugger)
+    void RobotData::Debug(Robot &robot)
     {
-        debugger.CacheText(GetDefaultString());
+        robot.CacheText(GetDefaultString());
     }
-    void RobotData::Debug(Debugger &debugger, const string& s)
+    void RobotData::Debug(Robot &robot, const string& s)
     {
-        debugger.CacheText(s);
+        robot.CacheText(s);
     }
     string RobotData::GetDefaultString() const
     {

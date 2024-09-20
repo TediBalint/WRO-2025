@@ -585,25 +585,38 @@ namespace robot
     : _robot(robot)
     {
     }
+    void MovementTester::Test(const int amount, const int speed)
+    {
+        for (int i = 0; i < amount; i++)
+        {
+            test_movement(speed);
+        }
+        _movement_test_data.Debug(_robot);
+    }
 #pragma region MovementTestData
     void MovementTestData::AddCurrentData(Robot &robot, RobotData target_data)
     {
-        _data.emblace_back(target_data ,RobotData(robot));        
+        _data.emplace_back(target_data ,RobotData(robot));        
     }
 
     void MovementTestData::Print()
     {
-        for (RobotData data : _data)
+        for (pair<RobotData, RobotData> data : _data)
         {
-            data.Print(data.GetForwardData());
+            fprintf(stderr, "begin: ");
+            data.first.Print(data.first.GetForwardData());
+            fprintf(stderr, "end: ");
+            data.second.Print(data.second.GetForwardData());
         }
-     
     }
     void MovementTestData::Debug(Robot& robot)
     {
-        for (RobotData data : _data)
+        for (pair<RobotData, RobotData> data : _data)
         {
-            data.Debug(robot, data.GetForwardData());
+            data.first.Debug(robot, "begin: ");
+            data.first.Debug(robot, data.first.GetForwardData());
+            data.second.Debug(robot, "end: ");
+            data.second.Debug(robot, data.second.GetForwardData());
         }
     }
 
@@ -615,12 +628,11 @@ namespace robot
     }
     void TurnOneWheelGyroTest::test_movement(const int speed)
     {
-        MovementTestData data;
         const int turn_amount = Random::GetInstance().GetInt(5, 90);
-        RobotData target_angle(turn_amount, 0, 0);
+        RobotData target_angle(_robot.gyroSensor.get_angle() + turn_amount, 0, 0);
         _robot.TurnLeftOneWheel(speed, turn_amount);
+        _movement_test_data.AddCurrentData(_robot, target_angle);
         _robot.ResetPosition();
-        data.AddCurrentData(_robot, target_angle);
     }
 #pragma endregion
 #pragma endregion

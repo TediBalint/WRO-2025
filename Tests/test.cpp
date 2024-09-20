@@ -2,11 +2,12 @@
 #include <cstdio>
 #include <iostream>
 #include <ostream>
-#include "../ev3fast.h"
 #include <chrono>
-#include "../robot.h"
 #include <cmath>
 #include <random>
+#include "../ev3fast.h"
+#include "../robot.h"
+#include "../movements.h"
 
 
 
@@ -14,7 +15,6 @@
 using namespace std;
 using namespace ev3fast;
 using namespace robot;
-
 
 class Test
 {
@@ -241,6 +241,11 @@ class Test
         {
             robot.grab();
         }
+        void TestTest()
+        {
+            TurnOneWheelGyroTest tester(robot);
+            tester.Test(10, 1000);
+        }
         void Feladat()
         {   
             const int V = 1000;
@@ -289,7 +294,7 @@ class Test
 int main()
 {
     Test test;
-    test.ForwardTests();
-    
+    test.TestTest();
+
     return 0;
 }
