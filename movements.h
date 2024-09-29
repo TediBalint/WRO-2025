@@ -213,9 +213,12 @@ class MovementTester
         void Test(const int amount, const int speed);
 
     protected:
+        const static string _HEADER_LINE;
+
         virtual void test_movement(const int speed) = 0;
         Robot& _robot;
         MovementTestData _movement_test_data;
+
 };
 
 #pragma region TurnOneWheelTests
@@ -223,8 +226,10 @@ class TurnOneWheelGyroTest : public MovementTester
 {
     public:
         TurnOneWheelGyroTest(Robot& robot);
-    protected:
+    private:
         void test_movement(const int speed) override;
+        void test_left_turn(const int speed);
+        void test_right_turn(const int speed);
 };
 
 #pragma endregion

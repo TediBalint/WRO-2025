@@ -174,7 +174,6 @@ class RobotData
         void Debug(Robot& debugger, const string& s);
 
         string GetDefaultString() const;
-        string GetForwardData() const;
 
     private:
         int _angle;

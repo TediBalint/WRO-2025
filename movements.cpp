@@ -581,12 +581,17 @@ namespace robot
 #pragma endregion
 
 #pragma region MovementTests
+
+    
+    const string MovementTester::_HEADER_LINE = "Target_Gyro_Angle;Target_Left_Position;Target_Right_Position;Gyro_Angle;_Left_Position;Right_Position";
+
     MovementTester::MovementTester(Robot &robot)
     : _robot(robot)
     {
     }
     void MovementTester::Test(const int amount, const int speed)
     {
+        _robot.DebugText(_HEADER_LINE);
         for (int i = 0; i < amount; i++)
         {
             test_movement(speed);
@@ -603,20 +608,20 @@ namespace robot
     {
         for (pair<RobotData, RobotData> data : _data)
         {
-            fprintf(stderr, "begin: ");
-            data.first.Print(data.first.GetForwardData());
-            fprintf(stderr, "end: ");
-            data.second.Print(data.second.GetForwardData());
+            data.first.Print();
+            fprintf(stderr, ";");
+            data.second.Print();
+            fprintf(stderr, "\n");
         }
     }
     void MovementTestData::Debug(Robot& robot)
     {
         for (pair<RobotData, RobotData> data : _data)
         {
-            data.first.Debug(robot, "begin: ");
-            data.first.Debug(robot, data.first.GetForwardData());
-            data.second.Debug(robot, "end: ");
-            data.second.Debug(robot, data.second.GetForwardData());
+            data.first.Debug(robot);
+            robot.DebugText(";");
+            data.second.Debug(robot);
+            robot.DebugText("\n");
         }
     }
 
@@ -628,15 +633,26 @@ namespace robot
     }
     void TurnOneWheelGyroTest::test_movement(const int speed)
     {
-        const int turn_amount = Random::GetInstance().GetInt(5, 90);
-        RobotData target_angle(_robot.gyroSensor.get_angle() + turn_amount, 0, 0);
+        test_left_turn(speed);
+        test_right_turn(speed);
+    }
+    void TurnOneWheelGyroTest::test_left_turn(const int speed)
+    {
+        const int turn_amount = Random::GetInstance().GetInt(15, 90);
+        RobotData target_angle(_robot.gyroSensor.get_angle() + turn_amount * (turn_amount / abs(turn_amount)), turn_amount * MediumMotor::_DEGREE_TO_CM, 0);
         _robot.TurnLeftOneWheel(speed, turn_amount);
+        _movement_test_data.AddCurrentData(_robot, target_angle);
+        _robot.ResetPosition();
+    }
+    void TurnOneWheelGyroTest::test_right_turn(const int speed)
+    {
+        const int turn_amount = Random::GetInstance().GetInt(15, 90);
+        RobotData target_angle(_robot.gyroSensor.get_angle() - turn_amount * (turn_amount / abs(turn_amount)), 0, turn_amount * MediumMotor::_DEGREE_TO_CM);
+        _robot.TurnRightOneWheel(speed, turn_amount);
         _movement_test_data.AddCurrentData(_robot, target_angle);
         _robot.ResetPosition();
     }
 #pragma endregion
 #pragma endregion
-
-    
 
 }

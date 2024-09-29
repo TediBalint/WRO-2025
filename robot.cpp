@@ -321,22 +321,16 @@ namespace robot
     }
     void RobotData::Debug(Robot &robot)
     {
-        robot.CacheText(GetDefaultString());
+        robot.DebugText(GetDefaultString());
     }
     void RobotData::Debug(Robot &robot, const string& s)
     {
-        robot.CacheText(s);
+        robot.DebugText(s);
     }
     string RobotData::GetDefaultString() const
     {
         stringstream ss;
-        ss << "gyro_angle: " << _angle << "left_motor_angle: " << _left_position << "right_motor_angle: " << _right_position << "\n"; 
-        return ss.str();
-    }
-    string RobotData::GetForwardData() const
-    {
-        stringstream ss;
-        ss << "gyro_angle: " << _angle << "motor_angle_diff: " << _left_position - _right_position << "\n";
+        ss  << _angle << ";" << _left_position << ";" << _right_position; 
         return ss.str();
     }
 #pragma endregion
