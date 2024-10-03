@@ -238,7 +238,7 @@ namespace robot
 
         const int target_angle = get_target_angle(degrees, speed_sign, motor_sign);
         
-        motor.run_forever(speed * speed_sign);
+        motor.run_forever(speed * speed_sign * motor_sign);
         while (get_gyro_diff(target_angle, speed_sign, motor_sign) > SLOWDOWNDEGREE)
         {
         }
@@ -638,7 +638,7 @@ namespace robot
     }
     void TurnOneWheelGyroTest::test_left_turn(const int speed)
     {
-        const int turn_amount = Random::GetInstance().GetInt(15, 90);
+        const int turn_amount = Random::GetInstance().GetInt(20, 90);
         RobotData target_angle(_robot.gyroSensor.get_angle() + turn_amount * (turn_amount / abs(turn_amount)), turn_amount * MediumMotor::_DEGREE_TO_CM, 0);
         _robot.TurnLeftOneWheel(speed, turn_amount);
         _movement_test_data.AddCurrentData(_robot, target_angle);
@@ -646,7 +646,7 @@ namespace robot
     }
     void TurnOneWheelGyroTest::test_right_turn(const int speed)
     {
-        const int turn_amount = Random::GetInstance().GetInt(15, 90);
+        const int turn_amount = Random::GetInstance().GetInt(20, 90);
         RobotData target_angle(_robot.gyroSensor.get_angle() - turn_amount * (turn_amount / abs(turn_amount)), 0, turn_amount * MediumMotor::_DEGREE_TO_CM);
         _robot.TurnRightOneWheel(speed, turn_amount);
         _movement_test_data.AddCurrentData(_robot, target_angle);

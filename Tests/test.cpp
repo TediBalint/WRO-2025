@@ -243,6 +243,7 @@ class Test
         }
         void TestTest()
         {
+            robot.SetTurnOneWheelHandler<TurnOneWheelLinear>();
             TurnOneWheelGyroTest tester(robot);
             tester.Test(10, 1000);
         }
@@ -286,6 +287,19 @@ class Test
             robot.release(0);
             robot.lift(30);
         }   
+        void turn_one_wheel_test()
+        {
+            for (int i = 0; i < 10; i++)
+            {
+                robot.TurnRightOneWheel(1000, 90);
+            }
+            
+        }
+        void main_test()
+        {
+            robot.leftMotor.run_forever(500);
+            sleep(5);
+        }
 
     private:
         Robot robot;
