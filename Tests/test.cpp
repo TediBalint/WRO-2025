@@ -45,14 +45,12 @@ class Test
                 robot.RunBothMotors(0,0);
                 robot.waitUntilNotMoving2();
                 robot.StopBothMotors(MediumMotor::STOP_ACTION_COAST);
-                fprintf(stderr, "Angle: %d\n", robot.gyroSensor.get_angle_raw());
                 sleep(0.5);
                 robot.RunBothMotors(-1000,-1000);
                 sleep(1);
                 robot.RunBothMotors(0,0);
                 robot.waitUntilNotMoving2();
                 robot.StopBothMotors(MediumMotor::STOP_ACTION_COAST);   
-                fprintf(stderr, "Angle: %d\n", robot.gyroSensor.get_angle_raw());
             }
         }
         void MotorTests()
@@ -204,6 +202,11 @@ class Test
             robot.leftColorSensor.calibrate_colors();
             robot.rightColorSensor.calibrate_colors();
         }
+        void Calibrate()
+        {
+            CalibrateGyro();
+            CalibrateColors();
+        }
         // -21 - 84 grabber
 
         void GrabberMeres()
@@ -300,7 +303,40 @@ class Test
             robot.leftMotor.run_forever(500);
             sleep(5);
         }
-
+        void forwardGatya(const int speed, const double cm)
+        {
+            robot.SetRamp(750,500);
+            robot.leftMotor.run_forever(speed);
+            robot.rightMotor.run_forever(speed);
+            while (robot.GetAbsPositionSumCm() < cm * 2)
+            {
+            }
+            robot.StopBothMotors(MediumMotor::STOP_ACTION_BRAKE);
+            robot.waitUntilNotMoving2();
+            
+        }
+        void bemutato1()
+        {
+            robot.SetForwardHandler<ForwardLinearControl>();
+            robot.ForwardCm(1000, 30.0);
+            robot.GoUntilColor(1000, robot.leftColorSensor,Color::White);
+            robot.lift(300, true, 500);
+        }
+        void debugColor()
+        {
+            while (true)
+            {
+                robot.leftColorSensor.print_rgb();
+            }
+        }
+        void ledGenyo()
+        {
+            for (int i = 0; i < 100; i++)
+            {
+                Led::set_all((i * 10) % 250, 250 - ((i * 10) % 250));
+                sleep(0.05);
+            }
+        }
     private:
         Robot robot;
 };
