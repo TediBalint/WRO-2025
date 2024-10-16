@@ -303,7 +303,7 @@ class Test
             robot.leftMotor.run_forever(500);
             sleep(5);
         }
-        void forwardGatya(const int speed, const double cm)
+        void forwardIfNotGood(const int speed, const double cm)
         {
             robot.SetRamp(750,500);
             robot.leftMotor.run_forever(speed);
@@ -329,7 +329,7 @@ class Test
                 robot.leftColorSensor.print_rgb();
             }
         }
-        void ledGenyo()
+        void ledShow()
         {
             for (int i = 0; i < 100; i++)
             {
