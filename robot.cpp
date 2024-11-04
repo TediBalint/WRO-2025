@@ -13,13 +13,9 @@
 
 namespace robot
 {
-    using namespace ev3fast;
-    using namespace std;
-    using namespace math;
-    using namespace motorcontrol;
 
 #pragma region MoveMotors
-    MoveMotors::MoveMotors(const string& left_motor_port, const string& right_motor_port)
+    MoveMotors::MoveMotors(const std::string& left_motor_port, const std::string& right_motor_port)
     : leftMotor(left_motor_port), rightMotor(right_motor_port)
     {
         Cache::make_int_char_cache_table(SPEED_CACHE_SIZE);
@@ -33,7 +29,7 @@ namespace robot
         leftMotor.run_forever();
         rightMotor.run_forever();
     }
-    void MoveMotors::RunBothMotors(pair<int, int> speeds)
+    void MoveMotors::RunBothMotors(std::pair<int, int> speeds)
     {
         SetSpeedSp(speeds.first, speeds.second);
         leftMotor.run_forever();
@@ -79,7 +75,7 @@ namespace robot
     }
     void MoveMotors::TurnAnglesLeft(int amount, int speed)
     {
-        SetStopAction(MediumMotor::STOP_ACTION_HOLD);
+        SetStopAction(ev3fast::MediumMotor::STOP_ACTION_HOLD);
         RunBothMotors(-1 * speed, speed);
         while (abs(GetPositionDiffAngle()) < amount)
         {
@@ -114,16 +110,16 @@ namespace robot
 
 #pragma region UtilityMotors
 
-    UtilityMotors::UtilityMotors(const string& grabber_port, const string& lifter_port) 
+    UtilityMotors::UtilityMotors(const std::string& grabber_port, const std::string& lifter_port) 
     : grabberMotor(grabber_port), lifterMotor(lifter_port)
     {
-        grabberMotor.set_polarity(MediumMotor::POLARITY_INVERSED).set_position_angle(0);
+        grabberMotor.set_polarity(ev3fast::MediumMotor::POLARITY_INVERSED).set_position_angle(0);
         // grabberMotor.set_position_angle(0);
         lifterMotor.set_position_angle(0);
     }
     void UtilityMotors::lift(const int position_sp, const bool wait, const int speed_sp)
     {
-        lifterMotor.run_to_abs_pos(-position_sp, speed_sp, MediumMotor::STOP_ACTION_HOLD);
+        lifterMotor.run_to_abs_pos(-position_sp, speed_sp, ev3fast::MediumMotor::STOP_ACTION_HOLD);
         if(wait)
         {
             lifterMotor.wait_until_not_moving();
@@ -148,12 +144,12 @@ namespace robot
         // lifterMotor.wait_until_not_moving();
         lifterMotor.set_position_angle(0); // 14 volt ????
         grabberMotor.set_position_angle(0); // - 20 volt ????
-        grabberMotor.stop(MediumMotor::STOP_ACTION_COAST);
-        lifterMotor.stop(MediumMotor::STOP_ACTION_COAST);
+        grabberMotor.stop(ev3fast::MediumMotor::STOP_ACTION_COAST);
+        lifterMotor.stop(ev3fast::MediumMotor::STOP_ACTION_COAST);
     }
     void UtilityMotors::grabber_move(const int position_sp, const int speed_sp, const bool wait)
     {
-        grabberMotor.run_to_abs_pos(position_sp, speed_sp, MediumMotor::STOP_ACTION_HOLD);
+        grabberMotor.run_to_abs_pos(position_sp, speed_sp, ev3fast::MediumMotor::STOP_ACTION_HOLD);
         if(wait)
         {
             grabberMotor.wait_until_not_moving();
@@ -171,7 +167,7 @@ namespace robot
         open_file();
         DebugText("Log Started\n");
     }
-    Debugger::Debugger(const string& log_dir_path, const string &file_name) 
+    Debugger::Debugger(const std::string& log_dir_path, const std::string &file_name) 
     : _log_dir_path(log_dir_path), _log_file_path(log_dir_path + "/" + file_name)
     {
         ensure_log_dir();
@@ -190,7 +186,7 @@ namespace robot
             out_file.close();
         }
     }
-    void Debugger::DebugText(const string &text)
+    void Debugger::DebugText(const std::string &text)
     {
         if (!out_file.is_open()) 
         {
@@ -200,7 +196,7 @@ namespace robot
 
         out_file.close();
     }
-    void Debugger::CacheText(const string &text)
+    void Debugger::CacheText(const std::string &text)
     {
         _cache += text;
         if(text.length() > MAX_CACHE_SIZE)
@@ -208,14 +204,14 @@ namespace robot
             DebugCachedText();
         }
     }
-    string Debugger::DebugCachedText()
+    std::string Debugger::DebugCachedText()
     {
-        string tmp = _cache;
+        std::string tmp = _cache;
         DebugText(_cache);
         _cache = "";
         return tmp;
     }
-    void Debugger::EnsureDir(const string &dir_name)
+    void Debugger::EnsureDir(const std::string &dir_name)
     {
         if (!directory_exists(dir_name)) 
         {
@@ -233,7 +229,7 @@ namespace robot
     {
         EnsureDir(LOG_DIR);
     }
-    bool Debugger::directory_exists(const string &path)
+    bool Debugger::directory_exists(const std::string &path)
     {
         struct stat info;
         if (stat(path.c_str(), &info) != 0) {
@@ -253,9 +249,9 @@ namespace robot
         }
         return false;
     }
-    string Debugger::get_log_dir_path() const
+    std::string Debugger::get_log_dir_path() const
     {
-        vector<string> logFiles;
+        std::vector<std::string> logFiles;
         DIR *dir;
         struct dirent *ent;
         if ((dir = opendir(LOG_DIR)) != nullptr) 
@@ -279,16 +275,16 @@ namespace robot
         if (!logFiles.empty()) 
         {
             sort(logFiles.begin(), logFiles.end());
-            string lastLogFile = logFiles.back();
+            std::string lastLogFile = logFiles.back();
             i = stoi(lastLogFile.substr(4, 3)) + 1;
         }
-        string logDirName = string(LOG_DIR) + "/log_" + to_string(i).insert(0, 3 - to_string(i).length(), '0');
+        std::string logDirName = string(LOG_DIR) + "/log_" + to_string(i).insert(0, 3 - to_string(i).length(), '0');
 
         return logDirName;
     }
     void Debugger::open_file()
     {
-        out_file.open(_log_file_path, ios::out | ios::app);
+        out_file.open(_log_file_path, std::ios::out | std::ios::app);
         if (!out_file) 
         {
             fprintf(stderr, "Error opening file for logging: %s\n", _log_file_path.c_str());
@@ -315,7 +311,7 @@ namespace robot
     {
         fprintf(stderr, "%s", GetDefaultString().c_str());
     }
-    void RobotData::Print(const string& s)
+    void RobotData::Print(const std::string& s)
     {
         fprintf(stderr, "%s", s.c_str());
     }
@@ -323,13 +319,13 @@ namespace robot
     {
         robot.DebugText(GetDefaultString());
     }
-    void RobotData::Debug(Robot &robot, const string& s)
+    void RobotData::Debug(Robot &robot, const std::string& s)
     {
         robot.DebugText(s);
     }
-    string RobotData::GetDefaultString() const
+    std::string RobotData::GetDefaultString() const
     {
-        stringstream ss;
+        std::stringstream ss;
         ss  << _angle << ";" << _left_position << ";" << _right_position; 
         return ss.str();
     }
