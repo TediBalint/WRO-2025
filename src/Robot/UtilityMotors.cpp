@@ -1,0 +1,48 @@
+namespace Robot
+{
+    UtilityMotors::UtilityMotors(const std::string& grabber_port, const std::string& lifter_port) 
+    : grabberMotor(grabber_port), lifterMotor(lifter_port)
+    {
+        grabberMotor.set_polarity(ev3fast::MediumMotor::POLARITY_INVERSED).set_position_angle(0);
+        // grabberMotor.set_position_angle(0);
+        lifterMotor.set_position_angle(0);
+    }
+    void UtilityMotors::lift(const int position_sp, const bool wait, const int speed_sp)
+    {
+        lifterMotor.run_to_abs_pos(-position_sp, speed_sp, ev3fast::MediumMotor::STOP_ACTION_HOLD);
+        if(wait)
+        {
+            lifterMotor.wait_until_not_moving();
+        }
+    }
+    void UtilityMotors::grab(const int speed_sp, const int hold_speed)
+    {
+        grabber_move(80, speed_sp, true);
+        grabberMotor.run_forever(hold_speed);
+        sleep(1);
+    }
+    void UtilityMotors::release(const int position_sp, const int speed_sp, const bool wait)
+    {
+        grabberMotor.stop();
+        grabber_move(position_sp, speed_sp, wait);
+    }
+    void UtilityMotors::reset()
+    {
+        // grabberMotor.run_timed(1000, 300);
+        // grabberMotor.wait_until_not_moving();
+        // lifterMotor.run_timed(1000, 300);
+        // lifterMotor.wait_until_not_moving();
+        lifterMotor.set_position_angle(0); // 14 volt ????
+        grabberMotor.set_position_angle(0); // - 20 volt ????
+        grabberMotor.stop(ev3fast::MediumMotor::STOP_ACTION_COAST);
+        lifterMotor.stop(ev3fast::MediumMotor::STOP_ACTION_COAST);
+    }
+    void UtilityMotors::grabber_move(const int position_sp, const int speed_sp, const bool wait)
+    {
+        grabberMotor.run_to_abs_pos(position_sp, speed_sp, ev3fast::MediumMotor::STOP_ACTION_HOLD);
+        if(wait)
+        {
+            grabberMotor.wait_until_not_moving();
+        }
+    }
+}
