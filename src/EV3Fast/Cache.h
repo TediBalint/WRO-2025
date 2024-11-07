@@ -1,8 +1,9 @@
 #pragma once
 
-#include <cstring>
-#include <vector>
-
+#include <string>   
+#include <vector>   
+#include <utility>
+  
 namespace ev3fast
 {
     class Cache

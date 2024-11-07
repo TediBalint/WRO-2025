@@ -1,3 +1,6 @@
+#ifndef INTERVAL_H
+#define INTERVAL_H
+
 namespace ev3fast
 {
     class Interval
@@ -15,3 +18,5 @@ namespace ev3fast
             }
     };
 }
+
+#endif //INTERVAL_H

@@ -1,3 +1,10 @@
+#ifndef BUTTON_H
+#define BUTTON_H
+
+#include <vector>       
+#include <memory>        
+#include <functional> 
+
 namespace ev3fast
 {
     class Button
@@ -21,7 +28,7 @@ namespace ev3fast
             static bool process_all();
 
             inline static void ButtonPress()
-            {   
+            {
                 while (!enter.pressed())
                 {
                 }
@@ -43,3 +50,5 @@ namespace ev3fast
             std::shared_ptr<file_descriptor> _fd;
     };
 }
+
+#endif // BUTTON_H

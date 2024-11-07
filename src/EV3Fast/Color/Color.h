@@ -1,3 +1,9 @@
+#ifndef COLOR_H
+#define COLOR_H
+
+#include <cstdint>
+#include "Interval.h" 
+
 namespace ev3fast
 {
     class Color
@@ -29,3 +35,5 @@ namespace ev3fast
             static Color Black;
     };
 }
+
+#endif //COLOR_H

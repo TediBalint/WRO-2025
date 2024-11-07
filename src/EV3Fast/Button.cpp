@@ -1,3 +1,13 @@
+#include "Button.h"  
+#include <iostream>        
+#include <array>        
+#include <algorithm>    
+
+#include <fcntl.h>       
+#include <unistd.h>      
+#include <sys/ioctl.h>  
+#include <linux/input.h>
+
 namespace ev3fast
 {
     static const int bits_per_long = sizeof(long) * 8;
