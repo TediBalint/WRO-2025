@@ -1,4 +1,10 @@
 #include "Lcd.h"
+#include <fcntl.h>     
+#include <sys/mman.h>  
+#include <sys/ioctl.h>
+#include <unistd.h>    
+#include <cstdio>     
+#include <cstdlib> 
 
 namespace ev3fast
 {

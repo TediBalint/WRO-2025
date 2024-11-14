@@ -12,7 +12,7 @@ namespace ev3fast
             const Interval _red;
             const Interval _green;
             const Interval _blue;
-        
+            
         public:
             Color(const Interval red, const Interval green, const Interval blue);
             Color(const int red, const int green, const int blue, const int offset);

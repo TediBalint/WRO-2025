@@ -1,3 +1,12 @@
+#ifndef CACHEDFUNCTION_H
+#define CACHEDFUNCTION_H
+
+#include <vector>     
+#include <utility>
+#include <functional>
+#include <cmath>
+#include "FunctionHolder.h"
+
 namespace MathFunctions
 {
     class CachedFunction : public FunctionHolder
@@ -26,3 +35,5 @@ namespace MathFunctions
             
     };
 }
+
+#endif // CACHEDFUNCTION_H

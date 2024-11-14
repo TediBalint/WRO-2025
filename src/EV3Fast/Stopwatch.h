@@ -1,3 +1,8 @@
+#ifndef STOPWATCH_H
+#define STOPWATCH_H
+
+#include <chrono>  
+
 namespace ev3fast
 {
     class Stopwatch 
@@ -16,3 +21,5 @@ namespace ev3fast
             std::chrono::duration<double> elapsed;
     };
 }
+
+#endif // STOPWATCH_H

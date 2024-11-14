@@ -1,4 +1,11 @@
-#include "Gyrosensor.h"
+#include "GyroSensor.h"
+#include <unistd.h>  
+#include <cstdio>    
+#include <cstdlib> 
+#include "EV3Fast/Cache.h"
+#include "EV3Fast/Sound.h"
+#include "EV3Fast/Button.h"
+
 
 namespace ev3fast
 {

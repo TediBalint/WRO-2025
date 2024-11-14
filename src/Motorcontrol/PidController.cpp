@@ -1,6 +1,6 @@
 #include "PidController.h"
 
-namespace motorcontrol
+namespace MotorControl
 {
     PIDController::PIDController(const double kp, const double ki, const double kd, const double desired_angle)
     : _KP(kp), _KI(ki), _KD(kd), _desired_angle(desired_angle)

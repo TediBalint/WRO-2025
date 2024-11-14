@@ -1,3 +1,13 @@
+#ifndef LED_H
+#define LED_H
+
+#include <string> 
+#include <map>       
+#include <set>
+#include "EV3Fast/Funcs.h"
+#include "EV3Fast/Device.h"
+#include "EV3Fast/Cache.h"
+
 namespace ev3fast
 {
     class Led : public Device
@@ -82,3 +92,5 @@ namespace ev3fast
             
     };
 }
+
+#endif // LED_H

@@ -1,4 +1,19 @@
+#ifndef DEVICE_H
+#define DEVICE_H
+
 #include <map>
+#include <string>
+#include <set>
+#include <stdexcept> 
+#include <fstream>   
+#include <iostream>  
+#include <unistd.h>  
+#include <sys/types.h>
+#include <sys/stat.h>
+#include <fcntl.h>  
+#include <cstring>   
+#include <cstdio>    
+#include <dirent.h>  
 
 namespace ev3fast
 {
@@ -37,3 +52,5 @@ namespace ev3fast
     };
 
 }
+
+#endif // DEVICE_H

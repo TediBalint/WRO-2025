@@ -1,4 +1,8 @@
-#include "Colorsensor.h"
+#include "ColorSensor.h"
+#include "EV3Fast/Sound.h"
+#include "EV3Fast/Button.h"
+#include "EV3Fast/Cache.h"
+
 
 namespace ev3fast
 {

@@ -1,5 +1,14 @@
-namespace Robot
+#ifndef FORWARDHANDLER_H
+#define FORWARDHANDLER_H
+
+#include "Robot/Robot.h"          
+#include "Math/Functions/LinearFunction.h"
+
+namespace robot
 {
+    
+    class Robot;
+
     class ForwardHandler
     {
         public:
@@ -14,8 +23,8 @@ namespace Robot
             int get_gyro_diff(const int target_angle) const;
             int prepare(int& start_speed, int& max_speed, double& distance_cm);
 
-            LinearFunction get_accel_speed_func(const int start_speed, const int max_speed, const double distance_cm) const;
-            LinearFunction get_decel_speed_func(const int min_speed, const int start_speed, const double distance_cm) const;
+            MathFunctions::LinearFunction get_accel_speed_func(const int start_speed, const int max_speed, const double distance_cm) const;
+            MathFunctions::LinearFunction get_decel_speed_func(const int min_speed, const int start_speed, const double distance_cm) const;
 
             void set_start_speed(const int start_speed);
             void set_slow_speed(const int slow_speed);
@@ -65,3 +74,5 @@ namespace Robot
             int get_distance_sign(const double distance) const;
     };
 }
+
+#endif // FORWARDHANDLER_H

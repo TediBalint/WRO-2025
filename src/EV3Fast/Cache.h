@@ -1,4 +1,5 @@
-#pragma once
+#ifndef CACHE_H
+#define CACHE_H
 
 #include <string>   
 #include <vector>   
@@ -29,3 +30,5 @@ namespace ev3fast
     };
 
 }
+
+#endif // CACHE_H

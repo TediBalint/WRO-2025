@@ -1,3 +1,9 @@
+#ifndef POWERSUPPLY_H
+#define POWERSUPPLY_H
+
+#include "EV3Fast/Device.h"
+#include "EV3Fast/Funcs.h"
+
 namespace ev3fast
 {
     class PowerSupply : public Device
@@ -56,3 +62,5 @@ namespace ev3fast
             static constexpr const double MIN_VOLTAGE = 7.6;
     };
 }
+
+#endif // !POWERSUPPLY_H

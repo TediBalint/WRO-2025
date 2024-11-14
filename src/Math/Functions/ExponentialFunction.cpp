@@ -1,4 +1,7 @@
 #include "ExponentialFunction.h"
+#include "Math/HelperFuncs.h"    
+#include <cmath>     
+#include <cstdlib>
 
 namespace MathFunctions
 {

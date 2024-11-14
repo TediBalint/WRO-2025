@@ -1,3 +1,9 @@
+#include "Led.h"
+#include <fcntl.h>    
+#include <unistd.h>
+#include <cstdio>
+
+
 namespace ev3fast
 {
     Led::Led(const std::string& name) : Device(name, "/sys/class/leds/", "lego-ev3-led", std::map<std::string, std::set<std::string>>())
@@ -71,3 +77,4 @@ namespace ev3fast
     Led Led::green_right{"led1:green:brick-status"};
 
 }
+

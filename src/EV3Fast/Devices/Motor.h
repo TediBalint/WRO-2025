@@ -1,3 +1,16 @@
+#ifndef MOTOR_H
+#define MOTOR_H
+
+#include <string>
+#include <functional>
+#include <poll.h>
+#include <map>
+#include <set>
+#include <cmath>
+#include "EV3Fast/Device.h"  
+#include "EV3Fast/Cache.h"  
+#include "EV3Fast/Funcs.h"
+
 namespace ev3fast
 {
     class Motor : public Device
@@ -282,3 +295,5 @@ namespace ev3fast
             }
     };
 }
+
+#endif // MOTOR_H

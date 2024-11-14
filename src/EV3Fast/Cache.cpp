@@ -1,7 +1,4 @@
-#include "Cache.h"
-#include <string>
-#include <vector>        
-#include <utility>       
+#include "Cache.h"    
 #include <cstdio>        
 
 namespace ev3fast

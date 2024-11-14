@@ -1,43 +1,46 @@
 #include "RobotFunctionFactory.h"
+#include "RobotTurnFunction.h"
+#include "RobotForwardFunction.h"
+#include <stdexcept>
 
-namespace Robot
+namespace robot
 {
     void RobotFunctionFactory::RegisterFuncs()
     {
-        RobotFunctionFactory::Register("TurnLeft", [](const string& func_string) -> unique_ptr<RobotFunction> 
+        RobotFunctionFactory::Register("TurnLeft", [](const std::string& func_string) -> std::unique_ptr<RobotFunction> 
         {
-            return make_unique<TurnFunc>(func_string);
+            return std::make_unique<RobotTurnFunction>(func_string);
         });
-        RobotFunctionFactory::Register("TurnRight", [](const string& func_string) -> unique_ptr<RobotFunction> 
+        RobotFunctionFactory::Register("TurnRight", [](const std::string& func_string) -> std::unique_ptr<RobotFunction> 
         {
-            return make_unique<TurnFunc>(func_string);
+            return std::make_unique<RobotTurnFunction>(func_string);
         });
-        RobotFunctionFactory::Register("TurnLeftOneWheel", [](const string& func_string) -> unique_ptr<RobotFunction> 
+        RobotFunctionFactory::Register("TurnLeftOneWheel", [](const std::string& func_string) -> std::unique_ptr<RobotFunction> 
         {
-            return make_unique<TurnFunc>(func_string);
+            return std::make_unique<RobotTurnFunction>(func_string);
         });
-        RobotFunctionFactory::Register("TurnRightOneWheel", [](const string& func_string) -> unique_ptr<RobotFunction> 
+        RobotFunctionFactory::Register("TurnRightOneWheel", [](const std::string& func_string) -> std::unique_ptr<RobotFunction> 
         {
-            return make_unique<TurnFunc>(func_string);
+            return std::make_unique<RobotTurnFunction>(func_string);
         });
-        RobotFunctionFactory::Register("ForwardCm", [](const string& func_string) -> unique_ptr<RobotFunction> 
+        RobotFunctionFactory::Register("ForwardCm", [](const std::string& func_string) -> std::unique_ptr<RobotFunction> 
         {
-            return make_unique<ForwardCmGyroFunc>(func_string);
+            return std::make_unique<RobotForwardFunction>(func_string);
         });
-        RobotFunctionFactory::Register("ForwardCmSnap", [](const string& func_string) -> unique_ptr<RobotFunction> 
+        RobotFunctionFactory::Register("ForwardCmSnap", [](const std::string& func_string) -> std::unique_ptr<RobotFunction> 
         {
-            return make_unique<ForwardCmGyroFunc>(func_string);
+            return std::make_unique<RobotForwardFunction>(func_string);
         });
     }
 
-    unique_ptr<RobotFunction> RobotFunctionFactory::Create(const string &func_string)
+    std::unique_ptr<RobotFunction> RobotFunctionFactory::Create(const std::string &func_string)
     {
         size_t pos = func_string.find('(');
-        if (pos == string::npos) 
+        if (pos == std::string::npos) 
         {
-            throw invalid_argument("In robot.cpp/RobotFunctionFactory RegisterFuncs, some func name is wrong (probably forgot to change it)\n");
+            throw std::invalid_argument("In robot.cpp/RobotFunctionFactory RegisterFuncs, some func name is wrong (probably forgot to change it)\n");
         }
-        string name = func_string.substr(0, pos);
+        std::string name = func_string.substr(0, pos);
 
         auto it = GetRegistry().find(name);
         if (it != GetRegistry().end()) {
@@ -46,12 +49,12 @@ namespace Robot
         return nullptr;
     }
 
-    unordered_map<string, function<unique_ptr<RobotFunction>(const string&)>>& RobotFunctionFactory::GetRegistry() 
+    std::unordered_map<std::string, std::function<std::unique_ptr<RobotFunction>(const std::string&)>>& RobotFunctionFactory::GetRegistry() 
     {
-        static unordered_map<string, function<unique_ptr<RobotFunction>(const string&)>> registry;
+        static std::unordered_map<std::string, std::function<std::unique_ptr<RobotFunction>(const std::string&)>> registry;
         return registry;
     }
-    void RobotFunctionFactory::Register(const string& name, function<unique_ptr<RobotFunction>(const string&)> creator) 
+    void RobotFunctionFactory::Register(const std::string& name, std::function<std::unique_ptr<RobotFunction>(const std::string&)> creator) 
     {
         GetRegistry()[name] = creator;
     }

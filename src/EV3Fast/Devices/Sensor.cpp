@@ -1,4 +1,5 @@
-#include "Sensor.cpp"
+#include "Sensor.h"
+#include "EV3Fast/Funcs.h"
 
 namespace ev3fast
 {

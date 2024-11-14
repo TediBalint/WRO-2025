@@ -1,6 +1,7 @@
 #include "RobotData.h"
+#include <sstream>
 
-namespace Robot
+namespace robot
 {
     RobotData::RobotData(const int angle, const int left_motor_angle, const int right_motor_angle)
     : _angle(angle), _left_position(left_motor_angle), _right_position(right_motor_angle)

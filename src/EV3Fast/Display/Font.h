@@ -1,3 +1,6 @@
+#ifndef FONT_H
+#define FONT_H 
+
 namespace ev3fast
 {
     class Font
@@ -22,3 +25,5 @@ namespace ev3fast
             const char* _font;
     };
 }
+
+#endif // !FONT_H

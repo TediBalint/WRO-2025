@@ -1,4 +1,10 @@
-namespace Robot
+#ifndef ROBOTDATA_H
+#define ROBOTDATA_H
+
+#include <string>
+#include "Robot/Robot.h"
+
+namespace robot
 {
     class RobotData
     {
@@ -12,11 +18,11 @@ namespace Robot
             inline int GetRightMotorPoisitonAngle() const {return _right_position;}
 
             void Print();
-            void Print(const string& s);
+            void Print(const std::string& s);
             void Debug(Robot& debugger);
-            void Debug(Robot& debugger, const string& s);
+            void Debug(Robot& debugger, const std::string& s);
 
-            string GetDefaultString() const;
+            std::string GetDefaultString() const;
 
         private:
             int _angle;
@@ -25,3 +31,5 @@ namespace Robot
 
     };
 }
+
+#endif // ROBOTDATA_H

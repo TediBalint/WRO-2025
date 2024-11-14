@@ -1,6 +1,5 @@
 #include "Interval.h"
-#include <cmath>
-
+#include <algorithm>
 
 namespace ev3fast
 {

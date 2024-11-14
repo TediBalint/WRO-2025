@@ -1,4 +1,7 @@
-namespace motorcontrol
+#ifndef ADAPTIVECONTROL_H
+#define ADAPTIVECONTROL_H
+
+namespace MotorControl
 {
     class AdaptiveControl
     {
@@ -12,3 +15,5 @@ namespace motorcontrol
             double _desired_angle;
     };
 }
+
+#endif // ADAPTIVECONTROL_H

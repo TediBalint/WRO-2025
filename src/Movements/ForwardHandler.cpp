@@ -1,6 +1,8 @@
 #include "ForwardHandler.h"
+#include <cmath>    
+#include <cstdio>   
 
-namespace Robot
+namespace robot
 {
     ForwardHandler::ForwardHandler(Robot &robot)
     : _robot(robot)
@@ -49,13 +51,13 @@ namespace Robot
         }
         return sign;
     }
-    LinearFunction ForwardHandler::get_accel_speed_func(const int start_speed, const int max_speed, const double distance_cm) const
+    MathFunctions::LinearFunction ForwardHandler::get_accel_speed_func(const int start_speed, const int max_speed, const double distance_cm) const
     {
-        return LinearFunction::From2PointsMaxSlope(0.0, distance_cm, static_cast<double>(start_speed), static_cast<double>(max_speed), _max_acceleration);
+        return MathFunctions::LinearFunction::From2PointsMaxSlope(0.0, distance_cm, static_cast<double>(start_speed), static_cast<double>(max_speed), _max_acceleration);
     }
-    LinearFunction ForwardHandler::get_decel_speed_func(const int min_speed, const int start_speed, const double distance_cm) const
+    MathFunctions::LinearFunction ForwardHandler::get_decel_speed_func(const int min_speed, const int start_speed, const double distance_cm) const
     {
-        return LinearFunction::From2PointsMaxSlope(0.0, distance_cm - _stop_cm, static_cast<double>(min_speed), static_cast<double>(start_speed), _max_deceleration);
+        return MathFunctions::LinearFunction::From2PointsMaxSlope(0.0, distance_cm - _stop_cm, static_cast<double>(min_speed), static_cast<double>(start_speed), _max_deceleration);
     }
     void ForwardHandler::set_start_speed(const int start_speed)
     {
@@ -102,13 +104,13 @@ namespace Robot
     {
         if(!stop)
         {
-            return min(_ideal_acceleration_distance, abs(distance) * distance / abs(distance));
+            return std::min(_ideal_acceleration_distance, std::abs(distance) * distance / std::abs(distance));
         }
-        else if(abs(distance) >= _ideal_distance)
+        else if(std::abs(distance) >= _ideal_distance)
         {
             return _ideal_acceleration_distance * get_distance_sign(distance);
         }
-        else if(abs(distance) < _ideal_distance)
+        else if(std::abs(distance) < _ideal_distance)
         {
             return get_acceleration_from_ratio(distance);
         }
@@ -117,16 +119,16 @@ namespace Robot
     {
         if(!stop)
         {
-            return (abs(distance) - acceleration_distance) * get_distance_sign(distance);
+            return (std::abs(distance) - acceleration_distance) * get_distance_sign(distance);
         }
         else
         {
-            return (abs(distance) - _ideal_distance) * get_distance_sign(distance);
+            return (std::abs(distance) - _ideal_distance) * get_distance_sign(distance);
         }
     }
     double ForwardHandler::get_deceleartion_distance(const double distance) const
     {
-        if(abs(distance) >= _ideal_distance)
+        if(std::abs(distance) >= _ideal_distance)
         {
             return _ideal_deceleration_distance * get_distance_sign(distance);
         }
@@ -145,8 +147,8 @@ namespace Robot
     }
     void ForwardHandler::update_ideal_accel_decel_distance()
     {
-        _ideal_acceleration_distance = abs(get_acceleration_from_ratio(_ideal_distance));
-        _ideal_deceleration_distance = abs(get_deceleration_from_ratio(_ideal_distance));
+        _ideal_acceleration_distance = std::abs(get_acceleration_from_ratio(_ideal_distance));
+        _ideal_deceleration_distance = std::abs(get_deceleration_from_ratio(_ideal_distance));
     }
     void ForwardHandler::update_acceleration_deceleration_ratio()
     {
@@ -158,6 +160,6 @@ namespace Robot
     }
     int ForwardHandler::get_distance_sign(const double distance) const
     {
-        return distance / abs(distance);
+        return distance / std::abs(distance);
     }
 }

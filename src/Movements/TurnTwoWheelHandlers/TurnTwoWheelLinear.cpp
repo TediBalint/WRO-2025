@@ -1,14 +1,16 @@
-#include "TurnTwoWheelHandler.h"
+#include "TurnTwoWheelLinear.h"
+#include <cmath>
+#include "Math/Functions/LinearFunction.h"
 
-namespace Robot
+namespace robot
 {
     TurnTwoWheelLinear::TurnTwoWheelLinear(Robot &robot)
-    : TurnHandler(robot)
+    : TurnTwoWheelHandler(robot)
     {
     }
     void TurnTwoWheelLinear::turn_signed_degrees(const int speed, const int degrees, const int sign)
     {
-        const int SLOWDOWNDEGREE = min(static_cast<int>(static_cast<double>(degrees) / 3.0 * 2.95), 55);
+        const int SLOWDOWNDEGREE = std::min(static_cast<int>(static_cast<double>(degrees) / 3.0 * 2.95), 55);
         const int MIN_SPEED = 50;
         const int ERROR_MARGIN = 1;
         const double MOTOR_KP = 1.4;
@@ -17,10 +19,10 @@ namespace Robot
 
         while (get_gyro_diff(target_angle, sign) > SLOWDOWNDEGREE)
         {
-            const int motor_diff = static_cast<int>(round(_robot.GetPositionDiffAngleAbs() * MOTOR_KP));
+            const int motor_diff = static_cast<int>(std::round(_robot.GetPositionDiffAngleAbs() * MOTOR_KP));
             _robot.RunBothMotors((speed + motor_diff) * sign, (speed - motor_diff) * -sign);
         }
-        LinearFunction func = LinearFunction::From2PointsAbs(static_cast<double>(abs(get_gyro_diff(target_angle, sign))), 0.0, static_cast<double>(_robot.GetSpeedAbsAvg()), static_cast<double>(MIN_SPEED));
+        MathFunctions::LinearFunction func = MathFunctions::LinearFunction::From2PointsAbs(static_cast<double>(std::abs(get_gyro_diff(target_angle, sign))), 0.0, static_cast<double>(_robot.GetSpeedAbsAvg()), static_cast<double>(MIN_SPEED));
         while (true)
         {
             const int gyro_diff = get_gyro_diff(target_angle, sign);

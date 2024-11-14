@@ -1,16 +1,24 @@
-namespace Robot
+#ifndef MOVEMOTORS_H
+#define MOVEMOTORS_H
+
+#include <string>          
+#include <utility>         
+#include <cmath>            
+#include "EV3Fast/Devices/Motors/MediumMotor.h"    
+
+namespace robot
 {
     class MoveMotors
     {
         public:
             static constexpr int SPEED_CACHE_SIZE = 10000;
 
-            MediumMotor leftMotor;
-            MediumMotor rightMotor;
+            ev3fast::MediumMotor leftMotor;
+            ev3fast::MediumMotor rightMotor;
 
-            MoveMotors(const string& left_motor_port, const string& right_motor_port);
+            MoveMotors(const std::string& left_motor_port, const std::string& right_motor_port);
             void RunBothMotors(const int left_speed, const int right_speed);
-            void RunBothMotors(pair<int, int> speeds);
+            void RunBothMotors(std::pair<int, int> speeds);
             void WaitUntilAbsSpeed(const int speed, const int offset = 5) const;
             
             void SetStopAction(const char* stop_action); 
@@ -56,3 +64,5 @@ namespace Robot
 
     };
 }
+
+#endif // MOVEMOTORS_H

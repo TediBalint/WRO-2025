@@ -1,3 +1,9 @@
+#ifndef SOUND_H
+#define SOUND_H
+
+#include <vector>
+#include <string> 
+
 namespace ev3fast
 {
     class Sound 
@@ -10,3 +16,5 @@ namespace ev3fast
             static void speak(const std::string &text, bool bSynchronous = false);
     };
 }
+
+#endif // SOUND_H

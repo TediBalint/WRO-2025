@@ -1,4 +1,7 @@
 #include "Font.h"
+#include "small_font.xbm"
+#include "normal_font.xbm"
+#include "large_font.xbm"
 
 namespace ev3fast
 {

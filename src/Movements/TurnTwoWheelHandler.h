@@ -1,5 +1,13 @@
-namespace Robot
+#ifndef TURNTWOWHEELHANDLER_H
+#define TURNTWOWHEELHANDLER_H
+
+#include "Robot/Robot.h"      
+#include "Robot/Sensors.h"   
+
+namespace robot
 {
+    class Robot;
+
     class TurnTwoWheelHandler
     {
         public:
@@ -20,11 +28,13 @@ namespace Robot
             void turn_degrees_stop_false(const int speed, const int degrees, const int sign);
             void turn_to_next_angle(const int speed, const int round_angle, const bool stop);
 
-            inline int get_target_angle(const int degrees, const int sign) const;
-            inline int get_gyro_diff(const int target_angle, const int sign) const;
+            int get_target_angle(const int degrees, const int sign) const;
+            int get_gyro_diff(const int target_angle, const int sign) const;
 
             int prepare(int& speed, int& degrees);
             Robot& _robot;
 
     };
 }
+
+#endif // TURNTWOWHEELHANDLER_H

@@ -1,12 +1,23 @@
-namespace Robot
+#ifndef ROBOTFUNCTIONFACTORY_H
+#define ROBOTFUNCTIONFACTORY_H
+
+#include <memory>
+#include <unordered_map>
+#include <string>
+#include "RobotFunction.h"
+#include <functional>
+
+namespace robot
 {
     class RobotFunctionFactory 
     {
         public:
             static void RegisterFuncs();
-            static unique_ptr<RobotFunction> Create(const string& func_string);
+            static std::unique_ptr<RobotFunction> Create(const std::string& func_string);
         private:
-            static unordered_map<string, function<unique_ptr<RobotFunction>(const string&)>>& GetRegistry();
-            static void Register(const string& name, function<unique_ptr<RobotFunction>(const string&)> creator);
+            static std::unordered_map<std::string, std::function<std::unique_ptr<RobotFunction>(const std::string&)>>& GetRegistry();
+            static void Register(const std::string& name, std::function<std::unique_ptr<RobotFunction>(const std::string&)> creator);
     };
 }
+
+#endif // !ROBOTFUNCTIONFACTORY_H

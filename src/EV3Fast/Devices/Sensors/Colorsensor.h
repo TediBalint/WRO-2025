@@ -1,3 +1,13 @@
+#ifndef COLORSENSOR_H
+#define COLORSENSOR_H
+
+#include <string>
+#include <array>
+#include <fstream>
+#include "EV3Fast/Devices/Sensor.h"
+#include "EV3Fast/Color/Color.h"
+
+
 namespace ev3fast
 {
     class ColorSensor : public Sensor
@@ -61,3 +71,5 @@ namespace ev3fast
             void print_rgb() const;   
         };
 }
+
+#endif // COLORSENSOR_H

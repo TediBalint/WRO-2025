@@ -1,6 +1,8 @@
 #include "Debugger.h"
-
-namespace Robot
+#include <iostream>       
+#include <unistd.h> 
+    
+namespace robot
 {
     Debugger::Debugger()
     {
@@ -122,7 +124,7 @@ namespace Robot
             std::string lastLogFile = logFiles.back();
             i = stoi(lastLogFile.substr(4, 3)) + 1;
         }
-        std::string logDirName = string(LOG_DIR) + "/log_" + to_string(i).insert(0, 3 - to_string(i).length(), '0');
+        std::string logDirName = std::string(LOG_DIR) + "/log_" + std::to_string(i).insert(0, 3 - std::to_string(i).length(), '0');
 
         return logDirName;
     }

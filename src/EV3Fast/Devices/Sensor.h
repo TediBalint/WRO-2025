@@ -1,3 +1,17 @@
+#ifndef SENSOR_H
+#define SENSOR_H
+
+#include <string>
+#include <vector>
+#include <unordered_map>
+#include <stdexcept>
+#include <utility>
+#include <fcntl.h>     
+#include <unistd.h>   
+#include <cstring>     
+
+#include "EV3Fast/Device.h"    
+
 namespace ev3fast
 {
     class Sensor : public Device
@@ -58,3 +72,5 @@ namespace ev3fast
         void ensure_mode(const char* mode);
     };
 }
+
+#endif // !SENSOR_H

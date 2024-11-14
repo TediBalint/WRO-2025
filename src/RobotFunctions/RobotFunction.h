@@ -1,17 +1,25 @@
-namespace Robot
+#ifndef ROBOTFUNCTION_H
+#define ROBOTFUNCTION_H
+
+#include <string>
+#include <vector>
+
+namespace robot
 {
     class RobotFunction
     {
         public:
             virtual void Execute() = 0;
-            RobotFunction(const string& func_string);
-            RobotFunction(const string& func, const vector<int>& params);
-            string To_String();
+            RobotFunction(const std::string& func_string);
+            RobotFunction(const std::string& func, const std::vector<int>& params);
+            std::string To_String();
 
         protected:
-            string _func;
-            vector<int> _params;
+            std::string _func;
+            std::vector<int> _params;
         private:
-            void Parse(const string& func_string);
+            void Parse(const std::string& func_string);
     };
 }
+
+#endif // ROBOTFUNCTION_H

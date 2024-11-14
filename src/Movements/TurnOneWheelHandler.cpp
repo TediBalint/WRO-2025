@@ -1,6 +1,7 @@
 #include "TurnOneWheelHandler.h"
+#include <cmath>
 
-namespace Robot
+namespace robot
 {
     TurnOneWheelHandler::TurnOneWheelHandler(Robot &robot)
     : _robot(robot)
@@ -47,7 +48,7 @@ namespace Robot
         TurnToAngleWithRightWheel(speed, _robot.gyroSensor.get_next_angle(round_angle), stop);
     }
 
-    void TurnOneWheelHandler::turn_degrees_one_wheel(MediumMotor &motor, int speed, int degrees, const int motor_sign, const bool stop)
+    void TurnOneWheelHandler::turn_degrees_one_wheel(ev3fast::MediumMotor &motor, int speed, int degrees, const int motor_sign, const bool stop)
     {
         const int speed_sign = prepare(speed, degrees);
         if(stop)
@@ -70,7 +71,7 @@ namespace Robot
         return _robot.gyroSensor.get_angle() + degrees * motor_sign * speed_sign;
     }
 
-    void TurnOneWheelHandler::turn_degrees_stop_false(MediumMotor &motor, const int speed, const int degrees, const int speed_sign, const int motor_sign)
+    void TurnOneWheelHandler::turn_degrees_stop_false(ev3fast::MediumMotor &motor, const int speed, const int degrees, const int speed_sign, const int motor_sign)
     {
         const int target_angle = get_target_angle(degrees, speed_sign, motor_sign);
         motor.run_forever(speed * speed_sign);
@@ -78,12 +79,11 @@ namespace Robot
         {
         }        
     }
-
     int TurnOneWheelHandler::prepare(int &speed, int &degrees)
     {
         _robot.ResetPosition();
         _robot.SetRamp(100, 100);
-        _robot.SetStopAction(MediumMotor::STOP_ACTION_COAST);
+        _robot.SetStopAction(ev3fast::MediumMotor::STOP_ACTION_COAST);
         int speed_sign = 1;
         if(speed < 0 || degrees < 0)
         {

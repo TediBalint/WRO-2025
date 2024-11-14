@@ -1,8 +1,8 @@
 #include "RobotTurnFunction.h"
 
-namespace Robot
+namespace robot
 {
-    RobotTurnFunction::TurnFunc(const string &func_string) : RobotFunction(func_string)
+    RobotTurnFunction::RobotTurnFunction(const std::string &func_string) : RobotFunction(func_string)
     {
     }
     void RobotTurnFunction::Execute()

@@ -3,7 +3,6 @@
 
 #include "FunctionHolder.h"
 
-
 namespace MathFunctions
 {
     class PowerFunction : public FunctionHolder

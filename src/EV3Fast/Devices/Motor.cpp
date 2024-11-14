@@ -1,3 +1,9 @@
+#include "Motor.h"
+#include <unistd.h>
+#include <iostream>
+#include <fcntl.h>
+#include <cstring>
+
 namespace ev3fast
 {
     constexpr char Motor::COMMAND_RESET[];

@@ -1,4 +1,12 @@
-namespace Robot
+#ifndef MOVEMENTTESTDATA_H
+#define MOVEMENTTESTDATA_H
+
+#include <vector>
+#include <utility>
+#include "Robot/RobotData.h"
+#include "Robot/Robot.h"
+
+namespace robot
 {
     class MovementTestData
     {
@@ -7,6 +15,8 @@ namespace Robot
             void Print();
             void Debug(Robot& robot);
         private:
-            vector<pair<RobotData, RobotData>> _data;
+            std::vector<std::pair<RobotData, RobotData>> _data;
     };
 }
+
+#endif // MOVEMENTTESTDATA_H

@@ -1,4 +1,9 @@
-namespace motorcontrol
+#ifndef SLDINGMODECONTROL_H
+#define SLDINGMODECONTROL_H
+
+#include <chrono>
+
+namespace MotorControl
 {
     class SlidingModeControl
     {
@@ -19,3 +24,5 @@ namespace motorcontrol
             std::chrono::steady_clock::time_point _last_time;
     };
 }
+
+#endif // SLDINGMODECONTROL_H

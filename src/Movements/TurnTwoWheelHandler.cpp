@@ -1,6 +1,7 @@
 #include "TurnTwoWheelHandler.h"
+#include <cmath>               
 
-namespace Robot
+namespace robot
 {
     TurnTwoWheelHandler::TurnTwoWheelHandler(Robot &robot)
     : _robot(robot)
@@ -46,7 +47,7 @@ namespace Robot
     {
         _robot.ResetPosition();
         _robot.SetRamp(100, 100);
-        _robot.SetStopAction(MediumMotor::STOP_ACTION_BRAKE);
+        _robot.SetStopAction(ev3fast::MediumMotor::STOP_ACTION_BRAKE);
         int sign = 1;
         if(speed < 0 || degrees < 0)
         {

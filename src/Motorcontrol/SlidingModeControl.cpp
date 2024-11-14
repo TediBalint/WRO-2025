@@ -1,6 +1,7 @@
 #include "SlidingModeControl.h"
+#include <cmath>
 
-namespace motorcontrol
+namespace MotorControl
 {
     SlidingModeControl::SlidingModeControl(const double lambda, const double k, const double desired_angle)
     : _LAMBDA(lambda), _K(k), _desired_angle(desired_angle)
@@ -31,4 +32,9 @@ namespace motorcontrol
         _last_time = now;
         return std::chrono::duration_cast<std::chrono::duration<double>>(now - _last_time).count();
     }
+}
+
+int main()
+{
+    return 0;
 }

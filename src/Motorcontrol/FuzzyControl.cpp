@@ -1,6 +1,12 @@
 #include "FuzzyControl.h"
+#include "EV3Fast/Cache.h"
+#include "EV3Fast/Funcs.h"
+#include <string>          
+#include <vector>           
+#include <fstream>          
+#include <iostream>         
 
-namespace motorcontrol
+namespace MotorControl
 {
     const std::string FuzzyControl::FUZZY_DIR_BASE = "FUZZY_CACHE";
 

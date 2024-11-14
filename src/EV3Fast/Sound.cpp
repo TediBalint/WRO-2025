@@ -1,4 +1,7 @@
 #include "Sound.h"
+#include <sstream>  
+#include <cstdlib>  
+#include <iostream> 
 
 namespace ev3fast
 {

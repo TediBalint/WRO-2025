@@ -1,6 +1,6 @@
 #include "LeadCompensator.h"
 
-namespace motorcontrol
+namespace MotorControl
 {
     LeadCompensator::LeadCompensator(const double k, const double z, const double p, const double desired_angle)
     : _K(k), _Z(z), _P(p), _desired_angle(desired_angle)

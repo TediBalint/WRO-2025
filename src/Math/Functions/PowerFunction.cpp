@@ -1,4 +1,7 @@
 #include "PowerFunction.h"
+#include <cmath>
+#include "Math/HelperFuncs.h"
+#include <cstdlib>
 
 namespace MathFunctions
 {

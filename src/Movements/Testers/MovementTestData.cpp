@@ -1,6 +1,6 @@
 #include "MovementTestData.h"
 
-namespace Robot
+namespace robot
 {
     void MovementTestData::AddCurrentData(Robot &robot, RobotData target_data)
     {
@@ -9,7 +9,7 @@ namespace Robot
 
     void MovementTestData::Print()
     {
-        for (pair<RobotData, RobotData> data : _data)
+        for (std::pair<RobotData, RobotData> data : _data)
         {
             data.first.Print();
             fprintf(stderr, ";");
@@ -19,7 +19,7 @@ namespace Robot
     }
     void MovementTestData::Debug(Robot& robot)
     {
-        for (pair<RobotData, RobotData> data : _data)
+        for (std::pair<RobotData, RobotData> data : _data)
         {
             data.first.Debug(robot);
             robot.DebugText(";");

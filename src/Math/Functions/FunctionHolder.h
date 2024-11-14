@@ -1,3 +1,8 @@
+#ifndef FUNCTIONHOLDER_H
+#define FUNCTIONHOLDER_H
+
+#include <functional>
+
 namespace MathFunctions
 {
     class FunctionHolder 
@@ -20,3 +25,5 @@ namespace MathFunctions
             const std::function<double(double)> _inverse;
     };
 }
+
+#endif // FUNCTIONHOLDER_H

@@ -1,3 +1,10 @@
+#ifndef LCD_H
+#define LCD_H
+
+#include <cstdint>
+#include <cstring>  
+#include "Font.h"
+
 namespace ev3fast
 {
     class Lcd 
@@ -42,3 +49,5 @@ namespace ev3fast
             const Font* _font;
     };
 }
+
+#endif // LCD_H

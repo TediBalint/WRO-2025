@@ -1,6 +1,8 @@
+#include <fstream>
 #include "RobotProgram.h"
+#include "RobotFunctionFactory.h"
 
-namespace Robot
+namespace robot
 {
     void RobotProgram::Execute()
     {
@@ -10,14 +12,14 @@ namespace Robot
         }
         
     }
-    RobotProgram::RobotProgram(const string &path)
+    RobotProgram::RobotProgram(const std::string &path)
     : _path(path)
     {
     }
     void RobotProgram::Parse()
     {
-        ifstream _stream(_path);
-        string line;
+        std::ifstream _stream(_path);
+        std::string line;
         while (getline(_stream, line))
         {
             _robot_funcs.push_back(RobotFunctionFactory::Create(line));

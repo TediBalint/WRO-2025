@@ -1,6 +1,7 @@
+#ifndef RANDOM_H
+#define RANDOM_H
 
 #include <random>
-
 
 namespace MathFunctions
 {
@@ -21,3 +22,5 @@ namespace MathFunctions
 
     };
 }
+
+#endif // RANDOM_H

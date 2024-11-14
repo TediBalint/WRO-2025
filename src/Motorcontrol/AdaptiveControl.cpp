@@ -1,6 +1,6 @@
 #include "AdaptiveControl.h"
 
-namespace motorcontrol
+namespace MotorControl
 {
     AdaptiveControl::AdaptiveControl(const double kp, const double lr, const double desired_angle)
     : _KP(kp), _LR(lr), _desired_angle(desired_angle)

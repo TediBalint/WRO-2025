@@ -1,12 +1,14 @@
 #include "MoveMotors.h"
+#include "EV3Fast/Cache.h"          
+#include <cstdio>    
 
-namespace Robot
+namespace robot
 {
     MoveMotors::MoveMotors(const std::string& left_motor_port, const std::string& right_motor_port)
     : leftMotor(left_motor_port), rightMotor(right_motor_port)
     {
-        Cache::make_int_char_cache_table(SPEED_CACHE_SIZE);
-        leftMotor.set_polarity(MediumMotor::POLARITY_INVERSED);
+        ev3fast::Cache::make_int_char_cache_table(SPEED_CACHE_SIZE);
+        leftMotor.set_polarity(ev3fast::MediumMotor::POLARITY_INVERSED);
         SetRamp(500, 100);
         ResetPosition();
     }

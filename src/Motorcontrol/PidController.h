@@ -1,4 +1,9 @@
-namespace motorcontrol
+#ifndef PIDCONTROLLER_H
+#define PIDCONTROLLER_H
+
+#include <chrono>
+
+namespace MotorControl
 {
     class PIDController
     {
@@ -22,3 +27,5 @@ namespace motorcontrol
             std::chrono::steady_clock::time_point _last_time;
     };
 }
+
+#endif // PIDCONTROLLER_H

@@ -1,4 +1,5 @@
-#include "Powersupply.h"
+#include "PowerSupply.h"
+#include "EV3Fast/Sound.h"
 
 namespace ev3fast
 {

@@ -1,4 +1,10 @@
-namespace motorcontrol
+#ifndef FUZZYCONTROL_H
+#define FUZZYCONTROL_H
+
+#include <string>
+#include <vector>
+
+namespace MotorControl
 {
     class FuzzyControl
     {
@@ -12,3 +18,5 @@ namespace motorcontrol
             std::vector<int> _values;
     };
 }
+
+#endif // FUZZYCONTROL_H

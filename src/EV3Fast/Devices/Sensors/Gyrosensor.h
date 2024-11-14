@@ -1,3 +1,14 @@
+#ifndef GYROSENSOR_H
+#define GYROSENSOR_H
+
+#include <string>
+#include <utility>
+#include <fstream>
+#include <cmath>
+#include "EV3Fast/Devices/Sensor.h"
+
+
+
 namespace ev3fast
 {
     class GyroSensor : public Sensor 
@@ -53,3 +64,5 @@ namespace ev3fast
     };  
 
 }
+
+#endif // GYROSENSOR_H

@@ -1,8 +1,8 @@
 #include "MovementTester.h"
 
-namespace Robot
+namespace robot
 {
-    const string MovementTester::_HEADER_LINE = "Target_Gyro_Angle;Target_Left_Position;Target_Right_Position;Gyro_Angle;_Left_Position;Right_Position";
+    const std::string MovementTester::_HEADER_LINE = "Target_Gyro_Angle;Target_Left_Position;Target_Right_Position;Gyro_Angle;_Left_Position;Right_Position";
 
     MovementTester::MovementTester(Robot &robot)
     : _robot(robot)

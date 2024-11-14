@@ -1,12 +1,4 @@
 #include "Funcs.h"
-#include <string>
-#include <vector>
-#include <fstream>
-#include <sstream>
-#include <cstring>
-#include <cctype>
-#include <thread>
-#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <stdexcept>

@@ -1,9 +1,10 @@
 #include "TurnTwoWheelPid.h"
+#include "MotorControl/PidController.h"
 
-namespace Robot
+namespace robot
 {
-    TurnTwoWheelPid::TurnPid(Robot &robot)
-    : TurnHandler(robot)
+    TurnTwoWheelPid::TurnTwoWheelPid(Robot &robot)
+    : TurnTwoWheelHandler(robot)
     {
     }
     void TurnTwoWheelPid::turn_signed_degrees(const int speed, const int degrees, const int sign)
@@ -11,7 +12,7 @@ namespace Robot
         const int ERROR_MARGIN = 1;
         const int target_angle = get_target_angle(degrees, sign);
 
-        PIDController pid(50.0, 5.0, 0.5, target_angle);
+        MotorControl::PIDController pid(50.0, 5.0, 0.5, target_angle);
         while (true)
         {
             const int gyro_diff = get_gyro_diff(target_angle, sign);
