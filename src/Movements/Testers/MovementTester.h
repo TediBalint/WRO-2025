@@ -17,8 +17,11 @@ namespace robot
             const static std::string _HEADER_LINE;
 
             virtual void test_movement(const int speed) = 0;
+            void finalize_test();
+
             Robot& _robot;
             MovementTestData _movement_test_data;
+
     };
 }
 

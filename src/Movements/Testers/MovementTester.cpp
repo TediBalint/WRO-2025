@@ -15,6 +15,10 @@ namespace robot
         {
             test_movement(speed);
         }
+        finalize_test();
+    }
+    void MovementTester::finalize_test()
+    {
         _movement_test_data.Debug(_robot);
-    }   
+    }
 }

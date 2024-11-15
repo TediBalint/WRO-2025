@@ -127,9 +127,9 @@ namespace robot
         _forward_handler->ForwardCmToAngle(speed, distance_cm, target_angle, stop);
     }
 
-    void Robot::ForwardCm(const int speed, const double distance_cm, const bool stop)
+    void Robot::ForwardCm(const int speed, const double distance_cm, const bool stop, const int offset)
     {
-        ForwardCmToAngle(speed, distance_cm, gyroSensor.get_angle(), stop);
+        ForwardCmToAngle(speed, distance_cm, gyroSensor.get_angle() + offset, stop);
     }
 
     void Robot::ForwardCmRoundAngle(const int speed, const double distance_cm, const bool stop, const int round_angle)
@@ -145,7 +145,7 @@ namespace robot
         sw.start();
 
         SetForwardHandler<ForwardLinearControl>();
-        SetTurnHandler<TurnTwoWheelLinear>();
+        SetTurnTwoWheelHandler<TurnTwoWheelLinear>();
         SetTurnOneWheelHandler<TurnOneWheelLinear>();
 
         ev3fast::Led::set_all(0, 128);

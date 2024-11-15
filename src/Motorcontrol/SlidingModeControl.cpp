@@ -33,8 +33,3 @@ namespace MotorControl
         return std::chrono::duration_cast<std::chrono::duration<double>>(now - _last_time).count();
     }
 }
-
-int main()
-{
-    return 0;
-}

@@ -1,0 +1,42 @@
+#include "Robot/Robot.h"
+#include "Movements/Testers/ForwardTester.h"
+#include "Movements/ForwardHandlers/ForwardLinearControl.h"
+#include "Movements/ForwardHandlers/ForwardPidControl.h"
+
+using namespace std;
+using namespace ev3fast;
+using namespace robot;
+
+// arm-linux-gnueabi-g++ -Wno-psabi -o main $(find src -name "*.cpp") Tests/ForwardTests.cpp -I./src -I./Fonts -lpthread
+
+class ForwardTests
+{
+    public:
+        ForwardTests()
+        : robot(OUTPUT_B, OUTPUT_C, OUTPUT_A, OUTPUT_D, INPUT_2, INPUT_1, INPUT_4), tester(robot)
+        {
+        }
+
+        void TestForwardLinearControl()
+        {
+            robot.SetForwardHandler<ForwardLinearControl>();
+            tester.Test(1, 1000);
+        }
+        void TestForwardPIDControl()
+        {
+            robot.SetForwardHandler<ForwardPIDControl>();
+            tester.Test(1, 1000);
+        }
+
+    private:
+        Robot robot;
+        ForwardTester tester;
+};
+
+int main()
+{
+    ForwardTests test;
+    test.TestForwardLinearControl();
+
+    return 0;
+}

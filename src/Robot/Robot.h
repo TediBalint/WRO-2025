@@ -78,7 +78,8 @@ namespace robot
 
             void ForwardCmToAngle(const int speed, const double distance_cm, const int target_angle, const bool stop = true);
 
-            void ForwardCm(const int speed, const double distance_cm, const bool stop = true);
+            void ForwardCm(const int speed, const double distance_cm, const bool stop = true, const int offset = 0);
+            // positive offset -> right     negative offset -> left
 
             void ForwardCmRoundAngle(const int speed, const double distance_cm, const bool stop = true, const int round_angle = 90);
 
@@ -87,7 +88,7 @@ namespace robot
             void calibrate_gyro_sign();
 
             template <typename Turn_Two_Wheel_Handler>
-            void SetTurnHandler() 
+            void SetTurnTwoWheelHandler() 
             {
                 static_assert(std::is_base_of<TurnTwoWheelHandler, Turn_Two_Wheel_Handler>::value, "SetTurnTwoWheelHandler called with wrong typename: must be derived from TurnTwoWheelHandler");
                 _turn_two_wheel_handler = std::make_unique<Turn_Two_Wheel_Handler>(*this);
