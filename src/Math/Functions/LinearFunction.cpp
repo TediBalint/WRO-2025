@@ -2,6 +2,11 @@
 
 namespace MathFunctions
 {
+    LinearFunction::LinearFunction()
+    : FunctionHolder([](double x) { return x;}, [](double x) {return x;})
+    {
+    }
+
     LinearFunction::LinearFunction(const double m, const double b) 
     : FunctionHolder([m,b](double x) { return m * x + b;}, [m,b](double y) { return (y - b)/ m;})
     {

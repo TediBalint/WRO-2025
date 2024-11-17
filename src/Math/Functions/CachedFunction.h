@@ -12,7 +12,7 @@ namespace MathFunctions
     class CachedFunction : public FunctionHolder
     {
         public:
-            CachedFunction(const int cache_size, const std::function<double(double)>& f,const std::function<double(double)>& inv);
+            CachedFunction(const int cache_size, const std::function<double(double)>& f,const std::function<double(double)>& inv, const bool instant_cache = true);
 
             virtual inline double Func(double x) const override
             {
@@ -29,9 +29,10 @@ namespace MathFunctions
             static const CachedFunction SIN;
             static const CachedFunction COS; 
 
+        protected:
+            void cache_func(const int cache_size);
         private:
             std::vector<std::pair<double, double>> _func_cache;
-            void cache_func(const int cache_size);
             
     };
 }

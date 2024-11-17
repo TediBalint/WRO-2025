@@ -1,5 +1,6 @@
 #include "PolynomialFunction.h"
 #include <cmath>
+#include <utility>
 
 namespace MathFunctions
 {
@@ -13,9 +14,10 @@ namespace MathFunctions
         }
         return sum;
     },
-    [](double x) {return 0;}),       // inverse doesnt work yet
+    [](double x) {return x;}, false),       // inverse doesnt work yet
     _coefficients(coefficients)
     {
+        cache_func(_CACHE_SIZE);
     }
     void PolynomialFunction::AddCoefficient(const int power, const double coefficient)
     {
