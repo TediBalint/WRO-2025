@@ -13,7 +13,7 @@ namespace robot
 
         int sign = prepare(start_speed, max_speed, distance_cm);
         MathFunctions::LinearFunction speed_func = get_accel_speed_func(start_speed, max_speed, distance_cm);
-        while (abs(_robot.GetPositionSumCm()) / 2 < distance_cm)
+        while (std::abs(_robot.GetPositionSumCm()) / 2 < distance_cm)
         {
             const int gyro_correction = get_accel_gyro_correction(target_angle, Gyro_Angle_Kp_Func, Gyro_Rate_Kp_Func);
             _robot.RunBothMotors(get_accel_speeds(start_speed, max_speed, speed_func, gyro_correction, sign));
@@ -25,12 +25,11 @@ namespace robot
         const int sign = prepare(speed, placeholder, distance_cm);
         const double GYRO_KP = 20.0;
         const double MOTOR_KP = 0.7;
-        while (abs(_robot.GetPositionSumCm()) / 2 < distance_cm)
+        while (std::abs(_robot.GetPositionSumCm()) / 2 < distance_cm)
         {
             const int diff = static_cast<int>(get_gyro_diff(target_angle) * GYRO_KP - _robot.GetPositionDiffAngle() * MOTOR_KP);
             _robot.RunBothMotors(sign * speed + diff, sign * speed - diff);
         }
-        
     }
     void ForwardLinearControl::Deceleration(int start_speed, int min_speed, double distance_cm, const int target_angle, const bool stop)
     {
@@ -69,30 +68,5 @@ namespace robot
             _robot.waitUntilNotMoving2();
         }
     }
-    int ForwardLinearControl::get_accel_gyro_correction(const int target_angle, MathFunctions::LinearFunction& gyro_angle_kp_func, MathFunctions::LinearFunction& gyro_rate_kp_func) const
-    {
-        const int abs_avg_speed = abs(_robot.GetSpeedAvg());
-        const std::pair<int,int> gyro_values = _robot.gyroSensor.get_angle_and_rate();
-
-        const double rate_diff = gyro_values.second * gyro_rate_kp_func.Func(static_cast<double>(abs_avg_speed));
-        const double angle_diff = (target_angle - gyro_values.first) * gyro_angle_kp_func.Func(abs_avg_speed);
-
-        return static_cast<int>(round(rate_diff + angle_diff));
-    }
-    std::pair<int, int> ForwardLinearControl::get_accel_speeds(const int start_speed, const int max_speed, MathFunctions::LinearFunction &speed_func, const int gyro_correction, const int sign) const
-    {
-        std::pair<int, int> p;
-        if(gyro_correction <= _GYRO_CORRECTION_THRESHOLD)
-        {
-            p.first = std::min(max_speed, start_speed + static_cast<int>(speed_func.Func(std::abs(_robot.leftMotor.get_position_cm())))) * sign + gyro_correction;
-            p.second = std::min(max_speed, start_speed + static_cast<int>(speed_func.Func(std::abs(_robot.rightMotor.get_position_cm())))) * sign - gyro_correction;
-        }
-        else
-        {
-            const double avg_pos = _robot.GetAbsPositionSumCm() / 2;
-            p.first = std::min(max_speed, start_speed + static_cast<int>(speed_func.Func(avg_pos))) * sign + gyro_correction;
-            p.second = std::min(max_speed, start_speed + static_cast<int>(speed_func.Func(avg_pos))) * sign - gyro_correction;
-        }
-        return p;
-    }
+    
 }

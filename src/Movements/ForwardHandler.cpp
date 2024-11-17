@@ -59,6 +59,32 @@ namespace robot
     {
         return MathFunctions::LinearFunction::From2PointsMaxSlope(0.0, distance_cm - _stop_cm, static_cast<double>(min_speed), static_cast<double>(start_speed), _max_deceleration);
     }
+    int ForwardHandler::get_accel_gyro_correction(const int target_angle, MathFunctions::FunctionHolder& gyro_angle_kp_func, MathFunctions::FunctionHolder& gyro_rate_kp_func) const
+    {
+        const int abs_avg_speed = abs(_robot.GetSpeedAvg());
+        const std::pair<int,int> gyro_values = _robot.gyroSensor.get_angle_and_rate();
+
+        const double rate_diff = gyro_values.second * gyro_rate_kp_func.Func(static_cast<double>(abs_avg_speed));
+        const double angle_diff = (target_angle - gyro_values.first) * gyro_angle_kp_func.Func(abs_avg_speed);
+
+        return static_cast<int>(round(rate_diff + angle_diff));
+    }
+    std::pair<int, int> ForwardHandler::get_accel_speeds(const int start_speed, const int max_speed, MathFunctions::FunctionHolder &speed_func, const int gyro_correction, const int sign) const
+    {
+        std::pair<int, int> p;
+        if(gyro_correction <= _GYRO_CORRECTION_THRESHOLD)
+        {
+            p.first = std::min(max_speed, start_speed + static_cast<int>(speed_func.Func(std::abs(_robot.leftMotor.get_position_cm())))) * sign + gyro_correction;
+            p.second = std::min(max_speed, start_speed + static_cast<int>(speed_func.Func(std::abs(_robot.rightMotor.get_position_cm())))) * sign - gyro_correction;
+        }
+        else
+        {
+            const double avg_pos = _robot.GetAbsPositionSumCm() / 2;
+            p.first = std::min(max_speed, start_speed + static_cast<int>(speed_func.Func(avg_pos))) * sign + gyro_correction;
+            p.second = std::min(max_speed, start_speed + static_cast<int>(speed_func.Func(avg_pos))) * sign - gyro_correction;
+        }
+        return p;
+    }
     void ForwardHandler::set_start_speed(const int start_speed)
     {
         _start_speed = start_speed;

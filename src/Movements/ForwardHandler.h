@@ -3,6 +3,7 @@
 
 #include "Robot/Robot.h"          
 #include "Math/Functions/LinearFunction.h"
+#include "Math/Functions/FunctionHolder.h"
 
 namespace robot
 {
@@ -25,6 +26,9 @@ namespace robot
 
             MathFunctions::LinearFunction get_accel_speed_func(const int start_speed, const int max_speed, const double distance_cm) const;
             MathFunctions::LinearFunction get_decel_speed_func(const int min_speed, const int start_speed, const double distance_cm) const;
+
+            int get_accel_gyro_correction(const int target_angle, MathFunctions::FunctionHolder& gyro_angle_kp_func, MathFunctions::FunctionHolder& gyro_rate_kp_func) const;
+            std::pair<int, int> get_accel_speeds(const int start_speed, const int max_speed, MathFunctions::FunctionHolder& speed_func, const int gyro_correction, const int sign) const;
 
             void set_start_speed(const int start_speed);
             void set_slow_speed(const int slow_speed);
@@ -72,6 +76,9 @@ namespace robot
             void update_ideal_distance();
 
             int get_distance_sign(const double distance) const;
+            
+            constexpr static int _GYRO_CORRECTION_THRESHOLD = 5;
+
     };
 }
 

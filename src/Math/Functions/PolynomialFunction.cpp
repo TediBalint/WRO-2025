@@ -4,6 +4,17 @@
 
 namespace MathFunctions
 {
+    std::map<int, double> PolynomialFunction::_DEFAULT_ACCEL_POINTS = 
+    {
+        {0, 60.0},
+        {10, 80.0},
+        {20, 115.0},
+        {30, 160},
+        {40, 230},
+        {100, 650},
+        {160, 1000}
+    };
+
     PolynomialFunction::PolynomialFunction(std::map<int, double> coefficients)
     : CachedFunction(1500, [this](double x) 
     {
