@@ -18,8 +18,4 @@ namespace robot
     };
 }
 
-
-
-
-
 #endif // FORWARDTESTER_H

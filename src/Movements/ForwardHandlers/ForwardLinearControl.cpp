@@ -19,6 +19,22 @@ namespace robot
             _robot.RunBothMotors(get_accel_speeds(start_speed, max_speed, speed_func, gyro_correction, sign));
         }
     }
+    std::pair<int, int> ForwardLinearControl::get_accel_speeds(const int start_speed, const int max_speed, MathFunctions::FunctionHolder &speed_func, const int gyro_correction, const int sign) const
+    {
+        std::pair<int, int> p;
+        if(gyro_correction <= _GYRO_CORRECTION_THRESHOLD)
+        {
+            p.first = std::min(max_speed, start_speed + static_cast<int>(speed_func.Func(std::abs(_robot.leftMotor.get_position_cm())))) * sign + gyro_correction;
+            p.second = std::min(max_speed, start_speed + static_cast<int>(speed_func.Func(std::abs(_robot.rightMotor.get_position_cm())))) * sign - gyro_correction;
+        }
+        else
+        {
+            const double avg_pos = _robot.GetAbsPositionSumCm() / 2;
+            p.first = std::min(max_speed, start_speed + static_cast<int>(speed_func.Func(avg_pos))) * sign + gyro_correction;
+            p.second = std::min(max_speed, start_speed + static_cast<int>(speed_func.Func(avg_pos))) * sign - gyro_correction;
+        }
+        return p;
+    }
     void ForwardLinearControl::ForwardMiddle(int speed, double distance_cm, const int target_angle)
     {
         int placeholder = 0;

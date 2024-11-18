@@ -7,14 +7,14 @@ namespace robot
     ForwardProportionalControl::ForwardProportionalControl
     (
         Robot &robot, 
-        MathFunctions::FunctionHolder &acceleration_motor_pos_function,
-        MathFunctions::FunctionHolder &acceleration_gyro_angle_kp_function,
-        MathFunctions::FunctionHolder &acceleration_gyro_rate_kp_function,
-        double middle_gyro_kp,
-        double middle_motor_kp,
-        MathFunctions::FunctionHolder &deceleration_motor_pos_function,
-        MathFunctions::FunctionHolder &deceleration_gyro_angle_kp_function,
-        MathFunctions::FunctionHolder &deceleration_gyro_rate_kp_function
+        const MathFunctions::FunctionHolder &acceleration_motor_pos_function,
+        const MathFunctions::FunctionHolder &acceleration_gyro_angle_kp_function,
+        const MathFunctions::FunctionHolder &acceleration_gyro_rate_kp_function,
+        const double middle_gyro_kp,
+        const double middle_motor_kp,
+        const MathFunctions::FunctionHolder &deceleration_motor_pos_function,
+        const MathFunctions::FunctionHolder &deceleration_gyro_angle_kp_function,
+        const MathFunctions::FunctionHolder &deceleration_gyro_rate_kp_function
     )
     : ForwardHandler(robot), 
     _acceleration_motor_pos_function(acceleration_motor_pos_function),
@@ -53,7 +53,7 @@ namespace robot
 
         int left_angle_left = 100;
         int right_angle_left = 100;
-
+    
         int distance_angles = static_cast<int>(distance_cm * ev3fast::MediumMotor::_ANGLE_TO_CM);
 
         const int _stop_angle = static_cast<int>(_stop_cm * ev3fast::MediumMotor::_ANGLE_TO_CM);
@@ -67,7 +67,7 @@ namespace robot
 
             std::pair<int, int> gyro_values = _robot.gyroSensor.get_angle_and_rate();
             const double gyro_correction = ((target_angle - gyro_values.first) * _deceleration_gyro_angle_kp_function.Func(abs_speed_avg) - gyro_values.second * _deceleration_gyro_rate_kp_function.Func(abs_speed_avg));
-
+ 
             const int left_speed = std::max(min_speed, static_cast<int>(_deceleration_motor_pos_function.Func(avg_angles_left))) * sign + gyro_correction;
             const int right_speed = std::max(min_speed, static_cast<int>(_deceleration_motor_pos_function.Func(avg_angles_left))) * sign - gyro_correction;
         }
@@ -76,5 +76,21 @@ namespace robot
             _robot.StopBothMotors();
             _robot.waitUntilNotMoving2();
         }
+    }
+    std::pair<int, int> ForwardProportionalControl::get_accel_speeds(const int start_speed, const int max_speed, const MathFunctions::FunctionHolder &speed_func, const int gyro_correction, const int sign) const
+    {
+        std::pair<int, int> p;
+        if(gyro_correction <= _GYRO_CORRECTION_THRESHOLD)
+        {
+            p.first = std::min(max_speed, start_speed + static_cast<int>(speed_func.Func(std::abs(_robot.leftMotor.get_position_angle())))) * sign + gyro_correction;
+            p.second = std::min(max_speed, start_speed + static_cast<int>(speed_func.Func(std::abs(_robot.rightMotor.get_position_angle())))) * sign - gyro_correction;
+        }
+        else
+        {
+            const double avg_pos = _robot.GetPositionAvgAngle() / 2;
+            p.first = std::min(max_speed, start_speed + static_cast<int>(speed_func.Func(avg_pos))) * sign + gyro_correction;
+            p.second = std::min(max_speed, start_speed + static_cast<int>(speed_func.Func(avg_pos))) * sign - gyro_correction;
+        }
+        return p;
     }
 }

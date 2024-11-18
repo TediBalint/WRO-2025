@@ -2,6 +2,7 @@
 #include "Movements/Testers/ForwardTester.h"
 #include "Movements/ForwardHandlers/ForwardLinearControl.h"
 #include "Movements/ForwardHandlers/ForwardPidControl.h"
+#include "Movements/ForwardHandlers/ForwardLagrangeInterpolationControl.h"
 
 using namespace std;
 using namespace ev3fast;
@@ -16,7 +17,6 @@ class ForwardTests
         : robot(OUTPUT_B, OUTPUT_C, OUTPUT_A, OUTPUT_D, INPUT_2, INPUT_1, INPUT_4), tester(robot)
         {
         }
-
         void TestForwardLinearControl()
         {
             robot.SetForwardHandler<ForwardLinearControl>();
@@ -25,6 +25,11 @@ class ForwardTests
         void TestForwardPIDControl()
         {
             robot.SetForwardHandler<ForwardPIDControl>();
+            tester.Test(1, 1000);
+        }
+        void TestForwardLagrangeInterpolationControl()
+        {
+            robot.SetForwardHandler<ForwardLagrangeInterpolationControl>();
             tester.Test(1, 1000);
         }
 
@@ -37,6 +42,5 @@ int main()
 {
     ForwardTests test;
     test.TestForwardLinearControl();
-
     return 0;
 }
