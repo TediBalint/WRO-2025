@@ -1,6 +1,9 @@
 #include "PolynomialFunction.h"
 #include <cmath>
+#include <sstream>
+#include <iomanip>
 #include <utility>
+#include <cstring>
 
 namespace MathFunctions
 {
@@ -28,6 +31,7 @@ namespace MathFunctions
     [](double x) {return x;}, false),       // inverse doesnt work yet
     _coefficients(coefficients)
     {
+        fprintf(stderr, "func: %s\n", toString().c_str());
         cache_func(_CACHE_SIZE);
     }
     void PolynomialFunction::AddCoefficient(const int power, const double coefficient)
@@ -62,6 +66,57 @@ namespace MathFunctions
         }
 
         return PolynomialFunction(resultCoefficients);
+    }
+    std::string PolynomialFunction::toString() const
+    {
+        if (_coefficients.empty()) 
+        {
+            return "0";
+        }
+
+        std::ostringstream os;
+        bool isFirstTerm = true;
+
+        // Iterate over the coefficients in descending order of power
+        for (auto it = _coefficients.rbegin(); it != _coefficients.rend(); ++it) {
+            int power = it->first;
+            double coefficient = it->second;
+
+            // Skip zero coefficients
+            if (coefficient == 0) {
+                continue;
+            }
+
+            // Add "+" or "-" for non-first terms
+            if (!isFirstTerm) {
+                os << (coefficient > 0 ? " + " : " - ");
+            } else {
+                // For the first term, just handle the sign directly
+                if (coefficient < 0) {
+                    os << "-";
+                }
+                isFirstTerm = false;
+            }
+
+            // Handle absolute value for coefficients
+            double absCoefficient = std::abs(coefficient);
+
+            // Format the coefficient
+            if (absCoefficient != 1 || power == 0) {
+                os << std::setprecision(2) << absCoefficient; // Adjust precision as needed
+            }
+
+            // Append variable and exponent if needed
+            if (power != 0) {
+                os << "x";
+                if (power != 1) {
+                    os << "^" << power;
+                }
+            }
+        }
+
+        return os.str();
+        
     }
     std::map<int, double> PolynomialFunction::multiply_polynomials(const std::map<int, double> &polynom1, const std::map<int, double> &polynom2)
     {

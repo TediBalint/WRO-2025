@@ -29,12 +29,20 @@ namespace robot
     }
     void ForwardProportionalControl::Acceleration(int start_speed, int max_speed, double distance_cm, const int target_angle)
     {
+        fprintf(stderr, "prepearing to accelerate...\n");
         int sign = prepare(start_speed, max_speed, distance_cm);
         while (std::abs(_robot.GetPositionSumCm()) / 2 < distance_cm)
         {
+            fprintf(stderr, "getting gyro_correction...\n");
             const int gyro_correction = get_accel_gyro_correction(target_angle, _acceleration_gyro_angle_kp_function, _acceleration_gyro_rate_kp_function);
-            _robot.RunBothMotors(get_accel_speeds(start_speed, max_speed, _acceleration_motor_pos_function, gyro_correction, sign));
+            fprintf(stderr, "got gyro_correction, getting_accel_speeds...\n");
+            std::pair<int, int> speeds = get_accel_speeds(start_speed, max_speed, _acceleration_motor_pos_function, gyro_correction, sign);
+            fprintf(stderr, "got accel_speeds, running both motors with: left -> %d\tright -> %d...\n", speeds.first, speeds.second);
+            _robot.RunBothMotors(speeds);
+            fprintf(stderr, "run both motors\n");
+
         }
+        fprintf(stderr, "end of acceleration...\n");
     }
     void ForwardProportionalControl::ForwardMiddle(int speed, double distance_cm, const int target_angle)
     {

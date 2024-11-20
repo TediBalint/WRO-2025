@@ -16,6 +16,8 @@ namespace MathFunctions
 
             virtual inline double Func(double x) const override
             {
+                
+                if(_func_cache.size() < std::abs(x)) fprintf(stderr, "x = %f out of index\n", x);
                 if(x >= 0)
                 {
                     return _func_cache[static_cast<int>(x)].first;

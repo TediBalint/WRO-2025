@@ -41,6 +41,6 @@ class ForwardTests
 int main()
 {
     ForwardTests test;
-    test.TestForwardLinearControl();
+    test.TestForwardLagrangeInterpolationControl();
     return 0;
 }

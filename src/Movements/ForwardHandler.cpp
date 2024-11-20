@@ -63,11 +63,11 @@ namespace robot
     {
         const int abs_avg_speed = abs(_robot.GetSpeedAvg());
         const std::pair<int,int> gyro_values = _robot.gyroSensor.get_angle_and_rate();
-
+        fprintf(stderr, "gyro_angle = %d\t rate_angle = %d\n", gyro_values.first, gyro_values.second);
         const double rate_diff = gyro_values.second * gyro_rate_kp_func.Func(static_cast<double>(abs_avg_speed));
-        const double angle_diff = (target_angle - gyro_values.first) * gyro_angle_kp_func.Func(abs_avg_speed);
-
-        return static_cast<int>(round(rate_diff + angle_diff));
+        const double angle_diff = (target_angle - gyro_values.first) * gyro_angle_kp_func.Func(static_cast<double>(abs_avg_speed));
+        fprintf(stderr, "rate_diff = %f\tangle_diff = %f\n", rate_diff, angle_diff);
+        return static_cast<int>(std::round(rate_diff + angle_diff));
     }
     void ForwardHandler::set_start_speed(const int start_speed)
     {
@@ -109,7 +109,6 @@ namespace robot
         _max_deceleration = _DEFAULT_MAX_DECELERATION;
         _stop_cm = _DEFAULT_STOP_CM;
     }
-    
     double ForwardHandler::get_acceleration_distance(const double distance, const bool stop) const
     {
         if(!stop)

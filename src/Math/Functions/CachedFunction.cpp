@@ -9,10 +9,12 @@ namespace MathFunctions
     void CachedFunction::cache_func(const int cache_size)
     {
         _func_cache.clear();
+        fprintf(stderr, "caching func...\n");
         for (int i = 0; i < cache_size; i++)
         {
             _func_cache.emplace_back(_func(static_cast<double>(i)), _func(static_cast<double>(-i)));
         }
+        fprintf(stderr, "finished caching func\n");
     }
 
     const CachedFunction CachedFunction::SIN(360, 

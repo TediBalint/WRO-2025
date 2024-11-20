@@ -3,6 +3,8 @@
 
 #include "ForwardProportionalControl.h"
 #include "Robot/Robot.h"
+#include "Math/Functions/PolynomialFunction.h"
+#include "Math/Functions/LinearFunction.h"
 
 namespace robot
 {
@@ -10,6 +12,14 @@ namespace robot
     {
         public:
             ForwardLagrangeInterpolationControl(Robot& robot);
+
+        private:
+            const MathFunctions::PolynomialFunction lagrange1;
+            const MathFunctions::LinearFunction gyro_angle_kp;
+            const MathFunctions::LinearFunction gyro_rate_kp;
+            const MathFunctions::PolynomialFunction lagrange2;
+            const MathFunctions::LinearFunction correction_rate;
+            const MathFunctions::LinearFunction zero_function;
     };
 }
 
