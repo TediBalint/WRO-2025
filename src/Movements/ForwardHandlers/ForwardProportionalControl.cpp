@@ -90,8 +90,8 @@ namespace robot
         std::pair<int, int> p;
         if(gyro_correction <= _GYRO_CORRECTION_THRESHOLD)
         {
-            p.first = std::min(max_speed, start_speed + static_cast<int>(speed_func.Func(std::abs(_robot.leftMotor.get_position_angle())))) * sign + gyro_correction;
-            p.second = std::min(max_speed, start_speed + static_cast<int>(speed_func.Func(std::abs(_robot.rightMotor.get_position_angle())))) * sign - gyro_correction;
+            p.first = std::min(max_speed, start_speed + static_cast<int>(speed_func.Func(std::abs(_robot.rightMotor.get_position_angle())))) * sign + gyro_correction;
+            p.second = std::min(max_speed, start_speed + static_cast<int>(speed_func.Func(std::abs(_robot.leftMotor.get_position_angle())))) * sign - gyro_correction;
         }
         else
         {

@@ -32,7 +32,7 @@ class ForwardTests
             robot.SetForwardHandler<ForwardLagrangeInterpolationControl>();
             tester.Test(1, 1000);
         }
-
+        
     private:
         Robot robot;
         ForwardTester tester;
