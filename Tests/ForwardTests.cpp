@@ -30,9 +30,8 @@ class ForwardTests
         void TestForwardLagrangeInterpolationControl()
         {
             robot.SetForwardHandler<ForwardLagrangeInterpolationControl>();
-            tester.Test(1, 1000);
+            tester.TestConstDistance(1000, 30.0, 5);
         }
-        
     private:
         Robot robot;
         ForwardTester tester;

@@ -33,13 +33,13 @@ namespace robot
         int sign = prepare(start_speed, max_speed, distance_cm);
         while (std::abs(_robot.GetPositionSumCm()) / 2 < distance_cm)
         {
-            fprintf(stderr, "getting gyro_correction...\n");
+            // fprintf(stderr, "getting gyro_correction...\n");
             const int gyro_correction = get_accel_gyro_correction(target_angle, _acceleration_gyro_angle_kp_function, _acceleration_gyro_rate_kp_function);
-            fprintf(stderr, "got gyro_correction, getting_accel_speeds...\n");
+            // fprintf(stderr, "got gyro_correction, getting_accel_speeds...\n");
             std::pair<int, int> speeds = get_accel_speeds(start_speed, max_speed, _acceleration_motor_pos_function, gyro_correction, sign);
-            fprintf(stderr, "got accel_speeds, running both motors with: left -> %d\tright -> %d...\n", speeds.first, speeds.second);
+            // fprintf(stderr, "got accel_speeds, running both motors with: left -> %d\tright -> %d...\n", speeds.first, speeds.second);
             _robot.RunBothMotors(speeds);
-            fprintf(stderr, "run both motors\n");
+            // fprintf(stderr, "run both motors\n");
 
         }
         fprintf(stderr, "end of acceleration...\n");
@@ -89,7 +89,8 @@ namespace robot
     {
         std::pair<int, int> p;
         if(gyro_correction <= _GYRO_CORRECTION_THRESHOLD)
-        {
+        {   
+            fprintf(stderr, "speed: %d\tright_motor_pos: %d\n",static_cast<int>(speed_func.Func(std::abs(_robot.rightMotor.get_position_angle()))), std::abs(_robot.rightMotor.get_position_angle()));
             p.first = std::min(max_speed, start_speed + static_cast<int>(speed_func.Func(std::abs(_robot.rightMotor.get_position_angle())))) * sign + gyro_correction;
             p.second = std::min(max_speed, start_speed + static_cast<int>(speed_func.Func(std::abs(_robot.leftMotor.get_position_angle())))) * sign - gyro_correction;
         }
