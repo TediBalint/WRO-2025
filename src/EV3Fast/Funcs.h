@@ -35,7 +35,7 @@ namespace ev3fast
     void print_memory_info();
     std::string get_cpu_info();
     int fast_atoi( const char * str );
-    bool is_numeric(const std::string& str);
+    bool is_numeric(const std::string& str);    
 }
 
 #endif // EV3FAST_H
