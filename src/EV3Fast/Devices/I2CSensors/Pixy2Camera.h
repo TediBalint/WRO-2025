@@ -3,22 +3,34 @@
 
 #include "EV3Fast/Devices/I2CSensor.h"
 #include "EV3Fast/Color/Color.h"
-#include <vector>
 #include <string>
+#include "Pixy2Structs.h"
+#include <utility>
 
 namespace ev3fast
 {
-    class Pixy2Camera : public I2CSensor
+    class Pixy2Camera : public I2CSensor, public Pixy2Structs
     {
         public:
             Pixy2Camera(const int input_port);
-            std::vector<int> GetScaledPositionOfSig(const uint8_t sig);
             std::string GetFirmwareVersion();
-            void PrintColor(const uint8_t x, const uint8_t y);
+            std::pair<int, int> GetResolution();
+            void SetBrightness(const uint8_t brightness);
+            void SetServos(const uint16_t s0, const uint16_t s1);
+            void SetLED(const uint8_t r, const uint8_t g, const uint8_t b);
+            void SetLamp(const uint8_t upper_value, const uint8_t lower_value);
+            const uint8_t GetFPS();
+            void SetMode(const uint8_t mode);
+            void SetNextTurn(const uint8_t angle);
+            void SetDefualtTurn(const uint8_t angle);
+            void SetVector(const uint8_t vector_index_value);
+            void ReverseVector();
+            Color GetColor(const uint16_t x, const uint16_t y, const bool saturate_value);
+            GetBlocksResponse GetBlockResponse(const uint8_t sigmap, const uint8_t max_blocks);
+            
         private:
-            uint8_t* get_data_of_sig(const uint8_t sig); 
-            void scale_vector(std::vector<int>& inputVec);
-            constexpr static double scalar = 0.6;    
+            constexpr static int _PORT_I2C_OFFSET = 2;
+            constexpr static uint8_t _ADDRESS = 0x54;
     };
 }
 

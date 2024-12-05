@@ -7,4 +7,8 @@ namespace ev3fast
     : _start(std::min(start, end)), _end(std::max(start, end))
     {
     }
+    std::string Interval::ToString() const
+    {
+        return std::to_string(_start) + " - " + std::to_string(_end);
+    }
 }

@@ -1,6 +1,10 @@
 #include "EV3Fast/Devices/I2CSensors/Pixy2Camera.h"
+#include "EV3Fast/Stopwatch.h"
 #include "EV3Fast/Button.h"
+#include "EV3Fast/Funcs.h"
+#include "EV3Fast/Devices/I2CSensors/Pixy2Structs.h"
 #include <vector>
+#include <string>
 #include <iostream>
 
 using namespace std;
@@ -11,12 +15,16 @@ using namespace ev3fast;
 int main()
 {
     Pixy2Camera pixy2(1);
-    // cerr << pixy2.GetFirmwareVersion() << endl;
-    while (!Button::enter.pressed())
+    Stopwatch sw;
+    GetVersionResponse res;
+    cerr << pixy2.GetFirmwareVersion() << endl;
+    cerr << to_string(pixy2.GetFPS()) << endl;
+    while (true)
     {
-        pixy2.PrintColor(50, 50);
+        pixy2.GetBlockResponse(1, 0);
+        sleep(0.5);
     }
     
-    
+
     return 0;
 }

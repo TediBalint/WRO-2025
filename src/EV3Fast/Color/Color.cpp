@@ -14,6 +14,10 @@ namespace ev3fast
     : _red(red_start, red_end), _green(green_start, green_end), _blue(blue_start, blue_end)
     {
     }
+    std::string Color::ToString() const
+    {
+        return "R: " + _red.ToString() + " G:  " + _green.ToString() + " B: " + _blue.ToString();
+    }
     Color Color::Red(255, 0, 0, 80);
     Color Color::Blue(0, 0,255, 50);
     Color Color::Green(0, 255, 0, 50);
