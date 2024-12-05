@@ -3,7 +3,6 @@
 
 #include "ForwardProportionalControl.h"
 #include "Robot/Robot.h"
-
 #include "Math/Functions/LinearFunction.h"
 #include "Math/Functions/PolynomialFunction.h"
 
