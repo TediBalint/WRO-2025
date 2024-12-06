@@ -1,8 +1,8 @@
-#include "EV3Fast/Devices/I2CSensors/Pixy2Camera.h"
+#include "EV3Fast/Devices/I2CSensors/Pixy2Camera/Pixy2Camera.h"
 #include "EV3Fast/Stopwatch.h"
 #include "EV3Fast/Button.h"
 #include "EV3Fast/Funcs.h"
-#include "EV3Fast/Devices/I2CSensors/Pixy2Structs.h"
+#include "EV3Fast/Devices/I2CSensors/Pixy2Camera/Pixy2Structs.h"
 #include <vector>
 #include <string>
 #include <iostream>
