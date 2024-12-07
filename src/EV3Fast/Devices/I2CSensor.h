@@ -4,6 +4,9 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include <cstring>
+#include <fcntl.h>
+#include <unistd.h>
 
 namespace ev3fast
 {
@@ -14,11 +17,36 @@ namespace ev3fast
             ~I2CSensor();
 
         protected:
-            void write_i2c_block_data(uint8_t reg, const std::vector<uint8_t>& data);
-            void read_i2c_block_data(uint8_t reg, uint8_t* buffer, size_t length);
+           
+            inline void write_command(uint8_t command[], size_t length)
+            {
+                write(_i2c_fd, command, length);
+            }
+            template <typename T>
+            inline void read_data(T& data)
+            {
+                pread(_i2c_fd, &data, sizeof(T), 0);
+            }
+            inline void read_data(uint8_t* data, size_t length)
+            {
+                pread(_i2c_fd, data, length, 0);
+            }
 
-            void write_command(uint8_t command[], size_t length);
-            void read_data(uint8_t* buffer, size_t length);
+            template <typename T>
+            inline void read_i2c_block_data(uint8_t reg, T& data)
+            {
+                write_command(&reg, 1);
+                read_data(data);
+            }
+            
+            template <typename T>
+            inline void write_i2c_block_data(uint8_t reg, const T& data)
+            {
+                uint8_t buffer[1 + sizeof(T)];
+                buffer[0] = reg;
+                std::memcpy(&buffer[1], &data, sizeof(T));
+                write_command(buffer, sizeof(buffer));
+            }
 
         private:
             int _i2c_fd;
