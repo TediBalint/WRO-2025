@@ -22,22 +22,21 @@ namespace ev3fast
             {
                 write(_i2c_fd, command, length);
             }
-            // inline void read_data(uint8_t *buffer, size_t length, int start_Byte = 0)
-            // {
-            //     pread(_i2c_fd, buffer, length, start_Byte);
-            // }
-
             template <typename T>
-            inline void read_data(T& data, int start_Byte)
+            inline void read_data(T& data)
             {
-                pread(_i2c_fd, &data, sizeof(T), start_Byte);
+                pread(_i2c_fd, &data, sizeof(T), 0);
+            }
+            inline void read_data(uint8_t* data, size_t length)
+            {
+                pread(_i2c_fd, data, length, 0);
             }
 
             template <typename T>
-            inline void read_i2c_block_data(uint8_t reg, T& data, int start_Byte = 0)
+            inline void read_i2c_block_data(uint8_t reg, T& data)
             {
                 write_command(&reg, 1);
-                read_data(data, start_Byte);
+                read_data(data);
             }
             
             template <typename T>

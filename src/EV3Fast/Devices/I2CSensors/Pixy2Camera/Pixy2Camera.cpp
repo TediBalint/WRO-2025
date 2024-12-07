@@ -3,8 +3,12 @@
 #include <iostream>
 #include <vector>
 
+#define BLOCK_SIZE 14
+#define BLOCK_PAYLOAD_START 2
+
 namespace ev3fast
 {
+
 
     Pixy2Camera::Pixy2Camera(const int input_port)
     : I2CSensor(input_port + _PORT_I2C_OFFSET, _ADDRESS), Pixy2Structs()
@@ -63,7 +67,7 @@ namespace ev3fast
         _set_next_turn_request.angle = angle;
         write_i2c_block_data(0, _set_next_turn_request);
     }
-    void Pixy2Camera::SetDefualtTurn(const uint8_t angle)
+    void Pixy2Camera::SetDefaultTurn(const uint8_t angle)
     {
         _set_default_turn_request.angle = angle;
         write_i2c_block_data(0, _set_default_turn_request);
@@ -86,14 +90,69 @@ namespace ev3fast
         read_i2c_block_data(0, _get_rgb_response);
         return Color(_get_rgb_response.red, _get_rgb_response.green, _get_rgb_response.blue);
     }
-    GetBlocksResponse Pixy2Camera::GetBlockResponse(const uint8_t sigmap, const uint8_t max_blocks)
+    Pixy2CameraObject Pixy2Camera::GetCameraObject(const uint8_t sigmap, const uint8_t max_blocks)
     {
         _get_blocks_request.sigmap = sigmap;
         _get_blocks_request.maxBlocks = max_blocks;
-        std::cerr << std::to_string(_get_blocks_request.sync) << " " << std::to_string(_get_blocks_request.packetType) << " " << std::to_string(_get_blocks_request.payloadLength) << " " << std::to_string(_get_blocks_request.sigmap) << " " << std::to_string(_get_blocks_request.maxBlocks) << std::endl;
         write_i2c_block_data(0, _get_blocks_request);
         read_i2c_block_data(0, _get_blocks_response);
-        std::cerr << std::to_string(_get_blocks_response.sync) << " " << std::to_string(_get_blocks_response.packetType) << " " << std::to_string(_get_blocks_response.payloadLength) << " " << std::to_string(_get_blocks_response.checksum) << " " << std::to_string(_get_blocks_response.signature)  << " " << std::to_string(_get_blocks_response.xCenter) << " " << std::to_string(_get_blocks_response.yCenter) << " " << std::to_string(_get_blocks_response.width) << " " << std::to_string(_get_blocks_response.height) << " " << std::to_string(_get_blocks_response.angle) << " " << std::to_string(_get_blocks_response.trackingIndex) << " " << std::to_string(_get_blocks_response.age) << std::endl;
-        return _get_blocks_response;
+        return Pixy2CameraObject(_get_blocks_response); 
+    }
+    void Pixy2Camera::ReadCameraObjects(const uint8_t sigmap, const uint8_t max_blocks, std::vector<Pixy2CameraObject>& vector_buffer, const bool clear_buffer)
+    {
+       
+        size_t length = get_block_payload_length(sigmap, max_blocks);
+
+        if(length < BLOCK_SIZE) return;
+        if(clear_buffer) vector_buffer.clear();
+
+        uint8_t data[length];
+        read_data(data, length);
+        length /= BLOCK_SIZE;
+
+        int errors = 0;
+        for(int i = 0; i < length; i++)
+        {
+            Pixy2CameraObject obj(data + BLOCK_SIZE * i + BLOCK_PAYLOAD_START);
+            
+            if(obj.IsValid()) vector_buffer.push_back(obj);
+            else if(++errors >= length * _MAX_ERROR_PERCENT) 
+            {
+                vector_buffer.clear();
+                break;
+            }
+        }
+    }
+
+    void Pixy2Camera::ReadAllCameraObjects(std::vector<Pixy2CameraObject> &vector_buffer,  const bool clear_buffer)
+    {
+        ReadCameraObjects(255, 255, vector_buffer, clear_buffer);
+    }
+
+    uint8_t Pixy2Camera::GetSigmapFromVector(const std::vector<int> signatures)
+    {
+        uint8_t sigmap = 0;
+        for (int sig : signatures) 
+        {
+            if (sig >= 1 && sig <= 7) 
+            {
+                sigmap |= (1 << (sig - 1));
+            } 
+            else if (sig == 8) 
+            {
+                sigmap |= 0x80;
+            }
+        }
+        return sigmap;
+    }
+
+    const size_t Pixy2Camera::get_block_payload_length(const uint8_t sigmap, const uint8_t max_blocks)
+    {
+        _get_blocks_request.sigmap = sigmap;
+        _get_blocks_request.maxBlocks = max_blocks;
+        write_i2c_block_data(0, _get_blocks_request);
+        read_i2c_block_data(0, _header_response);
+        size_t length = _header_response.payloadLength;
+        return length;
     }
 }

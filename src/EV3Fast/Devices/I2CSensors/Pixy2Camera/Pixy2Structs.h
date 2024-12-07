@@ -6,6 +6,14 @@
 
 namespace ev3fast
 {
+
+    struct HeaderResponse
+    {
+        uint16_t sync;
+        uint8_t packetType;
+        uint8_t payloadLength;
+    };
+    
     struct GetVersionRequest 
     {
         uint16_t sync = 0xc1ae;          
@@ -148,7 +156,7 @@ namespace ev3fast
         uint8_t sigmap = 0;
         uint8_t maxBlocks = 0;
 
-        GetBlocksRequest(uint8_t sigmapValue = 0, uint8_t maxBlocksValue = 0)
+        GetBlocksRequest(uint8_t sigmapValue = 1, uint8_t maxBlocksValue = 1)
             : sigmap(sigmapValue), maxBlocks(maxBlocksValue) {}
     };
 
@@ -294,6 +302,7 @@ namespace ev3fast
         public:
             Pixy2Structs();
         protected:
+            HeaderResponse _header_response;
             GetVersionRequest _get_version_request;
             GetVersionResponse _get_version_response;
             GetResolutionRequest _get_resolution_request;

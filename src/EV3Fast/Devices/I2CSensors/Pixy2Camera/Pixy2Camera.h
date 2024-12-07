@@ -3,6 +3,7 @@
 
 #include "EV3Fast/Devices/I2CSensor.h"
 #include "EV3Fast/Color/Color.h"
+#include "Pixy2CameraObject.h"
 #include <string>
 #include "Pixy2Structs.h"
 #include <utility>
@@ -22,15 +23,20 @@ namespace ev3fast
             const uint8_t GetFPS();
             void SetMode(const uint8_t mode);
             void SetNextTurn(const uint8_t angle);
-            void SetDefualtTurn(const uint8_t angle);
+            void SetDefaultTurn(const uint8_t angle);
             void SetVector(const uint8_t vector_index_value);
             void ReverseVector();
             Color GetColor(const uint16_t x, const uint16_t y, const bool saturate_value);
-            GetBlocksResponse GetBlockResponse(const uint8_t sigmap, const uint8_t max_blocks);
-            
+            Pixy2CameraObject GetCameraObject(const uint8_t sigmap, const uint8_t max_blocks);
+            void ReadCameraObjects(const uint8_t sigmap, const uint8_t max_blocks, std::vector<Pixy2CameraObject>& vector_buffer, const bool clear_buffer = true);
+            void ReadAllCameraObjects(std::vector<Pixy2CameraObject>& vector_buffer, const bool clear_buffer = true);
+            static uint8_t GetSigmapFromVector(const std::vector<int> signatures);
         private:
+            const size_t get_block_payload_length(const uint8_t sigmap, const uint8_t max_blocks);
+
             constexpr static int _PORT_I2C_OFFSET = 2;
             constexpr static uint8_t _ADDRESS = 0x54;
+            constexpr static double _MAX_ERROR_PERCENT = 0.25;
     };
 }
 
