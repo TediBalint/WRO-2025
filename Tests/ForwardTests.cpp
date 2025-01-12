@@ -19,15 +19,15 @@ class ForwardTests
         }
         void TestForwardLinearControl()
         {
-            robot.SetForwardHandler<ForwardLinearControl>();
+            robot.SetForwardHandler<ForwardLinearControl>(); // talan ez a legjobb
             tester.Test(1, 1000);
         }
         void TestForwardPIDControl()
         {
-            robot.SetForwardHandler<ForwardPIDControl>();
+            robot.SetForwardHandler<ForwardPIDControl>(); // nincs optimalizalva 
             tester.Test(1, 1000);
         }
-        void TestForwardLagrangeInterpolationControl()
+        void TestForwardLagrangeInterpolationControl() // szar maga az otlet is
         {
             robot.SetForwardHandler<ForwardLagrangeInterpolationControl>();
             tester.TestConstDistance(1000, 30.0, 5);
@@ -40,6 +40,6 @@ class ForwardTests
 int main()
 {
     ForwardTests test;
-    test.TestForwardLagrangeInterpolationControl();
+    test.TestForwardLinearControl();
     return 0;
 }
