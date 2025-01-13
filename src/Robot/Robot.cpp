@@ -3,7 +3,7 @@
 #include <cmath>           
 #include <thread>          
 #include <fstream>         
-#include <unistd.h>        
+#include <unistd.h>       
 
 #include "Movements/TurnTwoWheelHandlers/TurnTwoWheelLinear.h"
 #include "Movements/TurnOneWheelHandlers/TurnOneWheelLinear.h"
@@ -41,6 +41,16 @@ namespace robot
     {        
         starting();
     }
+
+    // Robot::Robot
+    // (
+    //     const std::string &left_motor_port, const std::string &right_motor_port, 
+    //     const std::string &gyro_sensor_port
+    // ) : MoveMotors(left_motor_port, right_motor_port),  Sensors("", "", gyro_sensor_port), Debugger(),
+    // _func_debugger(_log_dir_path, "Program.txt")
+    // {
+    //     starting();
+    // }
 
     void Robot::TurnLeft(int speed, const int degrees, const bool stop)
     {
@@ -153,13 +163,13 @@ namespace robot
     }
     
     // run when you rebuilt the robot and the gyro points in a different direction
-    void Robot::calibrate_gyro_sign()
+    void Robot::CalibrateGyroSign()
     {
         Debugger::EnsureDir(ev3fast::Cache::CACHE_DIR_BASE);
-        ev3fast::Sound::speak("GyroSignCalibration", true);
+        ev3fast::Sound::speak("Gyro    Calib", true);
 
-        leftMotor.run_forever(100);
-        sleep(0.5);
+        leftMotor.run_forever(200);
+        sleep(1.0);
         leftMotor.stop(ev3fast::MediumMotor::STOP_ACTION_BRAKE);
         leftMotor.wait_until_not_moving2();
 
@@ -179,7 +189,13 @@ namespace robot
             fprintf(stderr, "gyro calibration failed: Gyro value is 0\n");
         }
         stream.close();
-
+    }
+    void Robot::CalibrateColorSensors()
+    {
+        rightColorSensor.calibrate_colors();
+        leftColorSensor.calibrate_colors();
+        rightColorSensor.calibrate_reflection();
+        leftColorSensor.calibrate_reflection();
     }
     void Robot::ForwardSecs(const int speed, const double time, const bool calibrate)
     {

@@ -32,14 +32,26 @@ class UtilityTests
             robot.lifterMotor.stop(ev3fast::MediumMotor::STOP_ACTION_COAST);
             // robot.lifterMotor.run_forever(0);
             // robot.lifterMotor.run_direct(0); valamelyik jo
-            cerr << "lifterpos: " << robot.lifterMotor.get_position_angle(); 
+            while (true)
+            {
+                cerr << "Lifterpos: " << robot.lifterMotor.get_position_angle(); 
+            }
+        }
+        void LifterMeresAuto()
+        {
+            robot.lifterMotor.run_timed(4000, -200, ev3fast::MediumMotor::STOP_ACTION_HOLD);
+            while (true)
+            {
+                cerr << "Lifterpos: " << robot.lifterMotor.get_position_angle(); 
+            }   
         }
         void GrabberMeres()
         {
             robot.grabberMotor.stop(ev3fast::MediumMotor::STOP_ACTION_COAST);
-            // robot.lifterMotor.run_forever(0);
-            // robot.lifterMotor.run_direct(0); valamelyik jo
-            cerr << "GrabberPos: " << robot.grabberMotor.get_position_angle() << endl; 
+            while (true)
+            {
+                cerr << "GrabberPos: " << robot.grabberMotor.get_position_angle() << endl; 
+            }   
         }
     private:
         Robot robot;
@@ -47,6 +59,11 @@ class UtilityTests
 
 int main()
 {
-    test.TestForwardLagrangeInterpolationControl();
+    UtilityTests tests;
+    for (size_t i = 0; i < 10; i++)
+    {
+        tests.GrabberMoveTest();
+    }    
+
     return 0;
 }

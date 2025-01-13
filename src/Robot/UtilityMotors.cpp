@@ -41,7 +41,7 @@ namespace robot
     }
     void UtilityMotors::grabber_move(const int position_sp, const int speed_sp, const bool wait)
     {
-        grabberMotor.run_to_abs_pos(position_sp, speed_sp, ev3fast::MediumMotor::STOP_ACTION_BRAKE);
+        grabberMotor.run_to_abs_pos(-position_sp, speed_sp, ev3fast::MediumMotor::STOP_ACTION_BRAKE);
         if(wait)
         {
             grabberMotor.wait_until_not_moving();

@@ -5,6 +5,7 @@
 #include "EV3Fast/Cache.h"
 #include "EV3Fast/Sound.h"
 #include "EV3Fast/Button.h"
+#include "EV3Fast/Funcs.h"
 
 
 namespace ev3fast
@@ -30,8 +31,17 @@ namespace ev3fast
         }
         std::string text;
         getline(stream, text);
-        _sign = std::stoi(text);
-        stream.close();
+        if(!is_numeric(text))
+        {
+            _sign = 1;
+           fprintf(stderr, "WARNING: file %s does not contain numeric gyro sign -> DEFAULTING TO 1\n", (Cache::CACHE_DIR_BASE + "/" + GYRO_SIGN_FILE_NAME + ".txt").c_str());
+        }
+        else
+        {
+            _sign = std::stoi(text);
+        }
+        stream.close();       
+        return;
     }
 
     GyroSensor::GyroSensor(const std::string &port) : Sensor(port, "lego-ev3-gyro")

@@ -10,8 +10,9 @@ class ERCTasks
 {
     public:
         ERCTasks()
-        : robot(OUTPUT_B, OUTPUT_C, OUTPUT_A, OUTPUT_D, INPUT_2, INPUT_1, INPUT_4)
+        : robot(OUTPUT_B, OUTPUT_C, OUTPUT_A, OUTPUT_D, INPUT_4)
         {
+            calib();
         }
         void FullRun()
         {
@@ -25,14 +26,17 @@ class ERCTasks
         }
         void task2()
         {
-
+        }
+        void calib()
+        {
+            robot.CalibrateGyroSign();
+            // robot.CalibrateColorSensors()
         }
         Robot robot;
-
 };
 
 int main()
 {
-    ERCTasks tasks;    
+    ERCTasks tasks;  
     return 0;
 }
