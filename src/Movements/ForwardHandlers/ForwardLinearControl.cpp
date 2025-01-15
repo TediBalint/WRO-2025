@@ -9,7 +9,7 @@ namespace robot
     void ForwardLinearControl::Acceleration(int start_speed, int max_speed, double distance_cm, const int target_angle)
     {
         MathFunctions::LinearFunction Gyro_Angle_Kp_Func(0.01, 0);
-        MathFunctions::LinearFunction Gyro_Rate_Kp_Func(0.003, 0);
+        MathFunctions::LinearFunction Gyro_Rate_Kp_Func(0.001, 0);
 
         int sign = prepare(start_speed, max_speed, distance_cm);
         MathFunctions::LinearFunction speed_func = get_accel_speed_func(start_speed, max_speed, distance_cm);

@@ -1,6 +1,7 @@
 #include "TurnTwoWheelLinear.h"
 #include <cmath>
 #include "Math/Functions/LinearFunction.h"
+#include "EV3Fast/Funcs.h"
 
 namespace robot
 {
@@ -10,8 +11,8 @@ namespace robot
     }
     void TurnTwoWheelLinear::turn_signed_degrees(const int speed, const int degrees, const int sign)
     {
-        const int SLOWDOWNDEGREE = std::min(static_cast<int>(static_cast<double>(degrees) / 3.0 * 2.95), 55);
-        const int MIN_SPEED = 50;
+        const int SLOWDOWNDEGREE = std::min(static_cast<int>(static_cast<double>(degrees) / 3.0 * 2.85), 55);
+        const int MIN_SPEED = 45;
         const int ERROR_MARGIN = 1;
         const double MOTOR_KP = 1.4;
 
@@ -36,5 +37,6 @@ namespace robot
             _robot.RunBothMotors(static_cast<int>(curr_speed - motor_diff) * sign, static_cast<int>(curr_speed + motor_diff) * -sign);
         }
         _robot.waitUntilNotMoving2();  
+        ev3fast::sleep(0.1);
     }
 }

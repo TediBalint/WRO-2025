@@ -20,7 +20,8 @@ class TurnOneWheelTests
         void TestTurnOneWheelLinear()
         {
             robot.SetTurnOneWheelHandler<TurnOneWheelLinear>();
-            tester.Test(1, 1000);
+            // tester.Test(1, 1000);
+            tester.TestConstAngle(1000, 90, 5, ev3fast::MediumMotor::_LEFT_MOTOR_SIGN);
         }
 
     private:

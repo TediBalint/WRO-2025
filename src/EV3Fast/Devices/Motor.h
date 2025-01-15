@@ -17,8 +17,6 @@ namespace ev3fast
     {
 
         private:
-            
-            
             int _fd_command;
             int _fd_duty_cycle;
             int _fd_duty_cycle_sp;
@@ -54,7 +52,11 @@ namespace ev3fast
             void pre_read() override;
             
         public:
-            static constexpr double _ANGLE_TO_CM = 20.168067226890756302521008403361; // 360 / 17.85   360 / 17.6 helyett
+        
+            constexpr static int _LEFT_MOTOR_SIGN =  1;
+            constexpr static int _RIGHT_MOTOR_SIGN = -1;
+
+            static constexpr double _ANGLE_TO_CM = 360/17.85; // 360 / 17.85   360 / 17.6 helyett
             static constexpr int _DEGREE_TO_CM = 6;
             
             static constexpr char COMMAND_RESET[] = "reset";
@@ -293,6 +295,8 @@ namespace ev3fast
                 set_command(COMMAND_STOP);
                 return *this;
             }
+
+            
     };
 }
 
