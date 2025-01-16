@@ -42,13 +42,19 @@ class ERCTasks
         }
         void task1()
         {
-            robot.grabber_move(130, 500, false);
-            robot.lift(400, false)
+            robot.grabber_move(150, 800, false);
+            // robot.lift(400, false);
             robot.TurnRightOneWheel(1000, 60);
-            robot.ForwardCm(1000, 52);
-            robot.TurnLeftOneWheel(1000, 145);
-            robot.ForwardCm(1000, 25);
-
+            robot.ForwardCm(800, 57);
+            robot.TurnLeftOneWheel(1000, 148);
+            robot.ForwardCm(800, 27);
+            robot.ButtonPress();
+            robot.TurnRight(400, 70);
+            robot.ButtonPress();
+            robot.ForwardCm(800, 17);
+            robot.ButtonPress();
+            robot.TurnLeft(800, 80);
+            robot.ButtonPress();
         }
         void task2()
         {

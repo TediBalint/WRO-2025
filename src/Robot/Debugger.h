@@ -32,6 +32,10 @@ namespace robot
             {
                 DisplayText(text.c_str());
             }
+            inline void ButtonPress()
+            {
+                ev3fast::Button::ButtonPress();
+            }
             inline void ButtonPressDisplayText(const std::string& text)
             {
                 DisplayText(text);

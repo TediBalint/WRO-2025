@@ -43,7 +43,12 @@ class ForwardTests
 
 int main()
 {
-    ForwardTests test;
-    test.ForwardColorTest();
+    while (true)
+    {
+        
+    }
+    
+    // ForwardTests test;
+    // test.ForwardColorTest();
     return 0;
 }
