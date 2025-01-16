@@ -35,7 +35,7 @@ namespace ev3fast
             {
                 return color.is_color(_red, _green, _blue);
             }
-            
+            void set_color(const int red, const int green, const int blue, const int offset);
             std::string ToString() const;
 
             static Color Red;

@@ -14,7 +14,7 @@ class ColorTest
         ColorTest()
         : robot(OUTPUT_B, OUTPUT_C, OUTPUT_A, OUTPUT_D, INPUT_2, INPUT_3, INPUT_4, INPUT_1)
         {
-            testColor();     
+            testColorAlignment();     
         }
         
     private:
@@ -32,6 +32,10 @@ class ColorTest
             // R: 116 G: 174 B: 167 - Hegyi cyan
             // R: 230 G: 168 B: 93 - Sárga közép
             
+        }
+        void testColorAlignment()
+        {
+            robot.AlignOnColor(200, Color::Black);
         }
         Robot robot;
 };
