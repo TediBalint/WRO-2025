@@ -14,14 +14,15 @@ class TurnOneWheelTests
 {
     public:
         TurnOneWheelTests()
-        : robot(OUTPUT_B, OUTPUT_C, OUTPUT_A, OUTPUT_D, INPUT_2, INPUT_1, INPUT_4), tester(robot)
+        : robot(OUTPUT_B, OUTPUT_C, OUTPUT_A, OUTPUT_D, INPUT_2, INPUT_1, INPUT_4, INPUT_3), tester(robot)
         {
         }
         void TestTurnOneWheelLinear()
         {
             robot.SetTurnOneWheelHandler<TurnOneWheelLinear>();
+            robot.TurnRightOneWheel(1000, 90);
             // tester.Test(1, 1000);
-            tester.TestConstAngle(1000, 90, 5, ev3fast::MediumMotor::_LEFT_MOTOR_SIGN);
+            // tester.TestConstAngle(1000, 135, 5, ev3fast::MediumMotor::_RIGHT_MOTOR_SIGN);
         }
 
     private:

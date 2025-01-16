@@ -44,9 +44,7 @@ namespace ev3fast
 
             std::pair<int16_t, int16_t> get_angle_and_rate() const;
             
-
             int16_t get_fast_rate() const;
-
 
             void calibrate_angle();
             void calibrate_angle_and_rate();

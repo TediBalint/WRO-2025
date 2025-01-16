@@ -11,12 +11,12 @@ namespace robot
 
     void TurnOneWheelHandler::TurnLeftOneWheel(const int speed, const int degrees, const bool stop)
     {
-        turn_degrees_one_wheel(_robot.rightMotor, speed, degrees, stop, ev3fast::MediumMotor::_RIGHT_MOTOR_SIGN);
+        turn_degrees_one_wheel(_robot.rightMotor, speed, degrees, ev3fast::MediumMotor::_RIGHT_MOTOR_SIGN, stop);
     }
 
     void TurnOneWheelHandler::TurnRightOneWheel(const int speed, const int degrees, const bool stop)
     {
-        turn_degrees_one_wheel(_robot.leftMotor,  speed, degrees, stop, ev3fast::MediumMotor::_LEFT_MOTOR_SIGN);
+        turn_degrees_one_wheel(_robot.leftMotor, speed, degrees, ev3fast::MediumMotor::_LEFT_MOTOR_SIGN, stop);
     }
 
     void TurnOneWheelHandler::TurnToAngleWithRightWheel(const int speed, const int angle, const bool stop)

@@ -6,7 +6,7 @@ namespace robot
     UtilityMotors::UtilityMotors(const std::string& grabber_port, const std::string& lifter_port) 
     : grabberMotor(grabber_port), lifterMotor(lifter_port)
     {
-        grabberMotor.set_polarity(ev3fast::MediumMotor::POLARITY_INVERSED).set_position_angle(0);
+        grabberMotor.set_polarity(ev3fast::MediumMotor::POLARITY_NORMAL).set_position_angle(0);
         // grabberMotor.set_position_angle(0);
         lifterMotor.set_position_angle(0);
     }

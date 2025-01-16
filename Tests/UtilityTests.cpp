@@ -60,10 +60,7 @@ class UtilityTests
 int main()
 {
     UtilityTests tests;
-    for (size_t i = 0; i < 10; i++)
-    {
-        tests.GrabberMoveTest();
-    }    
+    tests.GrabberMeres();
 
     return 0;
 }

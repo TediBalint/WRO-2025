@@ -20,10 +20,25 @@ namespace robot
     (
         const std::string &left_motor_port, const std::string &right_motor_port,
         const std::string &grabber_port, const std::string &lifter_port,
-        const std::string &left_color_sensor_port, const std::string &right_color_sensor_port, const std::string &gyro_sensor_port
+        const std::string &left_color_sensor_port, const std::string &right_color_sensor_port,
+        const std::string &gyro_sensor_port, const std::string &rear_color_sensor_port
+    )
+    : MoveMotors(left_motor_port, right_motor_port), UtilityMotors(grabber_port, lifter_port),
+    Sensors(left_color_sensor_port, right_color_sensor_port, gyro_sensor_port, rear_color_sensor_port), Debugger(),
+    _func_debugger(_log_dir_path, "Program.txt")
+    {
+        starting();
+    }
+
+    Robot::Robot
+    (
+        const std::string &left_motor_port, const std::string &right_motor_port,
+        const std::string &grabber_port, const std::string &lifter_port,
+        const std::string &left_color_sensor_port, const std::string &right_color_sensor_port,
+        const std::string &gyro_sensor_port
     )
     : MoveMotors(left_motor_port, right_motor_port), UtilityMotors(grabber_port, lifter_port), 
-    Sensors(left_color_sensor_port, right_color_sensor_port, gyro_sensor_port), Debugger(),
+    Sensors(left_color_sensor_port, right_color_sensor_port, gyro_sensor_port, ""), Debugger(),
     _func_debugger(_log_dir_path, "Program.txt")
     {        
        starting();
@@ -36,7 +51,7 @@ namespace robot
         const std::string &gyro_sensor_port
     )
     : MoveMotors(left_motor_port, right_motor_port), UtilityMotors(grabber_port, lifter_port), 
-    Sensors("", "", gyro_sensor_port), Debugger(),
+    Sensors("", "", gyro_sensor_port, ""), Debugger(),
     _func_debugger(_log_dir_path, "Program.txt")
     {        
         starting();
@@ -194,8 +209,9 @@ namespace robot
     {
         rightColorSensor.calibrate_colors();
         leftColorSensor.calibrate_colors();
-        rightColorSensor.calibrate_reflection();
-        leftColorSensor.calibrate_reflection();
+        rearColorSensor.calibrate_colors();
+        // rightColorSensor.calibrate_reflection();
+        // leftColorSensor.calibrate_reflection();
     }
     void Robot::ForwardSecs(const int speed, const double time, const bool calibrate)
     {
@@ -207,9 +223,7 @@ namespace robot
         {
             gyroSensor.calibrate_angle_and_rate();
         }
-    }
-        
-    
+    }    
     void Robot::GoUntilColor(const int speed, ev3fast::ColorSensor &color_sensor, const ev3fast::Color color, const bool stop)
     {
         ResetPosition();
@@ -232,5 +246,35 @@ namespace robot
         StopBothMotors();      
     }
 
+    void Robot::AlignOnColor(const int speed, const ev3fast::Color color, const bool stop)
+    {
+        ResetPosition();
+        const double MOTOR_KP = 1.3;
+        SetStopAction(ev3fast::MediumMotor::STOP_ACTION_HOLD);
+        // stop action coast lehetne
+        
+        const int speed_sign = abs(speed) / speed;
+        RunBothMotors(speed, speed);
 
+        bool left_stopped = false;bool right_stopped = false;
+        while (!(left_stopped && right_stopped))
+        {
+            if(leftColorSensor.is_color(color) && !left_stopped)
+            {
+                left_stopped = true;
+                if(stop) leftMotor.stop();
+            }
+            if(rightColorSensor.is_color(color) && !right_stopped)
+            {
+                right_stopped = true;
+                if(stop) rightMotor.stop();
+            }
+            const int motor_diff = static_cast<int>(GetPositionDiffAngleAbs() * MOTOR_KP);
+            if(!left_stopped) leftMotor.run_forever((abs(speed) - motor_diff) * speed_sign);
+            if(!right_stopped) rightMotor.run_forever((abs(speed) + motor_diff) * speed_sign);
+        }
+        RunBothMotors(0, 0);
+        StopBothMotors(ev3fast::MediumMotor::STOP_ACTION_COAST);
+        // nem kell runbothmotors ha stop action coast lenne elobb
+    }
 }
