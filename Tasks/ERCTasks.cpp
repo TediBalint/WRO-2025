@@ -31,6 +31,16 @@ class ERCTasks
             robot.SetForwardHandler<ForwardLinearControl>();
             robot.SetTurnOneWheelHandler<TurnOneWheelLinear>();
             robot.SetTurnTwoWheelHandler<TurnTwoWheelLinear>();
+            setColors();
+        }
+        void setColors()
+        {
+            Color::White = Color(251, 248, 250, 15);
+            Color::Black = Color(40, 36, 38, 15);
+            Color::Blue = Color(63, 87, 156, 15);
+            Color::Red = Color(166, 44, 54, 15);
+            Color::Cyan = Color(116, 174, 167, 15);
+            Color::Orange = Color(230, 160, 93, 15);
         }
         void start()
         {

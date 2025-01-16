@@ -29,7 +29,7 @@ class ColorTest
             // R: 251 G: 248 B: 250 - Fehér
             // R: 40 G: 36 B: 38 - Fekete
             // R: 166 G: 44 B: 54 - Piros
-            // R: 116 G: 174 B: 167 - Hegyi cyan geci
+            // R: 116 G: 174 B: 167 - Hegyi cyan
             // R: 230 G: 168 B: 93 - Sárga közép
             
         }

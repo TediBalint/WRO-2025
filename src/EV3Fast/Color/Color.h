@@ -35,14 +35,18 @@ namespace ev3fast
             {
                 return color.is_color(_red, _green, _blue);
             }
+            
+            std::string ToString() const;
+
             static Color Red;
             static Color Blue;
             static Color Green;
             static Color Grey;
             static Color White;
             static Color Black;
+            static Color Cyan;
+            static Color Orange;
 
-            std::string ToString() const;
     };
 }
 
