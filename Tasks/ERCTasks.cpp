@@ -3,6 +3,8 @@
 #include "Movements/ForwardHandlers/ForwardLinearControl.h"
 #include "Movements/TurnOneWheelHandlers/TurnOneWheelLinear.h"
 #include "Movements/TurnTwoWheelHandlers/TurnTwoWheelLinear.h"
+#include <string>
+#include "EV3Fast/Sound.h"
 
 using namespace std;
 using namespace ev3fast;
@@ -16,7 +18,6 @@ class ERCTasks
         ERCTasks()
         : robot(OUTPUT_B, OUTPUT_C, OUTPUT_A, OUTPUT_D, INPUT_2, INPUT_3, INPUT_4, INPUT_1)
         {
-            FullRun();
         }
         void FullRun()
         {
@@ -45,59 +46,55 @@ class ERCTasks
         }
         void start()
         {
-            robot.lifterMotor.run_timed(500, 1000);
+            // robot.DebugText(std::to_string(robot.gyroSensor.get_angle()));
+            robot.lifterMotor.run_timed(700, 1500);
             robot.lifterMotor.wait_until_not_moving2();
-            sleep(0.5);
+            sleep(1.0);
+            // robot.DebugText(std::to_string(robot.gyroSensor.get_angle()));
             robot.gyroSensor.calibrate_angle_and_rate();
             sleep(0.5);
         }
         void Engineers()
         {
             robot.grabber_move(150, 800, false);
+            robot.lift(500, false);
             // robot.lift(400, false);
             robot.TurnRightOneWheel(1000, 60);
-            robot.ForwardCm(800, 57);
-            robot.TurnLeftOneWheel(1000, 145);
-            robot.ForwardCm(800, 27);
-            robot.ButtonPress();
-            robot.TurnRightOneWheel(400, 70);
+            robot.ForwardCm(800, 65);
+            Sound::speak("bazdmeg elütöttek");
+            robot.DebugText(std::to_string(robot.gyroSensor.get_angle()));
+            robot.TurnLeftOneWheel(1000, 150);
+            robot.DebugText(std::to_string(robot.gyroSensor.get_angle()));
+            robot.ForwardCm(800, 46);
+            Sound::speak("bazdmeg elütöttek");
+            robot.TurnRightOneWheel(1000, 90);
             // eddig volt tegnap
 
-            robot.ButtonPress();
-            robot.ForwardCm(800, 17);
-            robot.ButtonPress();
-            robot.TurnLeftOneWheel(800, 70);
-            robot.ButtonPress();
-            robot.ForwardCm(800, 90);
+            robot.ForwardCm(800, 10.5);
+            robot.TurnLeftOneWheel(900, 88);
+            robot.ForwardCm(800, 115);
             robot.ButtonPress();
             robot.TurnLeftOneWheel(600, 130);
             robot.ButtonPress();
-            robot.ForwardCm(500, -5);
-            robot.ButtonPress();
             robot.AlignOnColor(200, Color::Black);
+            sleep(0.5);
             robot.gyroSensor.calibrate_angle_and_rate();
-            robot.gyroSensor.set_offset(220); // lehet hogy minusz kell
-            // ezutan mar tudunk adott fokra kerekiteni eloremeneskor
-
-            robot.ButtonPress();
-            robot.ForwardCm(800, 22);
-            
-            robot.ButtonPress();
-            robot.TurnToNextLeftAngleWithRightWheel(1000, 90); // lehet ez a fuggveny nem jo
-            // robot.TurnToNextRightAngleWithRightWheel(1000, 90); // lehet ez a fuggveny nem jo
-            // robot.TurnLeftOneWheel(1000, 50);
-
+            robot.gyroSensor.set_offset(220);
+            sleep(0.5);
+            robot.ForwardCm(600, 27);
+            robot.TurnLeftOneWheel(1000, 48);
             robot.ButtonPress();
             robot.ForwardCm(1000, 35);
         }
         void SpareParts()
         {
             robot.ButtonPress();
-            robot.ForwardCm(1000, -40);
+            robot.lift(Robot::_LIFTER_MIN, false);
+            robot.ForwardCm(1000, -38);
             robot.ButtonPress();
             robot.TurnToNextAngleRight(800, 90); // robot.TurnRight(800, 90);
-            robot.ButtonPress();
             robot.AlignOnColor(200, Color::White);
+            sleep(0.5);
             robot.gyroSensor.calibrate_angle_and_rate();
             robot.gyroSensor.set_offset(180);
             robot.ButtonPress();
@@ -154,5 +151,6 @@ class ERCTasks
 int main()
 {
     ERCTasks tasks;  
+    tasks.FullRun();
     return 0;
 }

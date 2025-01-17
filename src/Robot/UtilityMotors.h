@@ -9,7 +9,7 @@ namespace robot
     class UtilityMotors
     {
         public:
-            static constexpr int _LIFTER_MAX = 730;
+            static constexpr int _LIFTER_MAX = 800;
             static constexpr int _LIFTER_MIN = 0;
             static constexpr int _GRABBER_MAX = 160;
             static constexpr int _GRABBER_MIN = 15;

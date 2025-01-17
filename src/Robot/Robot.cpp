@@ -243,7 +243,11 @@ namespace robot
             const int motor_diff = static_cast<int>(GetPositionDiffAngleAbs() * MOTOR_KP);
             RunBothMotors((abs(speed) - motor_diff) * speed_sign, (abs(speed) + motor_diff) * speed_sign);
         }
-        StopBothMotors();      
+        if(stop)
+        {
+            StopBothMotors();   
+            waitUntilNotMoving2();
+        }
     }
 
     void Robot::AlignOnColor(const int speed, const ev3fast::Color color, const bool stop)
@@ -273,8 +277,12 @@ namespace robot
             if(!left_stopped) leftMotor.run_forever((abs(speed) - motor_diff) * speed_sign);
             if(!right_stopped) rightMotor.run_forever((abs(speed) + motor_diff) * speed_sign);
         }
-        RunBothMotors(0, 0);
-        StopBothMotors(ev3fast::MediumMotor::STOP_ACTION_COAST);
+        if(stop)
+        {
+            RunBothMotors(0, 0);
+            StopBothMotors(ev3fast::MediumMotor::STOP_ACTION_COAST);
+            waitUntilNotMoving2();
+        }
         // nem kell runbothmotors ha stop action coast lenne elobb
     }
 }

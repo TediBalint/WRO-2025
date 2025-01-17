@@ -12,7 +12,7 @@ namespace robot
     }
     void UtilityMotors::lift(const int position_sp, const bool wait, const int speed_sp)
     {
-        lifterMotor.run_to_abs_pos(-position_sp, speed_sp, ev3fast::MediumMotor::STOP_ACTION_BRAKE);
+        lifterMotor.run_to_abs_pos(-position_sp, speed_sp, ev3fast::MediumMotor::STOP_ACTION_COAST);
         if(wait)
         {
             lifterMotor.wait_until_not_moving();
