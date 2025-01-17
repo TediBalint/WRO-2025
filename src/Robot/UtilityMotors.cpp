@@ -1,5 +1,7 @@
 #include "UtilityMotors.h"
 #include <unistd.h>         
+#include "EV3Fast/Button.h"
+#include "EV3Fast/Sound.h"
 
 namespace robot
 {
@@ -30,6 +32,9 @@ namespace robot
     }
     void UtilityMotors::reset()
     {
+        ev3fast::Sound::beep();
+        ev3fast::Button::ButtonPress();
+
         grabberMotor.run_timed(1000, 300);
         grabberMotor.wait_until_not_moving();
         // lifterMotor.run_timed(1000, 300);

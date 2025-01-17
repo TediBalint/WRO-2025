@@ -6,6 +6,7 @@
 #include <string>
 #include "EV3Fast/Sound.h"
 
+
 using namespace std;
 using namespace ev3fast;
 using namespace robot;
@@ -22,10 +23,9 @@ class ERCTasks
         void FullRun()
         {
             setup();
-            start();
-            Engineers();
-            SpareParts();
-            Towers();
+            // Engineers();
+            // SpareParts();
+            After2Parts();
         }
     private:
         void setup()
@@ -44,101 +44,95 @@ class ERCTasks
             Color::Cyan.set_color(116, 174, 167, 15);
             Color::Orange.set_color(230, 160, 93, 15);
         }
-        void start()
-        {
-            // robot.DebugText(std::to_string(robot.gyroSensor.get_angle()));
-            robot.lifterMotor.run_timed(700, 1500);
-            robot.lifterMotor.wait_until_not_moving2();
-            sleep(1.0);
-            // robot.DebugText(std::to_string(robot.gyroSensor.get_angle()));
-            robot.gyroSensor.calibrate_angle_and_rate();
-            sleep(0.5);
-        }
         void Engineers()
         {
             robot.grabber_move(150, 800, false);
             robot.lift(500, false);
             // robot.lift(400, false);
-            robot.TurnRightOneWheel(1000, 60);
+            robot.ForwardCm(800, 10);
+            robot.TurnRight(800, 65);
             robot.ForwardCm(800, 65);
-            Sound::speak("bazdmeg elütöttek");
-            robot.DebugText(std::to_string(robot.gyroSensor.get_angle()));
-            robot.TurnLeftOneWheel(1000, 150);
-            robot.DebugText(std::to_string(robot.gyroSensor.get_angle()));
-            robot.ForwardCm(800, 46);
-            Sound::speak("bazdmeg elütöttek");
+            robot.TurnLeftOneWheel(1000, 155);
+            robot.ForwardCm(800, 40);
             robot.TurnRightOneWheel(1000, 90);
-            // eddig volt tegnap
-
-            robot.ForwardCm(800, 10.5);
-            robot.TurnLeftOneWheel(900, 88);
+            robot.ForwardCm(800, 16);
+            robot.TurnLeftOneWheel(900, 90);
             robot.ForwardCm(800, 115);
-            robot.ButtonPress();
             robot.TurnLeftOneWheel(600, 130);
-            robot.ButtonPress();
-            robot.AlignOnColor(200, Color::Black);
-            sleep(0.5);
-            robot.gyroSensor.calibrate_angle_and_rate();
-            robot.gyroSensor.set_offset(220);
-            sleep(0.5);
-            robot.ForwardCm(600, 27);
-            robot.TurnLeftOneWheel(1000, 48);
-            robot.ButtonPress();
-            robot.ForwardCm(1000, 35);
         }
         void SpareParts()
         {
-            robot.ButtonPress();
+            robot.AlignOnColor(200, Color::Black);
+            robot.ForwardCm(600, 22);
+            robot.TurnLeftOneWheel(1000, 48);
+            robot.ForwardCm(1000, 35);
             robot.lift(Robot::_LIFTER_MIN, false);
             robot.ForwardCm(1000, -38);
-            robot.ButtonPress();
-            robot.TurnToNextAngleRight(800, 90); // robot.TurnRight(800, 90);
+            robot.TurnRight(800, 86);
+            robot.grabber_move(Robot::_GRABBER_MAX, 500, false);
             robot.AlignOnColor(200, Color::White);
+            robot.AlignOnColor(200, Color::Black);
             sleep(0.5);
             robot.gyroSensor.calibrate_angle_and_rate();
             robot.gyroSensor.set_offset(180);
-            robot.ButtonPress();
-
-            robot.ForwardCm(600, 17);
-            robot.ButtonPress();
-
-            robot.TurnLeftOneWheel(400, 45);
-            robot.ButtonPress();
-            robot.ForwardCm(800, 28);
-            robot.ButtonPress();
-            robot.TurnLeftOneWheel(800, 95);
-            robot.ButtonPress();
-            robot.ForwardCm(1000, 80); // talaljunk be a ket vonal koze
-            robot.ButtonPress();
-
-            robot.TurnToNextRightAngleWithRightWheel(800, 90); // robot.TurnRightOneWheel(800, 50);
-            robot.ButtonPress();
-            robot.ForwardCm(800, 10, false);
-            robot.Deceleration(800, 200, 6, robot.gyroSensor.get_angle(), false);
-            robot.AlignOnColor(200, Color::Black);
-            robot.gyroSensor.calibrate_angle_and_rate();
-            robot.gyroSensor.set_offset(270); // lehet hogy 90
-            robot.ButtonPress();
+            robot.ForwardCm(600, 6);
+            robot.TurnLeftOneWheel(800, 45);
+            robot.ForwardCm(800, 8);
+            robot.grab();
+            robot.ForwardCm(1000, 19);
+            robot.TurnLeftOneWheel(1000, 50);
+            robot.ForwardCm(1000, 54);
+            robot.TurnLeftOneWheel(900, 52);
+            robot.lift(880, false);
+            robot.ForwardCm(1000, 80);
+            robot.TurnRightOneWheel(800, 10);
+            sleep(0.1);
+            robot.release(Robot::_GRABBER_MAX);
+            sleep(0.3);
+            robot.ForwardCm(800, -5);
+            robot.TurnRightOneWheel(1000, -145);
+            robot.ForwardCm(800, -3);
             
-            robot.ForwardCm(600, 5);
+        }
+        void After2Parts()
+        {
+            robot.grabber_move(Robot::_GRABBER_MAX);
+            robot.AlignOnColor(200, Color::Black);
+            robot.TurnLeftOneWheel(800, 16);
+            robot.lift(Robot::_LIFTER_MIN, false);
+            robot.ForwardCm(800, 53.5);
+            robot.TurnLeftOneWheel(1000, 33);
+            robot.ForwardCm(800, 60);
+            robot.TurnLeftOneWheel(800, 34);
+            robot.ForwardCm(800, 10);
+            robot.grab();
+            robot.TurnLeftOneWheel(1000, 148);
+            robot.lift(860, false);
+            robot.ForwardCm(1000, 133);
+            robot.release(Robot::_GRABBER_MAX);
+            robot.ForwardCm(800, -10);
+            robot.lift(Robot::_LIFTER_MIN, false);
+            robot.TurnRightOneWheel(1000, -130);
+            robot.ForwardCm(800, -5);
+            robot.AlignOnColor(200, Color::Black);
+            robot.ForwardCm(800, 5);
+            robot.TurnRightOneWheel(1000, 70);
+            robot.ForwardCm(800, 10);
+            robot.TurnLeftOneWheel(1000, 70);
+            robot.ForwardCm(1000, 150);
+            robot.grab();
+            robot.TurnRightOneWheel(800, 5);
+            robot.release(Robot::_GRABBER_MAX);
+            robot.ForwardCm(800, 4);
+            robot.grab();
             robot.ButtonPress();
-            robot.TurnToNextLeftAngleWithRightWheel(800, 90); // robot.TurnLeftOneWheel(800, 90);
-            robot.ButtonPress();
-            robot.grab(500, 500);
-            robot.lift(Robot::_LIFTER_MAX); // esetleg lehetne false de risky
-            robot.ForwardCm(600, 10);
-            robot.release(130);
-            robot.ForwardCm(600, -10);
-            robot.ButtonPress();
+            robot.ForwardCm(1000, -20, false);
+            robot.TurnLeft(1000, 155, false);
+            robot.ForwardCmRoundAngle(1000, 30);
+            // hululu
         }
         void Towers()
         {
-            robot.lift(Robot::_LIFTER_MIN, false);
-            robot.TurnToNextLeftAngleWithRightWheel(1000, 90); // robot.TurnLeftOneWheel(1000, 90);
-            robot.ButtonPress();
-            robot.grabber_move(Robot::_GRABBER_MAX, 500, false);
-            robot.ForwardCm(1000, 190);
-
         }
         void calib()
         {

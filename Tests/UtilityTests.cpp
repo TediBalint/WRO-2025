@@ -60,7 +60,7 @@ class UtilityTests
 int main()
 {
     UtilityTests tests;
-    tests.GrabberGrabTest();
+    tests.GrabberMeres();
 
     return 0;
 }
