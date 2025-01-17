@@ -24,8 +24,9 @@ class ERCTasks
         {
             setup();
             // Engineers();
-            // SpareParts();
-            After2Parts();
+            // First2SpareParts();
+            Second2SpareParts();
+            Towers();
         }
     private:
         void setup()
@@ -60,7 +61,7 @@ class ERCTasks
             robot.ForwardCm(800, 115);
             robot.TurnLeftOneWheel(600, 130);
         }
-        void SpareParts()
+        void First2SpareParts()
         {
             robot.AlignOnColor(200, Color::Black);
             robot.ForwardCm(600, 22);
@@ -94,7 +95,7 @@ class ERCTasks
             robot.ForwardCm(800, -3);
             
         }
-        void After2Parts()
+        void Second2SpareParts()
         {
             robot.grabber_move(Robot::_GRABBER_MAX);
             robot.AlignOnColor(200, Color::Black);
@@ -115,6 +116,11 @@ class ERCTasks
             robot.TurnRightOneWheel(1000, -130);
             robot.ForwardCm(800, -5);
             robot.AlignOnColor(200, Color::Black);
+            
+            // hululu
+        }
+        void Towers()
+        {
             robot.ForwardCm(800, 5);
             robot.TurnRightOneWheel(1000, 70);
             robot.ForwardCm(800, 10);
@@ -125,14 +131,73 @@ class ERCTasks
             robot.release(Robot::_GRABBER_MAX);
             robot.ForwardCm(800, 4);
             robot.grab();
+            robot.ButtonPress(); // eddig futtani holnap
+
+
+            // szedjuk fel a tornyot es alljunk feherre
+            robot.AlignOnColor(200, Color::White);
             robot.ButtonPress();
-            robot.ForwardCm(1000, -20, false);
-            robot.TurnLeft(1000, 155, false);
-            robot.ForwardCmRoundAngle(1000, 30);
-            // hululu
+            robot.TurnLeftOneWheel(1000, 35);
+            robot.ButtonPress();
+            robot.ForwardCm(1000, 75);
+            robot.ButtonPress();
+            robot.TurnRightOneWheel(1000, 35);
+            robot.ButtonPress();
+            robot.release(Robot::_GRABBER_MAX);
+            robot.ButtonPress();
+            robot.ForwardCm(800, -5);
+            robot.ButtonPress();
+            robot.TurnLeft(800, 40);
+            robot.ButtonPress();
+            robot.TurnLeftOneWheel(1000, 40);
+            robot.grab();
+            robot.ButtonPress();
+            robot.ForwardCm(800, 20);
+            robot.ButtonPress();
+            robot.TurnRightOneWheel(1000, 30);
+            robot.ButtonPress();
+            robot.ForwardCm(1000, 80);
+            robot.ButtonPress();
+            robot.TurnLeftOneWheel(1000, 40);
+            robot.ButtonPress();
+            robot.ForwardCm(800, 3);
+            robot.release(Robot::_GRABBER_MAX);
         }
-        void Towers()
+        void Plane()
         {
+            robot.ButtonPress();
+            robot.TurnLeft(1000, 180);
+            robot.ButtonPress();
+            robot.ForwardCm(1000, 110, false);
+            robot.Deceleration(1000, 200, 20, robot.gyroSensor.get_angle());
+            robot.AlignOnColor(200, Color::White);
+            robot.ButtonPress();
+            robot.TurnRight(1000, 90);
+            robot.ButtonPress();
+            robot.ForwardCm(800, 8, false);
+            robot.Deceleration(800, 200, 2, robot.gyroSensor.get_angle());
+            robot.AlignOnColor(200, Color::White);
+            robot.ButtonPress();
+            robot.TurnLeft(1000, 130);
+            robot.ButtonPress();
+            robot.ForwardCm(1000, 28);
+            robot.ButtonPress();
+            robot.grab();
+            robot.TurnLeft(1000, 160);
+            robot.ButtonPress();
+            robot.ForwardCm(800, 10, false);
+            robot.Deceleration(800, 200, 5, robot.gyroSensor.get_angle());
+            robot.AlignOnColor(200, Color::White);
+            robot.ButtonPress();
+            robot.ForwardCm(1000, 150);
+            robot.ButtonPress();
+            robot.TurnLeft(800, 40);
+            robot.ButtonPress();
+            robot.ForwardCm(800, 30);
+            robot.ButtonPress();
+            robot.release(Robot::_GRABBER_MAX);
+            robot.ForwardCm(800, -10);
+            
         }
         void calib()
         {
