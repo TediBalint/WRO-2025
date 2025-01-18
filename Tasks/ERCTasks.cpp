@@ -23,8 +23,8 @@ class ERCTasks
         void FullRun()
         {
             setup();
-            // Engineers();
-            // First2SpareParts();
+            Engineers();
+            First2SpareParts();
             Second2SpareParts();
             Towers();
         }
@@ -57,7 +57,7 @@ class ERCTasks
             robot.ForwardCm(800, 40);
             robot.TurnRightOneWheel(1000, 90);
             robot.ForwardCm(800, 16);
-            robot.TurnLeftOneWheel(900, 90);
+            robot.TurnLeftOneWheel(1000, 89);
             robot.ForwardCm(800, 115);
             robot.TurnLeftOneWheel(600, 130);
         }
@@ -65,11 +65,12 @@ class ERCTasks
         {
             robot.AlignOnColor(200, Color::Black);
             robot.ForwardCm(600, 22);
-            robot.TurnLeftOneWheel(1000, 48);
+            robot.TurnLeftOneWheel(1000, 52);
             robot.ForwardCm(1000, 35);
-            robot.lift(Robot::_LIFTER_MIN, false);
-            robot.ForwardCm(1000, -38);
-            robot.TurnRight(800, 86);
+            robot.lift(300, false);
+            robot.ForwardCm(1000, -36);
+            robot.TurnRight(800, 88);
+            robot.lift(Robot::_LIFTER_MIN);
             robot.grabber_move(Robot::_GRABBER_MAX, 500, false);
             robot.AlignOnColor(200, Color::White);
             robot.AlignOnColor(200, Color::Black);
@@ -78,126 +79,79 @@ class ERCTasks
             robot.gyroSensor.set_offset(180);
             robot.ForwardCm(600, 6);
             robot.TurnLeftOneWheel(800, 45);
-            robot.ForwardCm(800, 8);
+            robot.ForwardCm(400, 11);
             robot.grab();
-            robot.ForwardCm(1000, 19);
+            robot.lift(880, false);
+            robot.ForwardCm(1000, 16);
             robot.TurnLeftOneWheel(1000, 50);
             robot.ForwardCm(1000, 54);
-            robot.TurnLeftOneWheel(900, 52);
-            robot.lift(880, false);
-            robot.ForwardCm(1000, 80);
-            robot.TurnRightOneWheel(800, 10);
+            robot.TurnLeftOneWheel(1000, 52);
+            robot.ForwardCm(1000, 80.5);
             sleep(0.1);
+            robot.TurnLeft(400, 20);
+            sleep(0.5);
             robot.release(Robot::_GRABBER_MAX);
+            sleep(0.5);
+            robot.TurnRight(400, 20);
             sleep(0.3);
             robot.ForwardCm(800, -5);
-            robot.TurnRightOneWheel(1000, -145);
+            robot.TurnRightOneWheel(1000, -45);
+            robot.ForwardCm(800, 2.5);
+            robot.TurnRightOneWheel(1000, -90);
             robot.ForwardCm(800, -3);
-            
         }
         void Second2SpareParts()
         {
             robot.grabber_move(Robot::_GRABBER_MAX);
+            robot.AlignOnColor(200, Color::White);
             robot.AlignOnColor(200, Color::Black);
+            sleep(0.3);
             robot.TurnLeftOneWheel(800, 16);
             robot.lift(Robot::_LIFTER_MIN, false);
-            robot.ForwardCm(800, 53.5);
-            robot.TurnLeftOneWheel(1000, 33);
-            robot.ForwardCm(800, 60);
-            robot.TurnLeftOneWheel(800, 34);
-            robot.ForwardCm(800, 10);
+            robot.ForwardCm(600, 53);
+            robot.TurnLeftOneWheel(1000, 32);
+            robot.ForwardCm(600, 60);
+            robot.TurnLeftOneWheel(800, 30);
+            robot.ForwardCm(600, 10);
             robot.grab();
-            robot.TurnLeftOneWheel(1000, 148);
+            robot.TurnLeftOneWheel(1000, 150);
             robot.lift(860, false);
-            robot.ForwardCm(1000, 133);
+            robot.ForwardCm(1000, 132);
+            robot.TurnLeft(400, 30);
+            sleep(0.5);
             robot.release(Robot::_GRABBER_MAX);
-            robot.ForwardCm(800, -10);
+            sleep(0.5);
+            robot.TurnRight(400, 30);
+            robot.ForwardCm(800, -8);
             robot.lift(Robot::_LIFTER_MIN, false);
             robot.TurnRightOneWheel(1000, -130);
-            robot.ForwardCm(800, -5);
+            robot.ForwardCm(800, -7);
             robot.AlignOnColor(200, Color::Black);
-            
             // hululu
         }
         void Towers()
         {
             robot.ForwardCm(800, 5);
             robot.TurnRightOneWheel(1000, 70);
-            robot.ForwardCm(800, 10);
-            robot.TurnLeftOneWheel(1000, 70);
+            robot.ForwardCm(800, 11);
+            robot.TurnLeftOneWheel(1000, 72);
             robot.ForwardCm(1000, 150);
             robot.grab();
+            robot.lift(100);
             robot.TurnRightOneWheel(800, 5);
             robot.release(Robot::_GRABBER_MAX);
-            robot.ForwardCm(800, 4);
+            robot.ForwardCm(800, 6);
             robot.grab();
-            robot.ButtonPress(); // eddig futtani holnap
-
+            robot.TurnRight(1000, 215);
 
             // szedjuk fel a tornyot es alljunk feherre
             robot.AlignOnColor(200, Color::White);
-            robot.ButtonPress();
             robot.TurnLeftOneWheel(1000, 35);
-            robot.ButtonPress();
-            robot.ForwardCm(1000, 75);
-            robot.ButtonPress();
-            robot.TurnRightOneWheel(1000, 35);
-            robot.ButtonPress();
-            robot.release(Robot::_GRABBER_MAX);
-            robot.ButtonPress();
-            robot.ForwardCm(800, -5);
-            robot.ButtonPress();
-            robot.TurnLeft(800, 40);
-            robot.ButtonPress();
-            robot.TurnLeftOneWheel(1000, 40);
-            robot.grab();
-            robot.ButtonPress();
-            robot.ForwardCm(800, 20);
-            robot.ButtonPress();
-            robot.TurnRightOneWheel(1000, 30);
-            robot.ButtonPress();
-            robot.ForwardCm(1000, 80);
-            robot.ButtonPress();
-            robot.TurnLeftOneWheel(1000, 40);
-            robot.ButtonPress();
-            robot.ForwardCm(800, 3);
-            robot.release(Robot::_GRABBER_MAX);
-        }
-        void Plane()
-        {
-            robot.ButtonPress();
-            robot.TurnLeft(1000, 180);
-            robot.ButtonPress();
-            robot.ForwardCm(1000, 110, false);
-            robot.Deceleration(1000, 200, 20, robot.gyroSensor.get_angle());
-            robot.AlignOnColor(200, Color::White);
-            robot.ButtonPress();
-            robot.TurnRight(1000, 90);
-            robot.ButtonPress();
-            robot.ForwardCm(800, 8, false);
-            robot.Deceleration(800, 200, 2, robot.gyroSensor.get_angle());
-            robot.AlignOnColor(200, Color::White);
-            robot.ButtonPress();
-            robot.TurnLeft(1000, 130);
-            robot.ButtonPress();
-            robot.ForwardCm(1000, 28);
-            robot.ButtonPress();
-            robot.grab();
-            robot.TurnLeft(1000, 160);
-            robot.ButtonPress();
-            robot.ForwardCm(800, 10, false);
-            robot.Deceleration(800, 200, 5, robot.gyroSensor.get_angle());
-            robot.AlignOnColor(200, Color::White);
-            robot.ButtonPress();
-            robot.ForwardCm(1000, 150);
-            robot.ButtonPress();
-            robot.TurnLeft(800, 40);
-            robot.ButtonPress();
-            robot.ForwardCm(800, 30);
-            robot.ButtonPress();
+            robot.ForwardCm(1000, 70);
+            robot.TurnRight(1000, 45);
             robot.release(Robot::_GRABBER_MAX);
             robot.ForwardCm(800, -10);
-            
+            robot.lift(Robot::_LIFTER_MAX);
         }
         void calib()
         {
