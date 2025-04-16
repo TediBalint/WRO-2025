@@ -165,7 +165,7 @@ namespace robot
     void Robot::starting()
     {
         DisplayText("The end of the STORM");
-        ev3fast::PowerSupply::battery.battery_check();
+        // ev3fast::PowerSupply::battery.battery_check();
         sw.reset();
         sw.start();
 
@@ -174,17 +174,40 @@ namespace robot
         SetTurnOneWheelHandler<TurnOneWheelLinear>();
 
         ev3fast::Led::set_all(0, 128);
-        reset();
+        // reset();
     }
-    
+
+    void Robot::ForwardUntilColorOrCm(const int speed, const double distance_cm, ev3fast::ColorSensor &color_sensor, const ev3fast::Color color, const bool stop)
+    {
+        ResetPosition();
+        
+        const double MOTOR_KP = 1.7;
+        double distance = 0.0;
+        SetStopAction(ev3fast::MediumMotor::STOP_ACTION_BRAKE);
+        
+        const int speed_sign = abs(speed) / speed;
+        RunBothMotors(speed, speed);
+        while (!color_sensor.is_color(color) && distance < distance_cm)
+        {
+            distance = GetAbsPositionSumCm(); 
+            const int motor_diff = static_cast<int>(GetPositionDiffAngleAbs() * MOTOR_KP);
+            RunBothMotors((abs(speed) - motor_diff) * speed_sign, (abs(speed) + motor_diff) * speed_sign);
+        }
+        if(stop)
+        {
+            StopBothMotors();   
+            waitUntilNotMoving2();
+        }
+    }
+
     // run when you rebuilt the robot and the gyro points in a different direction
     void Robot::CalibrateGyroSign()
     {
         Debugger::EnsureDir(ev3fast::Cache::CACHE_DIR_BASE);
-        ev3fast::Sound::speak("Gyro    Calib", true);
+        // ev3fast::Sound::speak("Gyro    Calib", true);
 
         leftMotor.run_forever(200);
-        sleep(1.0);
+        sleep(1.5);
         leftMotor.stop(ev3fast::MediumMotor::STOP_ACTION_BRAKE);
         leftMotor.wait_until_not_moving2();
 
