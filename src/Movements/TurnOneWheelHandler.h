@@ -32,8 +32,6 @@ namespace robot
 
             Robot& _robot;
         private:
-            constexpr static int _LEFT_MOTOR_SIGN =  1;
-            constexpr static int _RIGHT_MOTOR_SIGN = -1;
             void turn_degrees_stop_false(ev3fast::MediumMotor& motor, const int speed, const int degrees, const int speed_sign, const int motor_sign);
             virtual void turn_degrees_signed(ev3fast::MediumMotor& motor, const int speed, const int degrees, const int speed_sign, const int motor_sign) = 0;
             int prepare(int& speed, int& degrees);

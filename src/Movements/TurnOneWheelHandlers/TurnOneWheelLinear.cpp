@@ -14,10 +14,9 @@ namespace robot
         const int SLOWDOWNDEGREE = std::min(static_cast<int>(std::abs(static_cast<double>(degrees)) / 3.0 * 2.65), 30);
         const int MIN_SPEED = 55;
         const int ERROR_MARGIN = 1;
-
         const int target_angle = get_target_angle(degrees, speed_sign, motor_sign);
         
-        motor.run_forever(speed * speed_sign * motor_sign);
+        motor.run_forever(speed * speed_sign);
         while (get_gyro_diff(target_angle, speed_sign, motor_sign) > SLOWDOWNDEGREE)
         {
         }

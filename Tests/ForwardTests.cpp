@@ -19,18 +19,22 @@ class ForwardTests
         }
         void TestForwardLinearControl()
         {
-            robot.SetForwardHandler<ForwardLinearControl>();
-            tester.Test(1, 1000);
+            robot.SetForwardHandler<ForwardLinearControl>(); // talan ez a legjobb
+            tester.Test(1, 800);
         }
         void TestForwardPIDControl()
         {
-            robot.SetForwardHandler<ForwardPIDControl>();
+            robot.SetForwardHandler<ForwardPIDControl>(); // nincs optimalizalva 
             tester.Test(1, 1000);
         }
-        void TestForwardLagrangeInterpolationControl()
+        void TestForwardLagrangeInterpolationControl() // szar maga az otlet is
         {
             robot.SetForwardHandler<ForwardLagrangeInterpolationControl>();
             tester.TestConstDistance(1000, 30.0, 5);
+        }
+        void ForwardColorTest()
+        {
+            robot.GoUntilColor(200, robot.leftColorSensor, Color::White);
         }
     private:
         Robot robot;
@@ -39,7 +43,12 @@ class ForwardTests
 
 int main()
 {
-    ForwardTests test;
-    test.TestForwardLagrangeInterpolationControl();
+    while (true)
+    {
+        
+    }
+    
+    // ForwardTests test;
+    // test.ForwardColorTest();
     return 0;
 }

@@ -21,7 +21,8 @@ class TurnTwoWheelTests
         void TestTurnTwoWheelLinear()
         {
             robot.SetTurnTwoWheelHandler<TurnTwoWheelLinear>();
-            tester.Test(1, 1000);
+            // tester.Test(1, 1000);
+            tester.TestConstAngle(800, 90, 10);
         }
         void TestTurnTwoWheelPid()
         {

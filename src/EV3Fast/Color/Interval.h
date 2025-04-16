@@ -9,11 +9,12 @@ namespace ev3fast
     {
         
         private:
-            const int _start;
-            const int _end;
+            int _start;
+            int _end;
 
         public:
             Interval(const int start, const int end);
+            void set_interval(const int start, const int end);
             inline bool contains(const int num) const
             {
                 return num > _start && num < _end;

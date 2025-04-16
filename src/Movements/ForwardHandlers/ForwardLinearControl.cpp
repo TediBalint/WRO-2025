@@ -9,7 +9,7 @@ namespace robot
     void ForwardLinearControl::Acceleration(int start_speed, int max_speed, double distance_cm, const int target_angle)
     {
         MathFunctions::LinearFunction Gyro_Angle_Kp_Func(0.01, 0);
-        MathFunctions::LinearFunction Gyro_Rate_Kp_Func(0.003, 0);
+        MathFunctions::LinearFunction Gyro_Rate_Kp_Func(0.001, 0);
 
         int sign = prepare(start_speed, max_speed, distance_cm);
         MathFunctions::LinearFunction speed_func = get_accel_speed_func(start_speed, max_speed, distance_cm);
@@ -24,8 +24,8 @@ namespace robot
         std::pair<int, int> p;
         if(gyro_correction <= _GYRO_CORRECTION_THRESHOLD)
         {
-            p.first = std::min(max_speed, start_speed + static_cast<int>(speed_func.Func(std::abs(_robot.leftMotor.get_position_cm())))) * sign + gyro_correction;
-            p.second = std::min(max_speed, start_speed + static_cast<int>(speed_func.Func(std::abs(_robot.rightMotor.get_position_cm())))) * sign - gyro_correction;
+            p.first = std::min(max_speed, start_speed + static_cast<int>(speed_func.Func(std::abs(_robot.rightMotor.get_position_cm())))) * sign + gyro_correction; // itt kell visszacserelni a motort
+            p.second = std::min(max_speed, start_speed + static_cast<int>(speed_func.Func(std::abs(_robot.leftMotor.get_position_cm())))) * sign - gyro_correction; // itt kell visszacserelni a motort
         }
         else
         {

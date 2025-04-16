@@ -38,7 +38,13 @@ namespace robot
     {
         public:
             ev3fast::Stopwatch sw;
-
+            Robot
+            (
+                const std::string& left_motor_port, const std::string& right_motor_port,
+                const std::string& grabber_port, const std::string& lifter_port, 
+                const std::string& left_color_sensor_port, const std::string& right_color_sensor_port,
+                const std::string& gyro_sensor_port, const std::string& rear_color_sensor_port
+            );
             Robot
             (
                 const std::string& left_motor_port, const std::string& right_motor_port,
@@ -51,6 +57,12 @@ namespace robot
                 const std::string& grabber_port, const std::string& lifter_port, 
                 const std::string& gyro_sensor_port
             );
+            
+            // Robot
+            // (
+            //     const std::string& left_motor_port, const std::string& right_motor_port,
+            //     const std::string& gyro_sensor_port
+            // );
             // right is positive, left is negative
 
             void TurnLeft(int speed, const int degrees, const bool stop = true);
@@ -85,7 +97,10 @@ namespace robot
 
             void ForwardSecs(const int speed, const double time, const bool calibrate = true);
             void GoUntilColor(const int speed, ev3fast::ColorSensor& color_sensor, const ev3fast::Color color, const bool stop = true);
-            void calibrate_gyro_sign();
+            void AlignOnColor(const int speed, const ev3fast::Color color, const bool stop = true);
+            
+            void CalibrateGyroSign();
+            void CalibrateColorSensors();
 
             template <typename Turn_Two_Wheel_Handler>
             void SetTurnTwoWheelHandler() 

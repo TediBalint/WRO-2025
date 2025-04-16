@@ -14,6 +14,12 @@ namespace ev3fast
     : _red(red_start, red_end), _green(green_start, green_end), _blue(blue_start, blue_end)
     {
     }
+    void Color::set_color(const int red, const int green, const int blue, const int offset)
+    {
+        _red.set_interval(red - offset, red + offset);
+        _green.set_interval(green - offset, green + offset);
+        _blue.set_interval(blue - offset, blue + offset);
+    }
     std::string Color::ToString() const
     {
         return "R: " + _red.ToString() + " G:  " + _green.ToString() + " B: " + _blue.ToString();
@@ -24,4 +30,6 @@ namespace ev3fast
     Color Color::Grey(128, 128, 128, 20);
     Color Color::White(255, 255, 255, 40);
     Color Color::Black(0,0,0, 40);
+    Color Color::Orange(255, 165, 20);
+    Color Color::Cyan(0, 255, 255, 30);
 }
