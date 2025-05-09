@@ -1,16 +1,16 @@
-#include "Robot/Robot.h"
+#include "Robot/RobosportRobot.h"
 #include "EV3Fast/Funcs.h"
 
 using namespace std;
 using namespace ev3fast;
 using namespace robot;
 
-// arm-linux-gnueabi-g++ -Wno-psabi -o main $(find src -name "*.cpp") Tests/JiggleTests.cpp -I./src -I./Fonts -lpthread
+// arm-linux-gnueabi-g++ -Wno-psabi -o main $(find src -name "*.cpp") Tests/RobosportTests.cpp -I./src -I./Fonts -lpthread
 
-class JiggleTests
+class RobosportTests
 {
     public:
-        JiggleTests()
+        RobosportTests()
         : robot(OUTPUT_B, OUTPUT_C, OUTPUT_A, OUTPUT_D, INPUT_2, INPUT_1, INPUT_4, INPUT_3)
         {
         }
@@ -22,9 +22,9 @@ class JiggleTests
         {
             robot.ForwardCm(1000, 80, false);
             robot.ForwardUntilColorOrCm(400, 5, robot.leftColorSensor, Color::Black);
-            robot.grabberMotor.run_forever(1000);
+            robot.utilMotor1.run_forever(1000);
             sleep(2);
-            robot.grabberMotor.stop(MediumMotor::STOP_ACTION_COAST);
+            robot.utilMotor1.stop(MediumMotor::STOP_ACTION_COAST);
             robot.ForwardCm(600, -5);
             robot.TurnRightOneWheel(1000, 90);
             robot.TurnLeft(1000, 90);
@@ -32,12 +32,12 @@ class JiggleTests
         }
 
     private:
-        Robot robot;
+        RobosportRobot robot;
 };
 
 int main()
 {
-    JiggleTests test;
+    RobosportTests test;
     test.MovementTest();
     return 0;
 }

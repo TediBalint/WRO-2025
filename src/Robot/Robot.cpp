@@ -19,11 +19,10 @@ namespace robot
     Robot::Robot
     (
         const std::string &left_motor_port, const std::string &right_motor_port,
-        const std::string &grabber_port, const std::string &lifter_port,
         const std::string &left_color_sensor_port, const std::string &right_color_sensor_port,
         const std::string &gyro_sensor_port, const std::string &rear_color_sensor_port
     )
-    : MoveMotors(left_motor_port, right_motor_port), UtilityMotors(grabber_port, lifter_port),
+    : MoveMotors(left_motor_port, right_motor_port),
     Sensors(left_color_sensor_port, right_color_sensor_port, gyro_sensor_port, rear_color_sensor_port), Debugger(),
     _func_debugger(_log_dir_path, "Program.txt")
     {
@@ -33,11 +32,10 @@ namespace robot
     Robot::Robot
     (
         const std::string &left_motor_port, const std::string &right_motor_port,
-        const std::string &grabber_port, const std::string &lifter_port,
         const std::string &left_color_sensor_port, const std::string &right_color_sensor_port,
         const std::string &gyro_sensor_port
     )
-    : MoveMotors(left_motor_port, right_motor_port), UtilityMotors(grabber_port, lifter_port), 
+    : MoveMotors(left_motor_port, right_motor_port), 
     Sensors(left_color_sensor_port, right_color_sensor_port, gyro_sensor_port, ""), Debugger(),
     _func_debugger(_log_dir_path, "Program.txt")
     {        
@@ -47,10 +45,9 @@ namespace robot
     Robot::Robot
     (
         const std::string &left_motor_port, const std::string &right_motor_port,
-        const std::string &grabber_port, const std::string &lifter_port,
         const std::string &gyro_sensor_port
     )
-    : MoveMotors(left_motor_port, right_motor_port), UtilityMotors(grabber_port, lifter_port), 
+    : MoveMotors(left_motor_port, right_motor_port), 
     Sensors("", "", gyro_sensor_port, ""), Debugger(),
     _func_debugger(_log_dir_path, "Program.txt")
     {        
@@ -164,7 +161,7 @@ namespace robot
 
     void Robot::starting()
     {
-        DisplayText("The end of the STORM");
+        DisplayText("GB");
         // ev3fast::PowerSupply::battery.battery_check();
         sw.reset();
         sw.start();
@@ -251,15 +248,11 @@ namespace robot
     {
         ResetPosition();
         
-        // ev3fast::Stopwatch sw;  
-        // stopwatch arra, hogy x optimalizaljuk, hogy mennyit megyunk siman, mikor lassulunk a vonal elott
-
         const double MOTOR_KP = 1.7;
         SetStopAction(ev3fast::MediumMotor::STOP_ACTION_BRAKE);
         
         const int speed_sign = abs(speed) / speed;
         int i = 0;
-        // sw.start();
         RunBothMotors(speed, speed);
         while (!color_sensor.is_color(color))
         {
@@ -277,7 +270,7 @@ namespace robot
     {
         ResetPosition();
         const double MOTOR_KP = 1.3;
-        SetStopAction(ev3fast::MediumMotor::STOP_ACTION_HOLD);
+        SetStopAction(ev3fast::MediumMotor::STOP_ACTION_COAST);
         // stop action coast lehetne
         
         const int speed_sign = abs(speed) / speed;

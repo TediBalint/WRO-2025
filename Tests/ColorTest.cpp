@@ -12,7 +12,7 @@ class ColorTest
 {
     public:
         ColorTest()
-        : robot(OUTPUT_B, OUTPUT_C, OUTPUT_A, OUTPUT_D, INPUT_2, INPUT_3, INPUT_4, INPUT_1)
+        : robot(OUTPUT_B, OUTPUT_C, INPUT_2, INPUT_3, INPUT_4, INPUT_1)
         {
             testColorAlignment();     
         }

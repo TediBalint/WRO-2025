@@ -116,7 +116,7 @@ namespace ev3fast
             }
             inline bool is_ramping() const
             {
-            return get_state().find(STATE_RAMPING) != std::string::npos;
+                return get_state().find(STATE_RAMPING) != std::string::npos;
             }
             inline bool is_running() const
             {

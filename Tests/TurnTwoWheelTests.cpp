@@ -15,7 +15,7 @@ class TurnTwoWheelTests
 {
     public:
         TurnTwoWheelTests()
-        : robot(OUTPUT_B, OUTPUT_C, OUTPUT_A, OUTPUT_D, INPUT_2, INPUT_1, INPUT_4), tester(robot)
+        : robot(OUTPUT_B, OUTPUT_C, INPUT_2, INPUT_1, INPUT_4), tester(robot)
         {
         }
         void TestTurnTwoWheelLinear()
