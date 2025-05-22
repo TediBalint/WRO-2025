@@ -16,6 +16,8 @@ namespace robot
                 const std::string& left_color_sensor_port, const std::string& right_color_sensor_port,
                 const std::string& gyro_sensor_port, const std::string& rear_color_sensor_port = ""
             );
+            void UtilityControl();
+
     };
 }
 

@@ -1,5 +1,6 @@
 #include "RobosportRobot.h"
-
+#include "EV3Fast/Color/Color.h"
+#include "EV3Fast/Funcs.h"
 
 namespace robot
 {
@@ -13,7 +14,26 @@ namespace robot
     : Robot(left_motor_port, right_motor_port, left_color_sensor_port, right_color_sensor_port, gyro_sensor_port, rear_color_sensor_port),
     RobosportUtilityMotors(util_motor1_port, util_motor2_port)
     {
-        
+        leftColorSensor.SetMax(400);
+        rightColorSensor.SetMax(400);
     }
-    
+
+    void RobosportRobot::UtilityControl()
+    {
+        utilMotor1.run_forever(1200);
+        while (true)
+        {
+
+            if(leftColorSensor.is_color(ev3fast::Color::Orange) || rightColorSensor.is_color(ev3fast::Color::Orange))
+            {
+                utilMotor1.run_forever(-400);
+                DebugText("Orange\n");
+                ev3fast::sleep(1.0);
+            }
+            else
+            {
+                utilMotor1.run_forever(1200);
+            }
+        }
+    }
 }

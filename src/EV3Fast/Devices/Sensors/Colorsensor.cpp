@@ -210,4 +210,10 @@ namespace ev3fast
         int16_t* rgb = get_rgb();
         fprintf(stderr, "R: %d G: %d B: %d\n", rgb[0], rgb[1], rgb[2]);
     }
+    void ColorSensor::SetMax(const int value)
+    {
+        _red_max = value;
+        _green_max = value;
+        _blue_max = value;
+    }
 }

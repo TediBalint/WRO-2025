@@ -1,5 +1,6 @@
-#include "Robot/Robot.h"
+#include "Robot/RobosportRobot.h"
 #include "EV3Fast/Funcs.h"
+#include "EV3Fast/Button.h"
 #include "EV3Fast/Color/Color.h"
 
 using namespace std;
@@ -12,18 +13,19 @@ class ColorTest
 {
     public:
         ColorTest()
-        : robot(OUTPUT_B, OUTPUT_C, INPUT_2, INPUT_3, INPUT_4, INPUT_1)
+        : robot(OUTPUT_B, OUTPUT_C, OUTPUT_A, OUTPUT_D, INPUT_2, INPUT_1, INPUT_4, INPUT_3)
         {
-            testColorAlignment();     
+            testColor();     
         }
         
     private:
         void testColor()
         {
-            while (true)
+            robot.leftColorSensor.SetMax(400);
+            robot.rightColorSensor.SetMax(400);
+            while (!Button::enter.pressed())
             {
-                sleep(0.5);
-                robot.leftColorSensor.print_rgb();
+                if(robot.rightColorSensor.get_rgb()[0] > 80) robot.rightColorSensor.print_rgb();
             }
             // R: 63 G: 87 B: 156 - Kék
             // R: 251 G: 248 B: 250 - Fehér
@@ -33,11 +35,19 @@ class ColorTest
             // R: 230 G: 168 B: 93 - Sárga közép
             
         }
+        void testRearColor()
+        {
+            while (true)
+            {
+                sleep(0.5);
+                robot.rearColorSensor.print_rgb();
+            }
+        }
         void testColorAlignment()
         {
             robot.AlignOnColor(200, Color::Black);
         }
-        Robot robot;
+        RobosportRobot robot;
 };
 
 int main()

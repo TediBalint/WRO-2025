@@ -30,6 +30,6 @@ namespace ev3fast
     Color Color::Grey(128, 128, 128, 20);
     Color Color::White(255, 255, 255, 40);
     Color Color::Black(0,0,0, 40);
-    Color Color::Orange(255, 165, 20);
+    Color Color::Orange(55, 60, 60, 30);
     Color Color::Cyan(0, 255, 255, 30);
 }

@@ -1,6 +1,8 @@
 #include "Robot/RobosportRobot.h"
 #include "EV3Fast/Funcs.h"
-
+#include "EV3Fast/Sound.h"
+#include <thread>
+#include "Movements/ForwardHandlers/ForwardPidControl.h"
 using namespace std;
 using namespace ev3fast;
 using namespace robot;
@@ -16,6 +18,7 @@ class RobosportTests
         }
         void calib()
         {
+            robot.CalibrateGyroSign();
             robot.rearColorSensor.calibrate_colors();
         }
         void MovementTest()
@@ -30,6 +33,36 @@ class RobosportTests
             robot.TurnLeft(1000, 90);
             robot.ForwardCmRoundAngle(1000, -80, true, 90);
         }
+        void UtilityTest()
+        {
+            Sound::beep();
+            robot.ButtonPress();
+            // robot.SetForwardHandler<ForwardPIDControl>();
+            robot.StartMotors();
+            // thread t([&]()
+            // {
+            //     robot.UtilityControl();
+            // });
+            for(int i = 0; i < 2; i++)
+            {
+                robot.ForwardCmRoundAngle(800, 60.0);
+                robot.TurnRightOneWheel(600, -25);
+                robot.ForwardCmRoundAngle(800, -65.0);
+                robot.TurnRightOneWheel(600, 25);
+            }
+            robot.ForwardCmRoundAngle(800, 60.0);
+            robot.TurnLeftOneWheel(800, 25);
+            robot.TurnRightOneWheel(800, 25);
+            for(int i = 0; i < 3; i++)
+            {
+                robot.ForwardCmRoundAngle(800, -70.0);
+                robot.gyroSensor.calibrate_angle_and_rate();
+                robot.TurnLeftOneWheel(800, 25);
+                robot.ForwardCmRoundAngle(800, 60.0);
+                robot.TurnLeftOneWheel(800, -25);
+            }
+            // t.join();
+        }
 
     private:
         RobosportRobot robot;
@@ -38,6 +71,6 @@ class RobosportTests
 int main()
 {
     RobosportTests test;
-    test.MovementTest();
+    test.UtilityTest();
     return 0;
 }

@@ -6,4 +6,8 @@ namespace robot
     : utilMotor1(util_motor1_port), utilMotor2(util_motor2_port)
     {
     }
+    void RobosportUtilityMotors::StartMotors()
+    {        
+        utilMotor1.run_forever(1500);
+    }
 }
