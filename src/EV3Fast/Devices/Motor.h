@@ -129,7 +129,7 @@ namespace ev3fast
 
             inline std::string get_state() const
             {
-                return readString(_fd_state, 15);
+                return readString(_fd_state, 20);
             }
 
             inline std::string get_polarity() const

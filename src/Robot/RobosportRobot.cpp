@@ -1,6 +1,7 @@
 #include "RobosportRobot.h"
 #include "EV3Fast/Color/Color.h"
 #include "EV3Fast/Funcs.h"
+#include <cmath>
 
 namespace robot
 {
@@ -23,12 +24,15 @@ namespace robot
         utilMotor1.run_forever(1200);
         while (true)
         {
-
-            if(leftColorSensor.is_color(ev3fast::Color::Orange) || rightColorSensor.is_color(ev3fast::Color::Orange))
+            // if(leftColorSensor.is_color(ev3fast::Color::Orange) || rightColorSensor.is_color(ev3fast::Color::Orange))
+            if(false)
             {
                 utilMotor1.run_forever(-400);
-                DebugText("Orange\n");
                 ev3fast::sleep(1.0);
+            }
+            else if(std::abs(gyroSensor.get_angle()) > 10)
+            {
+                utilMotor1.run_forever(-400);
             }
             else
             {

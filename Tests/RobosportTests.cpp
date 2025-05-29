@@ -2,7 +2,9 @@
 #include "EV3Fast/Funcs.h"
 #include "EV3Fast/Sound.h"
 #include <thread>
-#include "Movements/ForwardHandlers/ForwardPidControl.h"
+#include <iostream>
+#include "Movements/ForwardHandlers/ForwardLinearControl.h"
+
 using namespace std;
 using namespace ev3fast;
 using namespace robot;
@@ -37,35 +39,74 @@ class RobosportTests
         {
             Sound::beep();
             robot.ButtonPress();
-            // robot.SetForwardHandler<ForwardPIDControl>();
+            robot.SetForwardHandler<ForwardPIDControl>();
             robot.StartMotors();
-            // thread t([&]()
-            // {
-            //     robot.UtilityControl();
-            // });
+            thread t([&]()
+            {
+                robot.UtilityControl();
+            });
             for(int i = 0; i < 2; i++)
             {
-                robot.ForwardCmRoundAngle(800, 60.0);
-                robot.TurnRightOneWheel(600, -25);
-                robot.ForwardCmRoundAngle(800, -65.0);
-                robot.TurnRightOneWheel(600, 25);
+                GoForward();
+                robot.TurnRightOneWheel(d_s, -20);
+                GoBack();
+                robot.TurnRightOneWheel(d_s, 20);
             }
-            robot.ForwardCmRoundAngle(800, 60.0);
-            robot.TurnLeftOneWheel(800, 25);
-            robot.TurnRightOneWheel(800, 25);
+            robot.ForwardCmRoundAngle(d_s, 50.0);
+            Loop();
+            t.join();
+            // while(true)
+            // {
+               
+            // }
+        }
+        void Loop()
+        {
+            robot.TurnLeftOneWheel(d_s, 30);
+            robot.TurnRightOneWheel(d_s, 30);
+            robot.ForwardCmRoundAngle(d_s, -63);
+            for(int i = 0; i < 2; i++)
+            {
+                robot.TurnLeftOneWheel(d_s, 20);
+                GoForward();
+                // if(robot.utilMotor1.is_overloaded()) Sound::speak("NEKIMENT A FALNAK");
+                robot.TurnLeftOneWheel(d_s, -20);
+                GoBack();
+            }
+            // robot.TurnLeftOneWheel(d_s, 20);
+            // robot.ForwardCmRoundAngle(d_s, 50.0);
+            robot.TurnRightOneWheel(d_s, 30);
+            robot.TurnLeftOneWheel(d_s, 30);
+            robot.ForwardCmRoundAngle(d_s, 50);
+            robot.TurnRightOneWheel(d_s, -20);
             for(int i = 0; i < 3; i++)
             {
-                robot.ForwardCmRoundAngle(800, -70.0);
-                robot.gyroSensor.calibrate_angle_and_rate();
-                robot.TurnLeftOneWheel(800, 25);
-                robot.ForwardCmRoundAngle(800, 60.0);
-                robot.TurnLeftOneWheel(800, -25);
+                GoBack();
+                robot.TurnRightOneWheel(d_s, 20);
+                GoForward();
+                robot.TurnRightOneWheel(d_s, -20);
             }
-            // t.join();
+        }
+        void StallTest()
+        {
+            robot.StartMotors();
+            while(true)
+            {
+                cerr << robot.utilMotor1.get_state() << "\n";
+            }
+        }
+        void GoBack()
+        {
+            robot.ForwardCmRoundAngle(d_s, -58.0);
+        }
+        void GoForward()
+        {
+            robot.ForwardCmRoundAngle(d_s, 58.0);
         }
 
     private:
         RobosportRobot robot;
+        const int d_s = 1000;
 };
 
 int main()
