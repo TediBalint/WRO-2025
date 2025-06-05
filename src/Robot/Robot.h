@@ -95,7 +95,7 @@ namespace robot
             void GoUntilColor(const int speed, ev3fast::ColorSensor& color_sensor, const ev3fast::Color color, const bool stop = true);
             void AlignOnColor(const int speed, const ev3fast::Color color, const bool stop = true);
             
-            void ForwardUntilColorOrCm(const int speed, const double distance_cm, ev3fast::ColorSensor& coor_sensor, const ev3fast::Color color, const bool stop = true);
+            void ForwardUntilColorOrCm(const int speed, const double distance_cm, ev3fast::ColorSensor& color_sensor, const ev3fast::Color color, const bool stop = true);
             void CalibrateGyroSign();
             void CalibrateColorSensors();
 

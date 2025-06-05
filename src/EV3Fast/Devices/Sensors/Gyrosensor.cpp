@@ -100,10 +100,10 @@ namespace ev3fast
     {
         ensure_mode(MODE_GYRO_CAL);
         // sleep(0.5);
-        sleep(0.1);
+        sleep(0.2);
         ensure_mode(MODE_GYRO_ANG);
         ensure_mode(MODE_GYRO_G_A);
-        sleep(0.1);
+        sleep(0.2);
         // sleep(0.5);
     }
 }

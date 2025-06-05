@@ -17,6 +17,8 @@ namespace robot
                 const std::string& gyro_sensor_port, const std::string& rear_color_sensor_port = ""
             );
             void UtilityControl();
+        private: 
+            const int _SENDSPEED = 1500;
 
     };
 }

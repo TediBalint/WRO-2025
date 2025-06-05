@@ -21,7 +21,7 @@ namespace robot
 
     void RobosportRobot::UtilityControl()
     {
-        utilMotor1.run_forever(1200);
+        utilMotor1.run_forever(_SENDSPEED);
         while (true)
         {
             // if(leftColorSensor.is_color(ev3fast::Color::Orange) || rightColorSensor.is_color(ev3fast::Color::Orange))
@@ -30,13 +30,13 @@ namespace robot
                 utilMotor1.run_forever(-400);
                 ev3fast::sleep(1.0);
             }
-            else if(std::abs(gyroSensor.get_angle()) > 10)
+            else if(gyroSensor.get_angle() > 10)
             {
                 utilMotor1.run_forever(-400);
             }
             else
             {
-                utilMotor1.run_forever(1200);
+                utilMotor1.run_forever(_SENDSPEED);
             }
         }
     }

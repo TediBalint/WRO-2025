@@ -9,7 +9,7 @@ namespace robot
     {
         ev3fast::Cache::make_int_char_cache_table(SPEED_CACHE_SIZE);
         leftMotor.set_polarity(ev3fast::MediumMotor::POLARITY_INVERSED);
-        SetRamp(500, 100);
+        SetRamp(100, 100);
         ResetPosition();
     }
     void MoveMotors::RunBothMotors(const int left_speed, const int right_Speed)
@@ -23,6 +23,14 @@ namespace robot
         SetSpeedSp(speeds.first, speeds.second);
         leftMotor.run_forever();
         rightMotor.run_forever();
+    }
+    void MoveMotors::RunBothMotorsTimed(const int speed, const int time_sp, const bool stop)
+    {
+        SetSpeedSp(speed, speed);
+        SetTimeSp(time_sp);
+        leftMotor.run_timed();
+        rightMotor.run_timed();
+        if(stop) waitUntilNotMoving2();
     }
     void MoveMotors::WaitUntilAbsSpeed(const int speed, const int offset) const
     {
@@ -70,7 +78,6 @@ namespace robot
         {
         }
         StopBothMotors();
-        
     }
     void MoveMotors::SetPositionAngle(const int left_position, const int right_position)
     {
@@ -81,6 +88,11 @@ namespace robot
     {
         leftMotor.set_position_cm(left_position_cm);
         rightMotor.set_position_cm(right_position_cm);
+    }
+    void MoveMotors::SetTimeSp(const int time_sp)
+    {
+        leftMotor.set_time_sp(time_sp);
+        rightMotor.set_time_sp(time_sp);
     }
     void MoveMotors::SetSpeedSp(const int left_speed, const int right_speed)
     {

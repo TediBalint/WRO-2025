@@ -3,6 +3,7 @@
 #include "EV3Fast/Sound.h"
 #include <thread>
 #include <iostream>
+#include <cmath>
 #include "Movements/ForwardHandlers/ForwardLinearControl.h"
 
 using namespace std;
@@ -20,7 +21,7 @@ class RobosportTests
         }
         void calib()
         {
-            robot.CalibrateGyroSign();
+            // robot.CalibrateGyroSign();
             robot.rearColorSensor.calibrate_colors();
         }
         void MovementTest()
@@ -35,11 +36,17 @@ class RobosportTests
             robot.TurnLeft(1000, 90);
             robot.ForwardCmRoundAngle(1000, -80, true, 90);
         }
-        void UtilityTest()
+        void moveTest()
+        {
+            GoForward();
+            robot.ButtonPress();
+            GoBack();
+            
+        }
+        void FullRunTest()
         {
             Sound::beep();
             robot.ButtonPress();
-            robot.SetForwardHandler<ForwardPIDControl>();
             robot.StartMotors();
             thread t([&]()
             {
@@ -48,43 +55,43 @@ class RobosportTests
             for(int i = 0; i < 2; i++)
             {
                 GoForward();
-                robot.TurnRightOneWheel(d_s, -20);
+                robot.TurnRightOneWheel(t_s, -20);
                 GoBack();
-                robot.TurnRightOneWheel(d_s, 20);
+                robot.TurnRightOneWheel(t_s, 20);
             }
-            robot.ForwardCmRoundAngle(d_s, 50.0);
-            Loop();
+            GoForward();
+            
+            while(true)
+            {
+               Loop();
+            }
             t.join();
-            // while(true)
-            // {
-               
-            // }
         }
         void Loop()
         {
-            robot.TurnLeftOneWheel(d_s, 30);
-            robot.TurnRightOneWheel(d_s, 30);
-            robot.ForwardCmRoundAngle(d_s, -63);
-            for(int i = 0; i < 2; i++)
+            robot.ForwardCmRoundAngle(600, -12.0);
+            robot.TurnLeftOneWheel(t_s, 30);
+            robot.TurnRightOneWheel(t_s, 30);
+            GoBack(-25.0);
+            for(int i = 0; i < 3; i++)
             {
-                robot.TurnLeftOneWheel(d_s, 20);
+                robot.ForwardCmRoundAngle(600, 10);
+                robot.TurnLeftOneWheel(t_s, 15);
                 GoForward();
-                // if(robot.utilMotor1.is_overloaded()) Sound::speak("NEKIMENT A FALNAK");
-                robot.TurnLeftOneWheel(d_s, -20);
+                robot.TurnLeftOneWheel(t_s, -15);
                 GoBack();
             }
-            // robot.TurnLeftOneWheel(d_s, 20);
-            // robot.ForwardCmRoundAngle(d_s, 50.0);
-            robot.TurnRightOneWheel(d_s, 30);
-            robot.TurnLeftOneWheel(d_s, 30);
-            robot.ForwardCmRoundAngle(d_s, 50);
-            robot.TurnRightOneWheel(d_s, -20);
+            // robot.gyroSensor.calibrate_angle_and_rate();
+            robot.TurnRightOneWheel(t_s, 30);
+            robot.TurnLeftOneWheel(t_s, 30);
+            GoForward();
+            robot.TurnRightOneWheel(t_s, -15);
             for(int i = 0; i < 3; i++)
             {
                 GoBack();
-                robot.TurnRightOneWheel(d_s, 20);
+                robot.TurnRightOneWheel(t_s, 15);
                 GoForward();
-                robot.TurnRightOneWheel(d_s, -20);
+                robot.TurnRightOneWheel(t_s, -15);
             }
         }
         void StallTest()
@@ -95,23 +102,30 @@ class RobosportTests
                 cerr << robot.utilMotor1.get_state() << "\n";
             }
         }
-        void GoBack()
+        void GoBack(const double dist = -33.0)
         {
-            robot.ForwardCmRoundAngle(d_s, -58.0);
+            robot.ForwardCmRoundAngle(d_s, dist,  false);
+            robot.Deceleration(d_s, c_s, -16.0, robot.gyroSensor.get_angle(), false);
+            robot.RunBothMotorsTimed(-c_s, 800);
         }
-        void GoForward()
+        void GoForward(const double dist = 39.0)
         {
-            robot.ForwardCmRoundAngle(d_s, 58.0);
+            robot.ForwardCmRoundAngle(d_s, dist, false);
+            robot.Deceleration(d_s, c_s, 16.0, robot.gyroSensor.get_angle(), false);
+            robot.GoUntilColor(c_s, robot.rearColorSensor, Color::Black);
         }
 
     private:
         RobosportRobot robot;
-        const int d_s = 1000;
+        const int d_s = 800;
+        const int t_s = 600;
+        const int c_s = 300;
+        const int gyro_tol = 5;
 };
 
 int main()
 {
     RobosportTests test;
-    test.UtilityTest();
-    return 0;
+    test.FullRunTest();
+    return 0; 
 }
