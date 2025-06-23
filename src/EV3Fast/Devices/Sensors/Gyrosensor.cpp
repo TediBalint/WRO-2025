@@ -99,9 +99,11 @@ namespace ev3fast
     void GyroSensor::calibrate_angle_and_rate()
     {
         ensure_mode(MODE_GYRO_CAL);
+        // sleep(0.5);
         sleep(0.5);
         ensure_mode(MODE_GYRO_ANG);
         ensure_mode(MODE_GYRO_G_A);
         sleep(0.5);
+        // sleep(0.5);
     }
 }

@@ -116,7 +116,7 @@ namespace ev3fast
             }
             inline bool is_ramping() const
             {
-            return get_state().find(STATE_RAMPING) != std::string::npos;
+                return get_state().find(STATE_RAMPING) != std::string::npos;
             }
             inline bool is_running() const
             {
@@ -129,7 +129,7 @@ namespace ev3fast
 
             inline std::string get_state() const
             {
-                return readString(_fd_state, 15);
+                return readString(_fd_state, 20);
             }
 
             inline std::string get_polarity() const
@@ -240,6 +240,10 @@ namespace ev3fast
             {
                 return std::abs(distance_cm) - std::abs(get_position_cm());
             }
+            inline bool is_moving() const
+            {
+                return get_speed() != 0;
+            }
             inline Motor& reset()
             {
                 set_command(COMMAND_RESET);
@@ -283,6 +287,7 @@ namespace ev3fast
             bool wait(std::function<bool(const std::string&)> cond, int timeout = -1);
             bool wait_until_not_moving(int timeout = -1);
             bool wait_until_not_moving2(int timeout = -1);
+            
 
             inline Motor& stop(const char *stop_action)
             {

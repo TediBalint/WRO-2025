@@ -22,7 +22,7 @@ namespace robot
         else if(abs(distance_cm) >= 24)
         {
             const double acceleration_distance = get_acceleration_distance(distance_cm, stop);
-            fprintf(stderr, "accel: %f\tmiddle: %f\tdecel: %f\n", acceleration_distance, get_middle_distance(distance_cm, acceleration_distance, stop), get_deceleartion_distance(distance_cm));
+            // fprintf(stderr, "accel: %f\tmiddle: %f\tdecel: %f\n", acceleration_distance, get_middle_distance(distance_cm, acceleration_distance, stop), get_deceleartion_distance(distance_cm));
             Acceleration(_start_speed, speed, acceleration_distance, target_angle);
             ForwardMiddle(speed, get_middle_distance(distance_cm, acceleration_distance, stop), target_angle);
             Deceleration(_robot.GetSpeedAvg(), int(_slow_speed), get_deceleartion_distance(distance_cm), int(target_angle), stop);
@@ -111,7 +111,8 @@ namespace robot
     {
         if(!stop)
         {
-            return std::min(_ideal_acceleration_distance, std::abs(distance) * distance / std::abs(distance));
+            // return std::min(_ideal_acceleration_distance, std::abs(distance) * distance / std::abs(distance));
+            return std::min(_ideal_acceleration_distance, std::abs(distance)) * distance / std::abs(distance);
         }
         else if(std::abs(distance) >= _ideal_distance)
         {

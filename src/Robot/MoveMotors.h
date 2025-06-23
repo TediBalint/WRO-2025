@@ -19,6 +19,7 @@ namespace robot
             MoveMotors(const std::string& left_motor_port, const std::string& right_motor_port);
             void RunBothMotors(const int left_speed, const int right_speed);
             void RunBothMotors(std::pair<int, int> speeds);
+            void RunBothMotorsTimed(const int speed, const int time_sp, const bool stop = true);
             void WaitUntilAbsSpeed(const int speed, const int offset = 5) const;
             
             void SetStopAction(const char* stop_action); 
@@ -46,6 +47,8 @@ namespace robot
             inline int GetSpeedDiff(){return leftMotor.get_speed() - rightMotor.get_speed();} 
             inline int GetSpeedAvg(){return (leftMotor.get_speed() + rightMotor.get_speed()) / 2;}
             inline int GetSpeedAbsAvg(){return (std::abs(leftMotor.get_speed()) + std::abs(rightMotor.get_speed())) / 2;}
+            inline bool IsMoving() {return leftMotor.is_moving() || rightMotor.is_moving();}
+            
             inline void waitUntilNotMoving()
             {
                 leftMotor.wait_until_not_moving();
@@ -60,6 +63,7 @@ namespace robot
             void PrintMotorPositionInfo();
             
         protected:
+            void SetTimeSp(const int time_sp);
             void SetSpeedSp(const int left_speed, const int right_speed);
 
     };

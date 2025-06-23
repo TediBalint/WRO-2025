@@ -16,7 +16,7 @@ namespace MathFunctions
             // LinearSpline(std::map<int, LinearFunction> funcs);
         private:
             std::map<int, LinearFunction> _funcs;
-            constexpr static int _CACHE_SIZE = 1500;
+            constexpr static int _CACHE_SIZE = 2000;
     };
 } 
 

@@ -68,7 +68,9 @@ namespace ev3fast
             int get_reflection();
             
             bool is_color(const Color color) const;
-            void print_rgb() const;   
+            void print_rgb() const; 
+            void SetMax(const int value);
+              
         };
 }
 

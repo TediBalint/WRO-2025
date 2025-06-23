@@ -1,18 +1,18 @@
-#include "UtilityMotors.h"
+#include "RobomissionUtilityMotors.h"
 #include <unistd.h>         
 #include "EV3Fast/Button.h"
 #include "EV3Fast/Sound.h"
 
 namespace robot
 {
-    UtilityMotors::UtilityMotors(const std::string& grabber_port, const std::string& lifter_port) 
+    RobomissionUtilityMotors::RobomissionUtilityMotors(const std::string& grabber_port, const std::string& lifter_port) 
     : grabberMotor(grabber_port), lifterMotor(lifter_port)
     {
         grabberMotor.set_polarity(ev3fast::MediumMotor::POLARITY_NORMAL).set_position_angle(0);
         // grabberMotor.set_position_angle(0);
         lifterMotor.set_position_angle(0);
     }
-    void UtilityMotors::lift(const int position_sp, const bool wait, const int speed_sp)
+    void RobomissionUtilityMotors::lift(const int position_sp, const bool wait, const int speed_sp)
     {
         lifterMotor.run_to_abs_pos(-position_sp, speed_sp, ev3fast::MediumMotor::STOP_ACTION_COAST);
         if(wait)
@@ -20,17 +20,17 @@ namespace robot
             lifterMotor.wait_until_not_moving();
         }
     }
-    void UtilityMotors::grab(const int speed_sp, const int hold_speed)
+    void RobomissionUtilityMotors::grab(const int speed_sp, const int hold_speed)
     {
         grabber_move(_GRAB_POS, speed_sp, true);
         grabberMotor.run_forever(hold_speed);
     }
-    void UtilityMotors::release(const int position_sp, const int speed_sp, const bool wait)
+    void RobomissionUtilityMotors::release(const int position_sp, const int speed_sp, const bool wait)
     {
         grabberMotor.stop();
         grabber_move(position_sp, speed_sp, wait);
     }
-    void UtilityMotors::reset()
+    void RobomissionUtilityMotors::reset()
     {
         ev3fast::Sound::beep();
         ev3fast::Button::ButtonPress();
@@ -44,7 +44,7 @@ namespace robot
         grabberMotor.stop(ev3fast::MediumMotor::STOP_ACTION_COAST);
         lifterMotor.stop(ev3fast::MediumMotor::STOP_ACTION_COAST);
     }
-    void UtilityMotors::grabber_move(const int position_sp, const int speed_sp, const bool wait)
+    void RobomissionUtilityMotors::grabber_move(const int position_sp, const int speed_sp, const bool wait)
     {
         grabberMotor.run_to_abs_pos(-position_sp, speed_sp, ev3fast::MediumMotor::STOP_ACTION_BRAKE);
         if(wait)

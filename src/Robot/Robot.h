@@ -7,7 +7,6 @@
 #include <functional>      
 
 #include "MoveMotors.h"
-#include "UtilityMotors.h"
 #include "Sensors.h"
 #include "Debugger.h"
 
@@ -34,27 +33,24 @@ namespace robot
     class TurnOneWheelHandler;
     class TurnTwoWheelHandler;
 
-    class Robot : public MoveMotors, public UtilityMotors, public Sensors, public Debugger
+    class Robot : public MoveMotors, public Sensors, public Debugger
     {
         public:
             ev3fast::Stopwatch sw;
             Robot
             (
                 const std::string& left_motor_port, const std::string& right_motor_port,
-                const std::string& grabber_port, const std::string& lifter_port, 
                 const std::string& left_color_sensor_port, const std::string& right_color_sensor_port,
                 const std::string& gyro_sensor_port, const std::string& rear_color_sensor_port
             );
             Robot
             (
                 const std::string& left_motor_port, const std::string& right_motor_port,
-                const std::string& grabber_port, const std::string& lifter_port, 
                 const std::string& left_color_sensor_port,const std::string& right_color_sensor_port, const std::string& gyro_sensor_port
             );
             Robot
             (
                 const std::string& left_motor_port, const std::string& right_motor_port,
-                const std::string& grabber_port, const std::string& lifter_port, 
                 const std::string& gyro_sensor_port
             );
             
@@ -99,6 +95,7 @@ namespace robot
             void GoUntilColor(const int speed, ev3fast::ColorSensor& color_sensor, const ev3fast::Color color, const bool stop = true);
             void AlignOnColor(const int speed, const ev3fast::Color color, const bool stop = true);
             
+            void ForwardUntilColorOrCm(const int speed, const double distance_cm, ev3fast::ColorSensor& color_sensor, const ev3fast::Color color, const bool stop = true);
             void CalibrateGyroSign();
             void CalibrateColorSensors();
 
