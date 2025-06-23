@@ -40,7 +40,7 @@ namespace robot
     {
         int placeholder = 0;
         const int sign = prepare(speed, placeholder, distance_cm);
-        MotorControl::PIDController pidControl(28.0, 0.55, 0.015, target_angle);
+        MotorControl::PIDController pidControl(26.0, 0.5, 0.01, target_angle);
         
         const double MOTOR_KP = 0.7;
         while (std::abs(_robot.GetPositionSumCm()) / 2 < distance_cm)

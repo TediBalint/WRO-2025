@@ -79,6 +79,7 @@ class RobosportTests
         void Loop()
         {
             // robot.ForwardCmRoundAngle(600, -12.0);
+            if(abs(robot.gyroSensor.get_angle()) > 15) robot.TurnRightOneWheel(t_s, abs(robot.gyroSensor.get_angle())-10);
             robot.ForwardCmToAngle(600, -12.0, 0);
             robot.TurnLeftOneWheel(t_s, t_r);
             robot.TurnRightOneWheel(t_s, t_r);
@@ -90,6 +91,7 @@ class RobosportTests
                 robot.TurnLeftOneWheel(t_s, t_c);
                 GoForward();
                 robot.TurnLeftOneWheel(t_s, -t_c);
+                if(i == 2 && abs(robot.gyroSensor.get_angle()) > 15) robot.TurnLeftOneWheel(t_s, abs(robot.gyroSensor.get_angle())-10);
                 GoBack();
             }
             // resetGyro();
@@ -137,7 +139,7 @@ class RobosportTests
         const int t_s = 600;
         const int c_s = 300;
 
-        const int t_c = 20;
+        const int t_c = 23;
         const int t_r_c = 25;
         const int t_r = 30;
         const int gyro_tol = 5;
