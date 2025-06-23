@@ -1,4 +1,5 @@
 #include "ForwardLinearControl.h"
+#include "Motorcontrol/PidController.h"
 
 namespace robot
 {
@@ -39,11 +40,12 @@ namespace robot
     {
         int placeholder = 0;
         const int sign = prepare(speed, placeholder, distance_cm);
-        const double GYRO_KP = 20.0;
+        MotorControl::PIDController pidControl(28.0, 0.55, 0.015, target_angle);
+        
         const double MOTOR_KP = 0.7;
         while (std::abs(_robot.GetPositionSumCm()) / 2 < distance_cm)
         {
-            const int diff = static_cast<int>(get_gyro_diff(target_angle) * GYRO_KP - _robot.GetPositionDiffAngle() * MOTOR_KP);
+            const int diff = static_cast<int>(pidControl.GetCorrection(_robot.gyroSensor.get_angle()) - _robot.GetPositionDiffAngle() * MOTOR_KP);
             _robot.RunBothMotors(sign * speed + diff, sign * speed - diff);
         }
     }
