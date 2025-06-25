@@ -34,6 +34,15 @@ namespace robot
         ev3fast::sleep(0.2);
         if(stop) waitUntilNotMoving2();
     }
+    void MoveMotors::RunBothMotorsTimed2(const int speed, const int time_sp, const bool stop)
+    {
+        SetSpeedSp(speed, speed);
+        SetTimeSp(time_sp);
+        leftMotor.run_timed();
+        rightMotor.run_timed();
+        ev3fast::sleep(0.1);
+        if(stop) waitUntilNotMoving();
+    }
     void MoveMotors::WaitUntilAbsSpeed(const int speed, const int offset) const
     {
         while (abs(leftMotor.get_speed()) < abs(speed) - offset || abs(rightMotor.get_speed()) < abs(speed) - offset)

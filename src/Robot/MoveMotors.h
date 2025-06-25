@@ -20,6 +20,7 @@ namespace robot
             void RunBothMotors(const int left_speed, const int right_speed);
             void RunBothMotors(std::pair<int, int> speeds);
             void RunBothMotorsTimed(const int speed, const int time_sp, const bool stop = true);
+            void RunBothMotorsTimed2(const int speed, const int time_sp, const bool stop = true);
             void WaitUntilAbsSpeed(const int speed, const int offset = 5) const;
             
             void SetStopAction(const char* stop_action); 
