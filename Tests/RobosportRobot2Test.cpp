@@ -86,7 +86,7 @@ class RobosportRobot2Test
             robot.Down(false);
             robot.Deceleration(300, 60, 5, robot.gyroSensor.get_angle());
             robot.TurnLeftOneWheel(_TURN_ONE_SPEED, 168);
-            robot.Lift(false);
+            robot.Lift();
             robot.ForwardCm(_STRAIGHT_SPEED, 118);
             BallThrow();
             // BallThrow();
@@ -99,11 +99,11 @@ class RobosportRobot2Test
         {
             robot.ForwardCm(_STRAIGHT_SPEED, -12);
             robot.TurnLeftOneWheel(_TURN_ONE_SPEED, 90);
-            robot.Lift(false);
+            robot.Lift();
             robot.ForwardCm(_STRAIGHT_SPEED, 35);
             robot.Down();
             robot.TurnLeftOneWheel(_TURN_SPEED, -90);
-            robot.Lift(false);
+            robot.Lift();
             robot.ForwardCm(_STRAIGHT_SPEED, 10);
             BallThrow();
             robot.ForwardCm(_STRAIGHT_SPEED, -10);
@@ -155,6 +155,6 @@ class RobosportRobot2Test
 int main()
 {
     RobosportRobot2Test test;
-    test.LifterTest();
+    test.FullTest();
     return 0; 
 }

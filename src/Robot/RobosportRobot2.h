@@ -42,10 +42,9 @@ namespace robot
             ev3fast::LargeMotor lifterMotor;
         private:
             constexpr static int _LIFT_SPEED = 1000;
-            constexpr static int _LIFT_POS = 250;
+            constexpr static int _LIFT_POS = 300;
             constexpr static int _LIFT_POS_FALSE = 80;
-            constexpr static int _DOWN_POS = -30;
-
+            constexpr static int _DOWN_POS = 0;
     };
 }
 
