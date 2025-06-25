@@ -1,6 +1,7 @@
 #include "MoveMotors.h"
 #include "EV3Fast/Cache.h"          
 #include <cstdio>    
+#include "EV3Fast/Funcs.h"
 
 namespace robot
 {
@@ -30,6 +31,7 @@ namespace robot
         SetTimeSp(time_sp);
         leftMotor.run_timed();
         rightMotor.run_timed();
+        ev3fast::sleep(0.2);
         if(stop) waitUntilNotMoving2();
     }
     void MoveMotors::WaitUntilAbsSpeed(const int speed, const int offset) const

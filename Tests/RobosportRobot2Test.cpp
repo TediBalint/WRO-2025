@@ -26,6 +26,7 @@ class RobosportRobot2Test
             Start();
             FirstPart();
             SecondLoop();
+            ThirdLoop();
         }
         void LifterTest()
         {
@@ -39,15 +40,16 @@ class RobosportRobot2Test
         }
         void FirstPart()
         {
-            robot.ForwardCm(straight_speed, 77.0, false);
-            robot.Deceleration(straight_speed, slowest_speed, 20.0, 0);
+            robot.ForwardCm(straight_speed, 82.0, false);
+            robot.Deceleration(straight_speed, slow_speed, 20.0, 0);
             robot.Lift();
             robot.Down();
+            robot.ForwardCm(300, 5);
             robot.ForwardCm(straight_speed, -80.0);
-            robot.TurnRightOneWheel(turn_speed, 90);
-            robot.ForwardCm(slow_speed, 5.0);
-            robot.TurnLeftOneWheel(turn_speed, 90);
-            robot.ForwardCm(straight_speed, 45.0, false);
+            robot.TurnRightOneWheel(turn_one_speed, 90);
+            robot.ForwardCm(slow_speed, 4.5);
+            robot.TurnLeftOneWheel(turn_one_speed, 90);
+            robot.ForwardCm(straight_speed, 50.0, false);
             robot.Deceleration(straight_speed, slow_speed, 20.0, 0);
             robot.Lift();
             robot.Down();
@@ -55,20 +57,20 @@ class RobosportRobot2Test
         void SecondLoop()
         {
             robot.ForwardCm(slow_speed, -20.0);
-            robot.TurnLeftOneWheel(turn_speed, 90);
+            robot.TurnLeftOneWheel(turn_one_speed, 90);
             robot.Lift();
             robot.ForwardCm(slow_speed, 10.0);
-            robot.TurnLeftOneWheel(turn_speed, 90);
+            robot.TurnLeftOneWheel(turn_one_speed, 90);
             robot.ForwardCm(straight_speed, 35, false);
             robot.Deceleration(straight_speed, 300, 15, robot.gyroSensor.get_angle(), false);
             robot.Down(false);
             robot.Deceleration(300, 60, 5, robot.gyroSensor.get_angle());
-            robot.TurnLeftOneWheel(turn_speed, 155);
+            robot.TurnLeftOneWheel(turn_one_speed, 155);
             robot.Lift();
-            robot.ForwardCm(straight_speed, 110);
-            robot.ForwardCm(straight_speed, -10);
+            robot.ForwardCm(straight_speed, 118);
+            robot.ForwardCm(straight_speed, -15);
             robot.Down(false);
-            robot.ForwardCm(straight_speed, 10);
+            robot.RunBothMotorsTimed(1000, 1000);
             robot.Lift();
             robot.Down();
 
@@ -77,10 +79,34 @@ class RobosportRobot2Test
             // robot.Down();
             // robot.Down();
         }
-        
+        void ThirdLoop()
+        {
+            robot.ForwardCm(slow_speed, -20.0);
+            robot.TurnLeftOneWheel(turn_one_speed, 90);
+            robot.Lift();
+            robot.ForwardCm(straight_speed, 16.0);
+            robot.TurnLeftOneWheel(turn_one_speed, 90);
+            robot.ForwardCm(straight_speed, 40, false);
+            robot.Deceleration(straight_speed, 300, 15, robot.gyroSensor.get_angle(), false);
+            robot.Down(false);
+            robot.Deceleration(300, 60, 5, robot.gyroSensor.get_angle());
+            robot.TurnLeftOneWheel(turn_speed, 90);
+            robot.Lift(false);
+            robot.ForwardCm(straight_speed, 110);
+            robot.Down();
+            robot.ForwardCm(straight_speed, -72);
+            robot.TurnLeftOneWheel(turn_one_speed, 90);
+            robot.Lift();
+            robot.ForwardCm(straight_speed, 100);
+            robot.ForwardCm(straight_speed, -15);
+            robot.Down();
+            robot.RunBothMotorsTimed(1000, 1000);
+            robot.Lift();
+        }
 
         constexpr static int straight_speed = 1000;
         constexpr static int turn_speed = 800;
+        constexpr static int turn_one_speed = 800;
         constexpr static int slow_turn_speed = 500;
         constexpr static int slow_speed = 600;
         constexpr static int slowest_speed = 400;
