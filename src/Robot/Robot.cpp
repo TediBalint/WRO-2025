@@ -184,7 +184,7 @@ namespace robot
         
         const int speed_sign = abs(speed) / speed;
         RunBothMotors(speed, speed);
-        while (!color_sensor.is_color(color) && distance < distance_cm)
+        while (!color_sensor.is_color(color) && std::abs(distance) < std::abs(distance_cm*2))
         {
             distance = GetAbsPositionSumCm(); 
             const int motor_diff = static_cast<int>(GetPositionDiffAngleAbs() * MOTOR_KP);

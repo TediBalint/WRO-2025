@@ -70,6 +70,8 @@ namespace ev3fast
             bool is_color(const Color color) const;
             void print_rgb() const; 
             void SetMax(const int value);
+
+            const int GetRGBSum() const;
               
         };
 }

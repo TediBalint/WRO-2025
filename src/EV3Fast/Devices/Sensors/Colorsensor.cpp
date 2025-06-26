@@ -216,4 +216,9 @@ namespace ev3fast
         _green_max = value;
         _blue_max = value;
     }
+    const int ColorSensor::GetRGBSum() const
+    {
+        int16_t* outPut = get_rgb();
+        return outPut[0] + outPut[1] + outPut[2];
+    }
 }
