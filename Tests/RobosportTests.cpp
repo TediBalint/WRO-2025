@@ -16,7 +16,7 @@ class RobosportTests
 {
     public:
         RobosportTests()
-        : robot(OUTPUT_B, OUTPUT_C, OUTPUT_A, "", INPUT_1, "", INPUT_4, INPUT_3)
+        : robot(OUTPUT_B, OUTPUT_C, OUTPUT_A, OUTPUT_D, INPUT_2, INPUT_1, INPUT_4, INPUT_3)
         {
         }
         void calib()
@@ -48,18 +48,11 @@ class RobosportTests
             robot.RunBothMotorsTimed(-c_s, 300);
             resetGyro();
         }
-        void Starting()
+        void FullRunTest()
         {
             Sound::beep();
             robot.ButtonPress();
-            robot.gyroSensor.calibrate_angle_and_rate();
-            robot.ResetPosition();
             robot.StartMotors();
-        }
-        void FullRunTest()
-        {
-            l_c = 0;
-            Starting();
             thread t([&]()
             {
                 robot.UtilityControl();
@@ -75,8 +68,8 @@ class RobosportTests
             
             while(true)
             {
-                Loop();
-                l_c++;
+               Loop();
+               l_c++;
             }
             t.join();
         }
@@ -97,7 +90,6 @@ class RobosportTests
                 robot.TurnLeftOneWheel(t_s, t_c);
                 GoForward();
                 if(i != 2) robot.TurnLeftOneWheel(t_s, -t_c);
-                
                 else if(abs(robot.gyroSensor.get_angle()) > 10) robot.TurnLeftOneWheel(t_s, abs(robot.gyroSensor.get_angle())-5);
                 GoBack();
             }
@@ -105,7 +97,7 @@ class RobosportTests
             robot.TurnLeftOneWheel(t_s, t_r);
             GoForward();
             robot.TurnRightOneWheel(t_s, -t_c);
-            if(l_c == 0) sleep(10);
+            if(l_c == 0) sleep(6);
             for(int i = 0; i < 2; i++)
             {
                 GoBack();
@@ -122,7 +114,7 @@ class RobosportTests
                 cerr << robot.utilMotor1.get_state() << "\n";
             }
         }
-        void GoBack(const double dist = -30.0)
+        void GoBack(const double dist = -32.0)
         {
             robot.ForwardCmToAngle(d_s, dist, 0, false);
             robot.Deceleration(d_s, c_s, -16.0, 0, false);
@@ -133,7 +125,6 @@ class RobosportTests
             robot.ForwardCmToAngle(d_s, dist, 0, false);
             robot.Deceleration(d_s, c_s, 16.0, 0, false);
             robot.ForwardUntilColorOrCm(c_s, 15, robot.rearColorSensor, Color::Black);
-            robot.ForwardCm(300, -3);
         }
 
     private:
