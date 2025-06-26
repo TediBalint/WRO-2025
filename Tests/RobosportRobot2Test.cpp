@@ -57,8 +57,6 @@ class RobosportRobot2Test
         {
             Sound::beep();
             robot.ButtonPress();
-            robot.gyroSensor.calibrate_angle_and_rate();
-            robot.ResetPosition();
         }
         void FirstPart()
         {
