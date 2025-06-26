@@ -84,20 +84,25 @@ class RobosportTests
             robot.TurnLeftOneWheel(t_s, t_r);
             robot.TurnRightOneWheel(t_s, t_r);
             GoBack(-25.0);
-            for(int i = 0; i < 3; i++)
+            for(int i = 0; i < 2; i++)
             {
                 robot.ForwardCmToAngle(600, 10.0, 0);
                 robot.TurnLeftOneWheel(t_s, t_c);
                 GoForward();
-                if(i != 2) robot.TurnLeftOneWheel(t_s, -t_c);
-                else if(abs(robot.gyroSensor.get_angle()) > 10) robot.TurnLeftOneWheel(t_s, abs(robot.gyroSensor.get_angle())-5);
+                robot.TurnLeftOneWheel(t_s, -t_c);
                 GoBack();
             }
+            robot.ForwardCmToAngle(600, 20.0, 0);
+            robot.TurnLeftOneWheel(t_s, t_c);
+            GoForward(30);
+            if(abs(robot.gyroSensor.get_angle()) > 10) robot.TurnLeftOneWheel(t_s, abs(robot.gyroSensor.get_angle())-5);
+            GoBack();
+
             robot.TurnRightOneWheel(t_s, t_r);
             robot.TurnLeftOneWheel(t_s, t_r);
             GoForward();
             robot.TurnRightOneWheel(t_s, -t_c);
-            if(l_c == 0) sleep(6);
+            if(l_c < 2) sleep(10);
             for(int i = 0; i < 2; i++)
             {
                 GoBack();
