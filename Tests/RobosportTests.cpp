@@ -48,12 +48,18 @@ class RobosportTests
             robot.RunBothMotorsTimed(-c_s, 300);
             resetGyro();
         }
+        void Starting()
+        {
+            Sound::beep();
+            robot.ButtonPress();
+            robot.gyroSensor.calibrate_angle_and_rate();
+            robot.ResetPosition();
+            robot.StartMotors();
+        }
         void FullRunTest()
         {
             l_c = 0;
-            Sound::beep();
-            robot.ButtonPress();
-            robot.StartMotors();
+            Starting();
             thread t([&]()
             {
                 robot.UtilityControl();
