@@ -67,8 +67,8 @@ class RobosportRobot2Test
             robot.ForwardCm(400, 5);
             robot.ForwardCm(_STRAIGHT_SPEED, -80.0);
             robot.TurnRightOneWheel(_TURN_ONE_SPEED, 90);
-            robot.ForwardCm(_SLOW_SPEED, 4.5);
-            robot.TurnLeftOneWheel(_TURN_ONE_SPEED, 90);
+            robot.ForwardCm(_SLOW_SPEED, 3.5);
+            robot.TurnLeftOneWheel(_TURN_ONE_SPEED, 85);
             robot.ForwardCm(800, 50.0, false);
             robot.Deceleration(800, _SLOW_SPEED, 20.0, 0);
             robot.Lift();
@@ -113,7 +113,7 @@ class RobosportRobot2Test
             robot.TurnRight(_TURN_SPEED, 90);
             // robot.TurnLeftOneWheel(_TURN_ONE_SPEED, 90);
             robot.Lift();
-            robot.ForwardCm(_STRAIGHT_SPEED, 46.5, false);
+            robot.ForwardCm(_STRAIGHT_SPEED, 47.5, false);
             robot.Deceleration(_STRAIGHT_SPEED, 300, 15, robot.gyroSensor.get_angle(), false);
             robot.Down(false);
             robot.Deceleration(300, 60, 5, robot.gyroSensor.get_angle());
