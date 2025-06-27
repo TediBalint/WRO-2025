@@ -145,7 +145,7 @@ class RobosportTests
             robot.Deceleration(d_s, c_s, -16.0, 0, false);
             robot.RunBothMotorsTimed(-c_s, 800);
         }
-        void GoForward(const double dist = 37.0)
+        void GoForward(const double dist = 35.0)
         {
             robot.ForwardCmToAngle(d_s, dist, 0, false);
             robot.Deceleration(d_s, c_s, 16.0, 0, false);
