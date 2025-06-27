@@ -221,4 +221,23 @@ namespace ev3fast
         int16_t* outPut = get_rgb();
         return outPut[0] + outPut[1] + outPut[2];
     }
+    const bool ColorSensor::is_purple() const
+    {
+        int16_t* rgbVals = get_rgb();
+        const int sum = rgbVals[0] + rgbVals[1] + rgbVals[2];
+        if(sum > 30)
+        {
+            return (rgbVals[0] > rgbVals[1] && rgbVals[2] > rgbVals[1] && rgbVals[2] > 4 && rgbVals[0] + rgbVals[1] > 5);
+        }
+        else if(sum > 5)
+        {
+            return (rgbVals[2] - rgbVals[1] > 4 && rgbVals[0] > rgbVals[1] && rgbVals[2] > rgbVals[1] && rgbVals[2] > 2);
+        }
+        else
+        {
+            return (rgbVals[2] >= rgbVals[1] + 3 && rgbVals[0] >= rgbVals[1] + 3);
+        }
+        
+        
+    }
 }

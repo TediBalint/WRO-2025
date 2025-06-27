@@ -26,8 +26,7 @@ namespace robot
         utilMotor1.run_forever(_SENDSPEED);
         while (true)
         {
-            // if(!(leftColorSensor.is_color(ev3fast::Color::Orange)) && leftColorSensor.GetRGBSum() > 100)
-            if(false)
+            if(leftColorSensor.is_purple())
             {
                 utilMotor1.run_forever(-400);
                 ev3fast::sleep(1.0);

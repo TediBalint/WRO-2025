@@ -72,6 +72,7 @@ namespace ev3fast
             void SetMax(const int value);
 
             const int GetRGBSum() const;
+            const bool is_purple() const;
               
         };
 }

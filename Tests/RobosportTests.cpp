@@ -16,8 +16,9 @@ class RobosportTests
 {
     public:
         RobosportTests()
-        : robot(OUTPUT_B, OUTPUT_C, OUTPUT_A, OUTPUT_D, INPUT_2, INPUT_1, INPUT_4, INPUT_3)
+        : robot(OUTPUT_B, OUTPUT_C, OUTPUT_A, OUTPUT_D, INPUT_1, "" , INPUT_4, INPUT_3)
         {
+            robot.leftColorSensor.SetMax(400);
         }
         void calib()
         {
@@ -51,7 +52,8 @@ class RobosportTests
         void FullRunTest()
         {
             Sound::beep();
-            robot.ButtonPress();
+            robot.touch.TouchStart();
+            // robot.ButtonPress();
             robot.StartMotors();
             thread t([&]()
             {
@@ -76,6 +78,13 @@ class RobosportTests
         void resetGyro()
         {
             if(abs(robot.gyroSensor.get_angle()) < 5) robot.gyroSensor.calibrate_angle_and_rate();
+        }
+        void Touchtest()
+        {
+            while(true)
+            {
+                cerr << robot.touch.isPressed() << "\n";
+            }
         }
         void Loop()
         {
@@ -140,6 +149,15 @@ class RobosportTests
             robot.ForwardCmToAngle(d_s, dist, 0, false);
             robot.Deceleration(d_s, c_s, 16.0, 0, false);
             robot.ForwardUntilColorOrCm(c_s, 15, robot.rearColorSensor, Color::Black);
+        }
+        void ColorMeres()
+        {
+            while(true)
+            {
+                cerr << robot.leftColorSensor.is_purple() << "  ";
+                robot.leftColorSensor.print_rgb();
+                sleep(1);
+            }
         }
 
     private:
