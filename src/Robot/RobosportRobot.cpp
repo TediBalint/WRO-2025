@@ -26,12 +26,7 @@ namespace robot
         utilMotor1.run_forever(_SENDSPEED);
         while (true)
         {
-            if(leftColorSensor.is_purple())
-            {
-                utilMotor1.run_forever(-400);
-                ev3fast::sleep(1.0);
-            }
-            else if(gyroSensor.get_angle() > 10)
+            if(gyroSensor.get_angle() > 10)
             {
                 utilMotor1.run_forever(-400);
             }

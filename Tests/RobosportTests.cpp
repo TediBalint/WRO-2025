@@ -16,9 +16,9 @@ class RobosportTests
 {
     public:
         RobosportTests()
-        : robot(OUTPUT_B, OUTPUT_C, OUTPUT_A, OUTPUT_D, INPUT_1, "" , INPUT_4, INPUT_3)
+        : robot(OUTPUT_B, OUTPUT_C, OUTPUT_A, OUTPUT_D, "", "" , INPUT_4, INPUT_3)
         {
-            robot.leftColorSensor.SetMax(400);
+            // robot.leftColorSensor.SetMax(400);
         }
         void calib()
         {
@@ -28,7 +28,7 @@ class RobosportTests
         void MovementTest()
         {
             robot.ForwardCm(1000, 80, false);
-            robot.ForwardUntilColorOrCm(400, 5, robot.leftColorSensor, Color::Black);
+            // robot.ForwardUntilColorOrCm(400, 5, robot.leftColorSensor, Color::Black);
             robot.utilMotor1.run_forever(1000);
             sleep(2);
             robot.utilMotor1.stop(MediumMotor::STOP_ACTION_COAST);
@@ -103,10 +103,11 @@ class RobosportTests
             }
             robot.ForwardCmToAngle(600, 30.0, 0);
             robot.TurnLeftOneWheel(t_s, t_c);
-            robot.TurnRightOneWheel(t_s, t_c-3);
-            GoForward(18);
+            robot.ForwardCm(t_s, 30, false);
+            // GoForward(10);
+            robot.ForwardUntilColorOrCm(c_s, 30, robot.rearColorSensor, Color::Black);
             if(abs(robot.gyroSensor.get_angle()) > 10) robot.TurnLeftOneWheel(t_s, abs(robot.gyroSensor.get_angle())-5);
-            if(l_c == 1) sleep(10);
+            if(l_c == 1) sleep(12);
             GoBack();
             robot.TurnRightOneWheel(t_s, t_r);
             robot.TurnLeftOneWheel(t_s, t_r);
@@ -155,10 +156,14 @@ class RobosportTests
         {
             while(true)
             {
-                cerr << robot.leftColorSensor.is_purple() << "  ";
-                robot.leftColorSensor.print_rgb();
+                cerr << robot.rearColorSensor.is_color(Color::Black) << "  ";
+                robot.rearColorSensor.print_rgb();
                 sleep(1);
             }
+        }
+        void UntilColorTest()
+        {
+            robot.ForwardUntilColorOrCm(300, 50, robot.rearColorSensor, Color::Black);
         }
 
     private:
@@ -177,6 +182,7 @@ class RobosportTests
 
 int main()
 {
+    sleep(5);
     RobosportTests test;
     test.FullRunTest();
     return 0; 
