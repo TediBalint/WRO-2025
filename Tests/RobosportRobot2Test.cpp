@@ -32,6 +32,11 @@ class RobosportRobot2Test
                 ThirdLoop();
             }
         }
+        void FullRunAgaintsGreen()
+        {
+            Start();
+            AgaintsGreen();
+        }
         void LiftCheck()
         {
             robot.lifterMotor.stop(LargeMotor::STOP_ACTION_COAST);
@@ -73,6 +78,11 @@ class RobosportRobot2Test
             robot.Deceleration(800, _SLOW_SPEED, 20.0, 0);
             robot.Lift();
             robot.Down();
+        }
+        void AgaintsGreen()
+        {
+            FirstPart();
+            robot.Lift();
         }
         void SecondLoop()
         {
