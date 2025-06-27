@@ -92,24 +92,36 @@ class RobosportTests
                 robot.TurnLeftOneWheel(t_s, -t_c);
                 GoBack();
             }
-            robot.ForwardCmToAngle(600, 20.0, 0);
+            robot.ForwardCmToAngle(600, 25.0, 0);
             robot.TurnLeftOneWheel(t_s, t_c);
-            GoForward(30);
+            GoForward(22);
             if(abs(robot.gyroSensor.get_angle()) > 10) robot.TurnLeftOneWheel(t_s, abs(robot.gyroSensor.get_angle())-5);
+            if(l_c == 1) sleep(10);
             GoBack();
 
             robot.TurnRightOneWheel(t_s, t_r);
             robot.TurnLeftOneWheel(t_s, t_r);
             GoForward();
             robot.TurnRightOneWheel(t_s, -t_c);
-            if(l_c < 2) sleep(10);
-            for(int i = 0; i < 2; i++)
-            {
-                GoBack();
-                robot.TurnRightOneWheel(t_s, t_r_c);
-                GoForward();
-                if(i != 1) robot.TurnRightOneWheel(t_s, -t_r_c);
-            }
+            if(l_c == 0) sleep(10);
+
+            
+            GoBack();
+            robot.TurnRightOneWheel(t_s, t_r_c);
+            GoForward();
+            robot.TurnRightOneWheel(t_s, -t_r_c);
+            GoBack();
+            robot.TurnRightOneWheel(t_s, t_r_c);
+            robot.TurnLeftOneWheel(t_s, t_r_c);
+            GoForward();
+            
+            // for(int i = 0; i < 2; i++)
+            // {
+            //     GoBack();
+            //     robot.TurnRightOneWheel(t_s, t_r_c);
+            //     GoForward();
+            //     if(i != 1) robot.TurnRightOneWheel(t_s, -t_r_c);
+            // }
         }
         void StallTest()
         {
@@ -119,13 +131,13 @@ class RobosportTests
                 cerr << robot.utilMotor1.get_state() << "\n";
             }
         }
-        void GoBack(const double dist = -32.0)
+        void GoBack(const double dist = -30.0)
         {
             robot.ForwardCmToAngle(d_s, dist, 0, false);
             robot.Deceleration(d_s, c_s, -16.0, 0, false);
             robot.RunBothMotorsTimed(-c_s, 800);
         }
-        void GoForward(const double dist = 40.0)
+        void GoForward(const double dist = 37.0)
         {
             robot.ForwardCmToAngle(d_s, dist, 0, false);
             robot.Deceleration(d_s, c_s, 16.0, 0, false);
