@@ -101,9 +101,10 @@ class RobosportTests
                 robot.TurnLeftOneWheel(t_s, -t_c);
                 GoBack();
             }
-            robot.ForwardCmToAngle(600, 25.0, 0);
+            robot.ForwardCmToAngle(600, 30.0, 0);
             robot.TurnLeftOneWheel(t_s, t_c);
-            GoForward(22);
+            robot.TurnRightOneWheel(t_s, t_c-3);
+            GoForward(18);
             if(abs(robot.gyroSensor.get_angle()) > 10) robot.TurnLeftOneWheel(t_s, abs(robot.gyroSensor.get_angle())-5);
             if(l_c == 1) sleep(10);
             GoBack();
