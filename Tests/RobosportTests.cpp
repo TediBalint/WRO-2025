@@ -59,14 +59,15 @@ class RobosportTests
             {
                 robot.UtilityControl();
             });
-            for(int i = 0; i < 2; i++)
-            {
-                GoForward();
-                robot.TurnRightOneWheel(t_s, -20);
-                GoBack();
-                robot.TurnRightOneWheel(t_s, 20);
-            }
+            
             GoForward();
+            robot.TurnRightOneWheel(t_s, -20);
+            GoBack();
+            robot.TurnRightOneWheel(t_s, 50);
+            robot.ForwardCm(d_s, 15);
+            robot.TurnLeftOneWheel(t_s, 50);
+            GoForward(21);
+            
             
             while(true)
             {
