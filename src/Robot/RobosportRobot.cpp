@@ -28,7 +28,7 @@ namespace robot
         {
             if(gyroSensor.get_angle() > 10)
             {
-                utilMotor1.run_forever(-400);
+                utilMotor1.run_forever(800);
             }
             else
             {

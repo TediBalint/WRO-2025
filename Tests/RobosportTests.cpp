@@ -12,7 +12,6 @@ using namespace robot;
 
 // sima // arm-linux-gnueabi-g++ -Wno-psabi -o main $(find src -name "*.cpp") Tests/RobosportTests.cpp -I./src -I./Fonts -lpthread
 // taktika // arm-linux-gnueabi-g++ -Wno-psabi -o AgaintsBlack $(find src -name "*.cpp") Tests/RobosportTests.cpp -I./src -I./Fonts -lpthread
-
 class RobosportTests
 {
     public:
@@ -124,10 +123,12 @@ class RobosportTests
             GoBack(-25.0);
             for(int i = 0; i < 2; i++)
             {
+                if(l_c == 1 && i == 1) break;
                 robot.ForwardCmToAngle(600, 10.0, 0);
                 robot.TurnLeftOneWheel(t_s, t_c);
                 GoForward();
-                robot.TurnLeftOneWheel(t_s, -t_c);
+                
+                if(l_c != 1) robot.TurnLeftOneWheel(t_s, -t_c);
                 GoBack();
             }
             robot.ForwardCmToAngle(600, 30.0, 0);
@@ -142,14 +143,14 @@ class RobosportTests
             robot.TurnLeftOneWheel(t_s, t_r);
             GoForward();
             robot.TurnRightOneWheel(t_s, -t_c);
-            if(l_c == 1) sleep(12);
+           
             
-            
+            // if(l_c == 1) sleep(12);
             GoBack();
             robot.TurnRightOneWheel(t_s, t_r_c);
             GoForward();
             robot.TurnRightOneWheel(t_s, -t_r_c);
-            if(l_c == 0) sleep(10);
+            if(l_c < 2) sleep(10);
             else if(l_c == 1)
             {
                 GoBack();
@@ -225,6 +226,6 @@ int main()
     sleep(5);
     RobosportTests test;
     // test.FullRunTest();
-    test.AgaintsBlack();
+    test.FullRunTest();
     return 0; 
 }
