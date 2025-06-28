@@ -11,6 +11,7 @@ using namespace ev3fast;
 using namespace robot;
 
 // arm-linux-gnueabi-g++ -Wno-psabi -o main $(find src -name "*.cpp") Tests/RobosportTests.cpp -I./src -I./Fonts -lpthread
+// arm-linux-gnueabi-g++ -Wno-psabi -o newTactics $(find src -name "*.cpp") Tests/RobosportTests.cpp -I./src -I./Fonts -lpthread
 
 class RobosportTests
 {
@@ -49,6 +50,16 @@ class RobosportTests
             robot.RunBothMotorsTimed(-c_s, 300);
             resetGyro();
         }
+        void NewTacs()
+        {
+            GoForward();
+            robot.TurnRightOneWheel(t_s, -20);
+            GoBack();
+            robot.TurnRightOneWheel(t_s, 50);
+            robot.ForwardCm(d_s, 12);
+            robot.TurnLeftOneWheel(t_s, 50);
+            GoForward(21);
+        }
         void FullRunTest()
         {
             Sound::beep();
@@ -64,7 +75,7 @@ class RobosportTests
             robot.TurnRightOneWheel(t_s, -20);
             GoBack();
             robot.TurnRightOneWheel(t_s, 50);
-            robot.ForwardCm(d_s, 15);
+            robot.ForwardCm(d_s, 12);
             robot.TurnLeftOneWheel(t_s, 50);
             GoForward(21);
             
@@ -91,8 +102,12 @@ class RobosportTests
         {
             if(abs(robot.gyroSensor.get_angle()) > 10) robot.TurnRightOneWheel(t_s, abs(robot.gyroSensor.get_angle())-5);
             robot.ForwardCmToAngle(600, -12.0, 0);
-            robot.TurnLeftOneWheel(t_s, t_r);
-            robot.TurnRightOneWheel(t_s, t_r);
+            if(l_c != 0)
+            {
+                robot.TurnLeftOneWheel(t_s, t_r);
+                robot.TurnRightOneWheel(t_s, t_r);
+            }
+            
             GoBack(-25.0);
             for(int i = 0; i < 2; i++)
             {
@@ -108,18 +123,20 @@ class RobosportTests
             // GoForward(10);
             robot.ForwardUntilColorOrCm(c_s, 30, robot.rearColorSensor, Color::Black);
             if(abs(robot.gyroSensor.get_angle()) > 10) robot.TurnLeftOneWheel(t_s, abs(robot.gyroSensor.get_angle())-5);
-            if(l_c == 1) sleep(12);
+            
             GoBack();
             robot.TurnRightOneWheel(t_s, t_r);
             robot.TurnLeftOneWheel(t_s, t_r);
             GoForward();
             robot.TurnRightOneWheel(t_s, -t_c);
-            if(l_c == 0) sleep(10);
+            if(l_c == 1) sleep(12);
+            
             
             GoBack();
             robot.TurnRightOneWheel(t_s, t_r_c);
             GoForward();
             robot.TurnRightOneWheel(t_s, -t_r_c);
+            if(l_c == 0) sleep(10);
             GoBack();
             robot.TurnRightOneWheel(t_s, t_r_c);
             robot.TurnLeftOneWheel(t_s, t_r_c);
