@@ -10,8 +10,8 @@ using namespace std;
 using namespace ev3fast;
 using namespace robot;
 
-// arm-linux-gnueabi-g++ -Wno-psabi -o main $(find src -name "*.cpp") Tests/RobosportTests.cpp -I./src -I./Fonts -lpthread
-// arm-linux-gnueabi-g++ -Wno-psabi -o newTactics $(find src -name "*.cpp") Tests/RobosportTests.cpp -I./src -I./Fonts -lpthread
+// sima // arm-linux-gnueabi-g++ -Wno-psabi -o main $(find src -name "*.cpp") Tests/RobosportTests.cpp -I./src -I./Fonts -lpthread
+// taktika // arm-linux-gnueabi-g++ -Wno-psabi -o AgaintsBlack $(find src -name "*.cpp") Tests/RobosportTests.cpp -I./src -I./Fonts -lpthread
 
 class RobosportTests
 {
@@ -137,6 +137,15 @@ class RobosportTests
             GoForward();
             robot.TurnRightOneWheel(t_s, -t_r_c);
             if(l_c == 0) sleep(10);
+            else if(l_c == 1)
+            {
+                GoBack();
+                robot.TurnRightOneWheel(t_s, t_r_c);
+                GoForward();
+                robot.TurnRightOneWheel(t_s, -t_r_c);
+            }
+           
+
             GoBack();
             robot.TurnRightOneWheel(t_s, t_r_c);
             robot.TurnLeftOneWheel(t_s, t_r_c);
@@ -203,5 +212,6 @@ int main()
     sleep(5);
     RobosportTests test;
     test.FullRunTest();
+    // test.NewTacs();
     return 0; 
 }
