@@ -28,7 +28,7 @@ namespace robot
         {
             if(gyroSensor.get_angle() > 10)
             {
-                utilMotor1.run_forever(800);
+                utilMotor1.run_forever(_SENDSPEED);
             }
             else
             {
@@ -39,12 +39,8 @@ namespace robot
     void RobosportRobot::UtilityControlAgaintsBlack()
     {
         utilMotor1.run_forever(_SENDSPEED);
-        ev3fast::sleep(14);
         while (true)
         {
-            ev3fast::sleep(6);
-            utilMotor1.stop();
-            ev3fast::sleep(6);
             utilMotor1.run_forever(_SENDSPEED);
         }
     }

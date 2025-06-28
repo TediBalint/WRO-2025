@@ -12,6 +12,8 @@ using namespace robot;
 
 // sima // arm-linux-gnueabi-g++ -Wno-psabi -o main $(find src -name "*.cpp") Tests/RobosportTests.cpp -I./src -I./Fonts -lpthread
 // taktika // arm-linux-gnueabi-g++ -Wno-psabi -o AgaintsBlack $(find src -name "*.cpp") Tests/RobosportTests.cpp -I./src -I./Fonts -lpthread
+// arm-linux-gnueabi-g++ -Wno-psabi -o againtsBlitz $(find src -name "*.cpp") Tests/RobosportTests.cpp -I./src -I./Fonts -lpthread
+
 class RobosportTests
 {
     public:
@@ -44,6 +46,39 @@ class RobosportTests
             GoBack();
             
         }
+        void AgaintsBlitz()
+        {
+            Sound::beep();
+            robot.touch.TouchStart();
+            // robot.ButtonPress();
+            robot.StartMotors();
+            thread t([&]()
+            {
+                robot.UtilityControl();
+            });
+            
+            GoForward();
+            robot.TurnRightOneWheel(t_s, -20);
+            GoBack();
+            robot.TurnRightOneWheel(t_s, 50);
+            robot.ForwardCm(d_s, 12);
+            robot.TurnLeftOneWheel(t_s, 50);
+            GoForward(21);
+
+            if(abs(robot.gyroSensor.get_angle()) > 10) robot.TurnRightOneWheel(t_s, abs(robot.gyroSensor.get_angle())-5);
+            robot.ForwardCmToAngle(600, -12.0, 0);
+            
+            GoBack(-25.0);
+        
+            robot.ForwardCmToAngle(600, 10.0, 0);
+            robot.TurnLeftOneWheel(t_s, t_c);
+            GoForward();
+
+            GoBack();
+            robot.TurnLeftOneWheel(t_s, t_c);
+            GoForward();
+            sleep(120);
+        }
         void startReset()
         {
             robot.RunBothMotorsTimed(-c_s, 300);
@@ -66,11 +101,13 @@ class RobosportTests
             robot.ForwardCm(d_s, 12);
             robot.TurnLeftOneWheel(t_s, 50);
             robot.ForwardCm(d_s, 30);
-            robot.TurnLeftOneWheel(t_s, 55);
-            robot.ForwardCm(d_s, 25);
-            robot.TurnRightOneWheel(t_s, 15);
-
+            robot.TurnLeftOneWheel(t_s, 75);
+            robot.ForwardCm(d_s, 15);
+            robot.TurnRightOneWheel(t_s, 30);
+            robot.TurnLeftOneWheel(t_s, -45);
+            Sound::beep();
             t.join();
+
         }
         void FullRunTest()
         {
@@ -225,7 +262,7 @@ int main()
 {
     sleep(5);
     RobosportTests test;
-    // test.FullRunTest();
-    test.FullRunTest();
+    test.AgaintsBlack();
+    // test.AgaintsBlitz();
     return 0; 
 }
