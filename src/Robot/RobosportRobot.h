@@ -18,6 +18,7 @@ namespace robot
                 const std::string& gyro_sensor_port, const std::string& rear_color_sensor_port = ""
             );
             void UtilityControl();
+            void UtilityControlAgaintsBlack();
             ev3fast::TouchSensor touch;
         private: 
             const int _SENDSPEED = 1500;

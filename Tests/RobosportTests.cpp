@@ -50,15 +50,28 @@ class RobosportTests
             robot.RunBothMotorsTimed(-c_s, 300);
             resetGyro();
         }
-        void NewTacs()
+        void AgaintsBlack()
         {
+            Sound::beep();
+            robot.touch.TouchStart();
+            // robot.ButtonPress();
+            thread t([&]()
+            {
+                robot.UtilityControlAgaintsBlack();
+            });
+
             GoForward();
             robot.TurnRightOneWheel(t_s, -20);
             GoBack();
             robot.TurnRightOneWheel(t_s, 50);
             robot.ForwardCm(d_s, 12);
             robot.TurnLeftOneWheel(t_s, 50);
-            GoForward(21);
+            robot.ForwardCm(d_s, 30);
+            robot.TurnLeftOneWheel(t_s, 55);
+            robot.ForwardCm(d_s, 25);
+            robot.TurnRightOneWheel(t_s, 15);
+
+            t.join();
         }
         void FullRunTest()
         {
@@ -211,7 +224,7 @@ int main()
 {
     sleep(5);
     RobosportTests test;
-    test.FullRunTest();
-    // test.NewTacs();
+    // test.FullRunTest();
+    test.AgaintsBlack();
     return 0; 
 }
