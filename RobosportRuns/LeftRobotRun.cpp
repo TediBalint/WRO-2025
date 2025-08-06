@@ -11,12 +11,12 @@ using namespace std;
 using namespace ev3fast;
 using namespace robot;
 
-// arm-linux-gnueabi-g++ -Wno-psabi -o main $(find src -name "*.cpp") Tests/RobosportRobot2Test.cpp -I./src -I./Fonts -lpthread
+// arm-linux-gnueabi-g++ -Wno-psabi -o main $(find src -name "*.cpp") RobosportRuns/LeftRobotRun.cpp -I./src -I./Fonts -lpthread
 
-class RobosportRobot2Test
+class LeftRobotRun
 {
     public:
-        RobosportRobot2Test()
+        LeftRobotRun()
         : robot(OUTPUT_B, OUTPUT_C, OUTPUT_D, "", "", INPUT_4, "")
         {
             robot.lifterMotor.reset_position();
@@ -160,12 +160,12 @@ class RobosportRobot2Test
         constexpr static int _SLOWEST_SPEED = 400;
         constexpr static int _COLOR_SPEED = 300;
 
-        RobosportRobot2 robot;
+        RobosportLeftRobot robot;
 };
 
 int main()
 {
-    RobosportRobot2Test test;
+    LeftRobotRun test;
     test.FullTest();
     return 0; 
 }

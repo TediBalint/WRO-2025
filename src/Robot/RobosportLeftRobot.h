@@ -8,10 +8,10 @@
 
 namespace robot
 {
-    class RobosportRobot2 : public Robot
+    class RobosportLeftRobot : public Robot
     {
         public:
-            RobosportRobot2
+            RobosportLeftRobot
             (
                 const std::string& left_motor_port, const std::string& right_motor_port,
                 const std::string& large_motor_port,

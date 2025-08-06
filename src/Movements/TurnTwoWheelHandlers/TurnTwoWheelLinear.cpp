@@ -16,21 +16,12 @@ namespace robot
         const int ERROR_MARGIN = 1;
         const double MOTOR_KP = 1.4;
         const int target_angle = get_target_angle(degrees, sign);
-
-        ev3fast::Stopwatch t_sw;
-        const double max_time = static_cast<double>(std::abs(degrees))/90.0 + 0.5;
-        bool timed_out = false;
+        
         t_sw.reset();
         t_sw.start();
 
         while (get_gyro_diff(target_angle, sign) > SLOWDOWNDEGREE)
-        {
-            if(t_sw.elapsedSeconds() > max_time)
-            {
-                timed_out = true;
-                _robot.StopBothMotors();
-                break;
-            }
+        {            
             const int motor_diff = static_cast<int>(std::round(_robot.GetPositionDiffAngleAbs() * MOTOR_KP));
             _robot.RunBothMotors((speed + motor_diff) * sign, (speed - motor_diff) * -sign);
         }
@@ -38,9 +29,8 @@ namespace robot
         while (true)
         {
             const int gyro_diff = get_gyro_diff(target_angle, sign);
-            if(gyro_diff < ERROR_MARGIN || t_sw.elapsedSeconds() > max_time)
+            if(gyro_diff < ERROR_MARGIN)
             {
-                if(t_sw.elapsedSeconds() > max_time) timed_out = true;
                 _robot.StopBothMotors();
                 break;
             }
@@ -48,14 +38,7 @@ namespace robot
             const double motor_diff = _robot.GetPositionDiffAngleAbs() * MOTOR_KP;
             _robot.RunBothMotors(static_cast<int>(curr_speed - motor_diff) * sign, static_cast<int>(curr_speed + motor_diff) * -sign);
         }
-        if(!timed_out)
-        {
-            _robot.waitUntilNotMoving2();  
-            ev3fast::sleep(0.1);
-        }
-        else if(std::abs(target_angle-_robot.gyroSensor.get_angle()) > 10)
-        {
-            turn_signed_degrees(speed, target_angle-_robot.gyroSensor.get_angle(), sign);
-        }
+        _robot.waitUntilNotMoving2();  
+        ev3fast::sleep(0.1);
     }
 }
