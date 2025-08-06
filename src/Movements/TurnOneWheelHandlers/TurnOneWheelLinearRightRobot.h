@@ -6,10 +6,10 @@
 
 namespace robot
 {
-    class TurnOneWheelLinear : public TurnOneWheelHandler
+    class TurnOneWheelLinearRightRobot : public TurnOneWheelHandler
     {
         public:
-            TurnOneWheelLinear(Robot& robot);
+            TurnOneWheelLinearRightRobot(Robot& robot);
         protected:
             void turn_degrees_signed(ev3fast::MediumMotor& motor, const int speed, const int degrees, const int speed_sign, const int motor_sign);
     };

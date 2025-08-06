@@ -1,6 +1,7 @@
 #include "RobosportRobot.h"
 #include "EV3Fast/Color/Color.h"
 #include "EV3Fast/Funcs.h"
+#include "EV3Fast/Devices/Motors/Mediummotor.h"
 #include <cmath>
 
 namespace robot
@@ -17,27 +18,30 @@ namespace robot
     {
         leftColorSensor.SetMax(400);
         rightColorSensor.SetMax(400);
+        utilMotor1.set_polarity(ev3fast::MediumMotor::POLARITY_INVERSED);
     }
 
     void RobosportRobot::UtilityControl()
     {
-            utilMotor1.run_forever(_SENDSPEED);
-            while (true)
+        utilMotor1.run_forever(_SENDSPEED);
+        while (true)
+        {
+            if(gyroSensor.get_angle() > 10)
             {
-                // if(leftColorSensor.is_color(ev3fast::Color::Orange) || rightColorSensor.is_color(ev3fast::Color::Orange))
-                if(false)
-                {
-                    utilMotor1.run_forever(-400);
-                    ev3fast::sleep(1.0);
-                }
-                else if(gyroSensor.get_angle() > 10)
-                {
-                    utilMotor1.run_forever(-400);
-                }
-                else
-                {
-                    utilMotor1.run_forever(_SENDSPEED);
-                }
+                utilMotor1.run_forever(_SENDSPEED);
+            }
+            else
+            {
+                utilMotor1.run_forever(_SENDSPEED);
             }
         }
     }
+    void RobosportRobot::UtilityControlAgaintsBlack()
+    {
+        utilMotor1.run_forever(_SENDSPEED);
+        while (true)
+        {
+            utilMotor1.run_forever(_SENDSPEED);
+        }
+    }
+}

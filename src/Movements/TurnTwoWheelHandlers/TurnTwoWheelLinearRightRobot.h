@@ -6,10 +6,10 @@
 
 namespace robot
 {
-    class TurnTwoWheelLinear : public TurnTwoWheelHandler
+    class TurnTwoWheelLinearRightRobot : public TurnTwoWheelHandler
     {
         public:
-            TurnTwoWheelLinear(Robot& robot);
+            TurnTwoWheelLinearRightRobot(Robot& robot);
         protected:
             void turn_signed_degrees(const int speed, const int degrees, const int sign) override;
     };

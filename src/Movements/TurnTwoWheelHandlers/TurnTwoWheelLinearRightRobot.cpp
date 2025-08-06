@@ -1,15 +1,17 @@
-#include "TurnTwoWheelLinear.h"
+#include "TurnTwoWheelLinearRightRobot.h"
 #include <cmath>
 #include "Math/Functions/LinearFunction.h"
 #include "EV3Fast/Funcs.h"
+#include "EV3Fast/Sound.h"
+
 
 namespace robot
 {
-    TurnTwoWheelLinear::TurnTwoWheelLinear(Robot &robot)
+    TurnTwoWheelLinearRightRobot::TurnTwoWheelLinearRightRobot(Robot &robot)
     : TurnTwoWheelHandler(robot)
     {
     }
-    void TurnTwoWheelLinear::turn_signed_degrees(const int speed, const int degrees, const int sign)
+    void TurnTwoWheelLinearRightRobot::turn_signed_degrees(const int speed, const int degrees, const int sign)
     {
         const int SLOWDOWNDEGREE = std::min(static_cast<int>(static_cast<double>(degrees) / 3.0 * 2.85), 55);
         const int MIN_SPEED = 45;
@@ -20,8 +22,20 @@ namespace robot
         t_sw.reset();
         t_sw.start();
 
+        ev3fast::Stopwatch t_sw;
+        const double max_time = static_cast<double>(std::abs(degrees))/90.0 + 0.5;
+        bool timed_out = false;
+        t_sw.reset();
+        t_sw.start();
+
         while (get_gyro_diff(target_angle, sign) > SLOWDOWNDEGREE)
-        {            
+        {
+            if(t_sw.elapsedSeconds() > max_time)
+            {
+                timed_out = true;
+                _robot.StopBothMotors();
+                break;
+            }
             const int motor_diff = static_cast<int>(std::round(_robot.GetPositionDiffAngleAbs() * MOTOR_KP));
             _robot.RunBothMotors((speed + motor_diff) * sign, (speed - motor_diff) * -sign);
         }
@@ -29,8 +43,9 @@ namespace robot
         while (true)
         {
             const int gyro_diff = get_gyro_diff(target_angle, sign);
-            if(gyro_diff < ERROR_MARGIN)
+            if(gyro_diff < ERROR_MARGIN || t_sw.elapsedSeconds() > max_time)
             {
+                if(t_sw.elapsedSeconds() > max_time) timed_out = true;
                 _robot.StopBothMotors();
                 break;
             }
@@ -38,7 +53,14 @@ namespace robot
             const double motor_diff = _robot.GetPositionDiffAngleAbs() * MOTOR_KP;
             _robot.RunBothMotors(static_cast<int>(curr_speed - motor_diff) * sign, static_cast<int>(curr_speed + motor_diff) * -sign);
         }
-        _robot.waitUntilNotMoving2();  
-        ev3fast::sleep(0.1);
+        if(!timed_out)
+        {
+            _robot.waitUntilNotMoving2();  
+            ev3fast::sleep(0.1);
+        }
+        else
+        {
+            ev3fast::Sound::beep();
+        }
     }
 }
