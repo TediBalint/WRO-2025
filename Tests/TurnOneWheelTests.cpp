@@ -1,7 +1,7 @@
 #include "Robot/Robot.h"
 #include "EV3Fast/Funcs.h"
 #include "Movements/Testers/TurnOneWheelTester.h"
-#include "Movements/TurnOneWheelHandlers/TurnOneWheelLinear.h"
+#include "Movements/TurnOneWheelHandlers/TurnOneWheelLinearRightRobot.h"
 
 using namespace std;
 using namespace ev3fast;
@@ -17,9 +17,9 @@ class TurnOneWheelTests
         : robot(OUTPUT_B, OUTPUT_C, INPUT_2, INPUT_1, INPUT_4, INPUT_3), tester(robot)
         {
         }
-        void TestTurnOneWheelLinear()
+        void TestTurnOneWheelLinearRightRobot()
         {
-            robot.SetTurnOneWheelHandler<TurnOneWheelLinear>();
+            robot.SetTurnOneWheelHandler<TurnOneWheelLinearRightRobot>();
             robot.TurnRightOneWheel(1000, 90);
             // tester.Test(1, 1000);
             // tester.TestConstAngle(1000, 135, 5, ev3fast::MediumMotor::_RIGHT_MOTOR_SIGN);

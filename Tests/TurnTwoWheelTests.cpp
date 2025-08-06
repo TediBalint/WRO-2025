@@ -1,6 +1,6 @@
 #include "Robot/Robot.h"
 #include "EV3Fast/Funcs.h"
-#include "Movements/TurnTwoWheelHandlers/TurnTwoWheelLinear.h"
+#include "Movements/TurnTwoWheelHandlers/TurnTwoWheelLinearRightRobot.h"
 #include "Movements/TurnTwoWheelHandlers/TurnTwoWheelPid.h"
 #include "Movements/Testers/TurnTwoWheelTester.h"
 
@@ -18,9 +18,9 @@ class TurnTwoWheelTests
         : robot(OUTPUT_B, OUTPUT_C, INPUT_2, INPUT_1, INPUT_4), tester(robot)
         {
         }
-        void TestTurnTwoWheelLinear()
+        void TestTurnTwoWheelLinearRightRobot()
         {
-            robot.SetTurnTwoWheelHandler<TurnTwoWheelLinear>();
+            robot.SetTurnTwoWheelHandler<TurnTwoWheelLinearRightRobot>();
             // tester.Test(1, 1000);
             tester.TestConstAngle(800, 90, 10);
         }

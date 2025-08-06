@@ -1,16 +1,16 @@
 #include <cmath>
-#include "TurnOneWheelLinear.h"
+#include "TurnOneWheelLinearRightRobot.h"
 #include "Math/Functions/LinearFunction.h"
 #include "EV3Fast/Sound.h"
 
 namespace robot
 {
-    TurnOneWheelLinear::TurnOneWheelLinear(Robot &robot)
+    TurnOneWheelLinearRightRobot::TurnOneWheelLinearRightRobot(Robot &robot)
     : TurnOneWheelHandler(robot)
     {
     }
 
-    void TurnOneWheelLinear::turn_degrees_signed(ev3fast::MediumMotor &motor, const int speed, const int degrees, const int speed_sign, const int motor_sign)
+    void TurnOneWheelLinearRightRobot::turn_degrees_signed(ev3fast::MediumMotor &motor, const int speed, const int degrees, const int speed_sign, const int motor_sign)
     {
          const int SLOWDOWNDEGREE = std::min(static_cast<int>(std::abs(static_cast<double>(degrees)) / 3.0 * 2.65), 30);
         const int MIN_SPEED = 55;

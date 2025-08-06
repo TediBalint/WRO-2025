@@ -1,4 +1,4 @@
-#include "TurnTwoWheelLinear.h"
+#include "TurnTwoWheelLinearRightRobot.h"
 #include <cmath>
 #include "Math/Functions/LinearFunction.h"
 #include "EV3Fast/Funcs.h"
@@ -7,11 +7,11 @@
 
 namespace robot
 {
-    TurnTwoWheelLinear::TurnTwoWheelLinear(Robot &robot)
+    TurnTwoWheelLinearRightRobot::TurnTwoWheelLinearRightRobot(Robot &robot)
     : TurnTwoWheelHandler(robot)
     {
     }
-    void TurnTwoWheelLinear::turn_signed_degrees(const int speed, const int degrees, const int sign)
+    void TurnTwoWheelLinearRightRobot::turn_signed_degrees(const int speed, const int degrees, const int sign)
     {
         const int SLOWDOWNDEGREE = std::min(static_cast<int>(static_cast<double>(degrees) / 3.0 * 2.85), 55);
         const int MIN_SPEED = 45;
