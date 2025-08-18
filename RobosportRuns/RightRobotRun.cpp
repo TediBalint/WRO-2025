@@ -1,4 +1,4 @@
-#include "Robot/RobosportRobot.h"
+#include "Robot/RobosportRightRobot.h"
 #include "EV3Fast/Funcs.h"
 #include "EV3Fast/Sound.h"
 #include <thread>
@@ -10,17 +10,15 @@ using namespace std;
 using namespace ev3fast;
 using namespace robot;
 
-// sima // arm-linux-gnueabi-g++ -Wno-psabi -o main $(find src -name "*.cpp") Tests/RobosportTests.cpp -I./src -I./Fonts -lpthread
-// taktika // arm-linux-gnueabi-g++ -Wno-psabi -o AgaintsBlack $(find src -name "*.cpp") Tests/RobosportTests.cpp -I./src -I./Fonts -lpthread
-// arm-linux-gnueabi-g++ -Wno-psabi -o againtsBlitz $(find src -name "*.cpp") Tests/RobosportTests.cpp -I./src -I./Fonts -lpthread
+// main strat: arm-linux-gnueabi-g++ -Wno-psabi -o rightmainstrat $(find src -name "*.cpp") RobosportRuns/RightRobotRun.cpp -I./src -I./Fonts -lpthread
+// block strat: arm-linux-gnueabi-g++ -Wno-psabi -o rightblockstrat $(find src -name "*.cpp") RobosportRuns/RightRobotRun.cpp -I./src -I./Fonts -lpthread
 
 class RobosportTests
 {
     public:
         RobosportTests()
-        : robot(OUTPUT_B, OUTPUT_C, OUTPUT_A, OUTPUT_D, "", "" , INPUT_4, INPUT_3)
+        : robot(OUTPUT_B, OUTPUT_C, OUTPUT_A, OUTPUT_D, "", "" , INPUT_4, INPUT_2 ,INPUT_3)
         {
-            // robot.leftColorSensor.SetMax(400);
         }
         void calib()
         {
@@ -44,12 +42,11 @@ class RobosportTests
             GoForward();
             robot.ButtonPress();
             GoBack();
-            
         }
         void AgaintsBlitz()
         {
             Sound::beep();
-            robot.touch.TouchStart();
+            robot.touchSensor.TouchStart();
             // robot.ButtonPress();
             robot.StartMotors();
             thread t([&]()
@@ -87,7 +84,7 @@ class RobosportTests
         void AgaintsBlack()
         {
             Sound::beep();
-            robot.touch.TouchStart();
+            robot.touchSensor.TouchStart();
             // robot.ButtonPress();
             thread t([&]()
             {
@@ -112,7 +109,7 @@ class RobosportTests
         void FullRunTest()
         {
             Sound::beep();
-            robot.touch.TouchStart();
+            robot.touchSensor.TouchStart();
             // robot.ButtonPress();
             robot.StartMotors();
             thread t([&]()
@@ -144,7 +141,7 @@ class RobosportTests
         {
             while(true)
             {
-                cerr << robot.touch.isPressed() << "\n";
+                cerr << robot.touchSensor.isPressed() << "\n";
             }
         }
         void Loop()
@@ -245,7 +242,7 @@ class RobosportTests
         }
 
     private:
-        RobosportRobot robot;
+        RobosportRightRobot robot;
         const int d_s = 1000;
         const int t_s = 600;
         const int c_s = 300;

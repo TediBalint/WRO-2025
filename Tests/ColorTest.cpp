@@ -1,4 +1,4 @@
-#include "Robot/RobosportRobot.h"
+#include "Robot/RobosportRightRobot.h"
 #include "EV3Fast/Funcs.h"
 #include "EV3Fast/Button.h"
 #include "EV3Fast/Color/Color.h"
@@ -47,7 +47,7 @@ class ColorTest
         {
             robot.AlignOnColor(200, Color::Black);
         }
-        RobosportRobot robot;
+        RobosportRightRobot robot;
 };
 
 int main()

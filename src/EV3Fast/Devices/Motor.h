@@ -287,6 +287,7 @@ namespace ev3fast
             bool wait(std::function<bool(const std::string&)> cond, int timeout = -1);
             bool wait_until_not_moving(int timeout = -1);
             bool wait_until_not_moving2(int timeout = -1);
+            inline void wait_until_abs_position_angle(const int position) const {while(true) if(std::abs(get_position_angle()) > position) break;}
             
 
             inline Motor& stop(const char *stop_action)

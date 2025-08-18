@@ -11,12 +11,11 @@
 
 namespace ev3fast
 {
-    // aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
     class TouchSensor : public Sensor 
     {
 
         public:
-            TouchSensor();
+            TouchSensor(const std::string& port);
             bool isPressed();
             void TouchStart();
 
