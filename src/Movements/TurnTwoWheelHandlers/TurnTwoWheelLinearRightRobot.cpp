@@ -18,9 +18,6 @@ namespace robot
         const int ERROR_MARGIN = 1;
         const double MOTOR_KP = 1.4;
         const int target_angle = get_target_angle(degrees, sign);
-        
-        t_sw.reset();
-        t_sw.start();
 
         ev3fast::Stopwatch t_sw;
         const double max_time = static_cast<double>(std::abs(degrees))/90.0 + 0.5;

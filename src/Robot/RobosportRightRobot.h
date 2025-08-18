@@ -7,19 +7,19 @@
 
 namespace robot
 {
-    class RobosportRobot : public Robot, public RobosportUtilityMotors
+    class RobosportRightRobot : public Robot, public RobosportUtilityMotors
     {
         public:
-            RobosportRobot
+            RobosportRightRobot
             (
                 const std::string& left_motor_port, const std::string& right_motor_port,
                 const std::string& util_motor1_port, const std::string& util_motor2_port,
                 const std::string& left_color_sensor_port, const std::string& right_color_sensor_port,
-                const std::string& gyro_sensor_port, const std::string& rear_color_sensor_port = ""
+                const std::string& gyro_sensor_port, const std::string& touch_sensor_port, const std::string& rear_color_sensor_port = ""
             );
             void UtilityControl();
             void UtilityControlAgaintsBlack();
-            ev3fast::TouchSensor touch;
+            ev3fast::TouchSensor touchSensor;
         private: 
             const int _SENDSPEED = 1500;
 

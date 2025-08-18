@@ -1,4 +1,4 @@
-#include "Robot/RobosportRobot2.h"
+#include "Robot/RobosportLeftRobot.h"
 #include "EV3Fast/Funcs.h"
 #include "EV3Fast/Sound.h"
 #include "EV3Fast/Devices/Motors/Largemotor.h"
@@ -11,7 +11,8 @@ using namespace std;
 using namespace ev3fast;
 using namespace robot;
 
-// arm-linux-gnueabi-g++ -Wno-psabi -o main $(find src -name "*.cpp") RobosportRuns/LeftRobotRun.cpp -I./src -I./Fonts -lpthread
+// arm-linux-gnueabi-g++ -Wno-psabi -o leftmainstrat $(find src -name "*.cpp") RobosportRuns/LeftRobotRun.cpp -I./src -I./Fonts -lpthread
+// arm-linux-gnueabi-g++ -Wno-psabi -o leftblockstrat $(find src -name "*.cpp") RobosportRuns/LeftRobotRun.cpp -I./src -I./Fonts -lpthread
 
 class LeftRobotRun
 {
@@ -22,40 +23,22 @@ class LeftRobotRun
             robot.lifterMotor.reset_position();
             robot.lifterMotor.set_polarity(LargeMotor::POLARITY_INVERSED);
         }
-        void FullTest()
+        void FullRun()
         {
             Start();
-            FirstPart();
+            ThrowFirst4();
             while(true)
             {
                 SecondLoop();
                 ThirdLoop();
             }
         }
-        void FullRunAgaintsGreen()
+        void BlockStrat(const double x_cord)
         {
             Start();
-            AgaintsGreen();
-        }
-        void LiftCheck()
-        {
-            robot.lifterMotor.stop(LargeMotor::STOP_ACTION_COAST);
-            while(true)
-            {
-                sleep(0.5);
-                robot.lifterMotor.run_forever(50);
-                cerr << robot.lifterMotor.get_position_angle() << "\n";
-            }
-        }
-        void LifterTest()
-        {
-            robot.lifterMotor.run_forever(500);
-            sleep(10);
-        }
-        void LiftFalseTest()
-        {
-            robot.Lift(false);
-            robot.ForwardCm(1000, 24);
+            ThrowFirst4();
+            MoveToBlock(x_cord);
+            BlockLoop();
         }
     private:
         void Start()
@@ -63,7 +46,26 @@ class LeftRobotRun
             Sound::beep();
             robot.ButtonPress();
         }
-        void FirstPart()
+        void MoveToBlock(const double x_cord)
+        {
+            robot.ForwardCm(_STRAIGHT_SPEED, -10.0);
+            robot.TurnLeft(_TURN_SPEED, 90);
+            robot.RunBothMotorsTimed(_SLOW_SPEED, 1000);
+            robot.ForwardCm(_STRAIGHT_SPEED, x_cord);
+            robot.TurnRightOneWheel(_TURN_ONE_SPEED, 90);
+            robot.RunBothMotorsTimed(_SLOW_SPEED, 1000);
+            robot.Lift();
+        }
+        void BlockLoop()
+        {
+            while(true)
+            {
+                sleep(9);
+                robot.RunBothMotorsTimed(-300, 300);
+                robot.RunBothMotorsTimed(300, 1000);
+            }
+        }
+        void ThrowFirst4()
         {
             robot.ForwardCm(900, 82.0, false);
             robot.Deceleration(900, _SLOW_SPEED, 20.0, 0);
@@ -78,11 +80,6 @@ class LeftRobotRun
             robot.Deceleration(800, _SLOW_SPEED, 20.0, 0);
             robot.Lift();
             robot.Down();
-        }
-        void AgaintsGreen()
-        {
-            FirstPart();
-            robot.Lift();
         }
         void SecondLoop()
         {
@@ -139,9 +136,6 @@ class LeftRobotRun
             BallThrow();
             // BallThrow();
         }
-
-        
-
         void BallThrow()
         {
             robot.ForwardCm(_STRAIGHT_SPEED, -10);
@@ -166,6 +160,6 @@ class LeftRobotRun
 int main()
 {
     LeftRobotRun test;
-    test.FullTest();
+    test.FullRun();
     return 0; 
 }
