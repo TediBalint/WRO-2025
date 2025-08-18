@@ -3,6 +3,7 @@
 #include "EV3Fast/Funcs.h"
 #include "EV3Fast/Devices/Motors/Mediummotor.h"
 #include <cmath>
+#include <vector>
 
 namespace robot
 {
@@ -11,13 +12,27 @@ namespace robot
         const std::string &left_motor_port, const std::string &right_motor_port, 
         const std::string &util_motor1_port, const std::string &util_motor2_port, 
         const std::string &left_color_sensor_port, const std::string &right_color_sensor_port, 
-        const std::string &gyro_sensor_port, const std::string& touch_sensor_port, const std::string &rear_color_sensor_port
+        const std::string &gyro_sensor_port, const std::string& touch_sensor_port,
+        const int camera_port, const std::string &rear_color_sensor_port
     )
     : Robot(left_motor_port, right_motor_port, left_color_sensor_port, right_color_sensor_port, gyro_sensor_port, rear_color_sensor_port),
-    RobosportUtilityMotors(util_motor1_port, util_motor2_port), touchSensor(touch_sensor_port)
+    RobosportUtilityMotors(util_motor1_port, util_motor2_port), touchSensor(touch_sensor_port), camera(0), cameraProcessor(camera) 
     {
         leftColorSensor.SetMax(400);
         rightColorSensor.SetMax(400);
+        utilMotor1.set_polarity(ev3fast::MediumMotor::POLARITY_INVERSED);
+    }
+
+    RobosportRightRobot::RobosportRightRobot
+    (
+        const std::string &left_motor_port, const std::string &right_motor_port,
+        const std::string &util_motor1_port, const std::string &util_motor2_port,
+        const std::string &gyro_sensor_port, const std::string &touch_sensor_port,
+        const int camera_port, const std::string &rear_color_sensor_port
+    )
+    : Robot(left_motor_port, right_motor_port, "", "", gyro_sensor_port, rear_color_sensor_port),
+    RobosportUtilityMotors(util_motor1_port, util_motor2_port), touchSensor(touch_sensor_port), camera(camera_port), cameraProcessor(camera)
+    {
         utilMotor1.set_polarity(ev3fast::MediumMotor::POLARITY_INVERSED);
     }
 
@@ -43,5 +58,15 @@ namespace robot
         {
             utilMotor1.run_forever(_SENDSPEED);
         }
+    }
+
+    void RobosportRightRobot::StartCamera()
+    {  
+        cameraProcessor.Start();
+    }
+    void RobosportRightRobot::StopCamera()
+    {
+        cameraProcessor.Stop();
+        decision = cameraProcessor.GetDecision();
     }
 }

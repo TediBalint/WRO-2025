@@ -52,13 +52,15 @@ class LeftRobotTests
             robot.ForwardCm(1000, 24);
         }
     private:
+        constexpr static int _COLOR_SPEED = 300;
         constexpr static int _STRAIGHT_SPEED = 1000;
+        constexpr static int _SLOW_STRAIGHT_SPEED = 600;
+        constexpr static int _SLOWEST_STRAIGHT_SPEED = 400;
+        
         constexpr static int _TURN_SPEED = 800;
         constexpr static int _TURN_ONE_SPEED = 800;
         constexpr static int _SLOW_TURN_SPEED = 500;
-        constexpr static int _SLOW_SPEED = 600;
-        constexpr static int _SLOWEST_SPEED = 400;
-        constexpr static int _COLOR_SPEED = 300;
+        
 
         RobosportLeftRobot robot;
 };

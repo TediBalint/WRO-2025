@@ -13,11 +13,11 @@ using namespace robot;
 // main strat: arm-linux-gnueabi-g++ -Wno-psabi -o rightmainstrat $(find src -name "*.cpp") RobosportRuns/RightRobotRun.cpp -I./src -I./Fonts -lpthread
 // block strat: arm-linux-gnueabi-g++ -Wno-psabi -o rightblockstrat $(find src -name "*.cpp") RobosportRuns/RightRobotRun.cpp -I./src -I./Fonts -lpthread
 
-class RobosportTests
+class RightRobotTests
 {
     public:
-        RobosportTests()
-        : robot(OUTPUT_B, OUTPUT_C, OUTPUT_A, OUTPUT_D, "", "" , INPUT_4, INPUT_2 ,INPUT_3)
+        RightRobotTests()
+        : robot(OUTPUT_B, OUTPUT_C, OUTPUT_A, OUTPUT_D, INPUT_4, INPUT_2, CAMERA_1 ,INPUT_3)
         {
         }
         void calib()
@@ -25,60 +25,208 @@ class RobosportTests
             // robot.CalibrateGyroSign();
             robot.rearColorSensor.calibrate_colors();
         }
-        void MovementTest()
+        
+        void FullRun()
         {
-            robot.ForwardCm(1000, 80, false);
-            // robot.ForwardUntilColorOrCm(400, 5, robot.leftColorSensor, Color::Black);
-            robot.utilMotor1.run_forever(1000);
-            sleep(2);
-            robot.utilMotor1.stop(MediumMotor::STOP_ACTION_COAST);
-            robot.ForwardCm(600, -5);
-            robot.TurnRightOneWheel(1000, 90);
-            robot.TurnLeft(1000, 90);
-            robot.ForwardCmRoundAngle(1000, -80, true, 90);
+            thread t = Start();
+            ThrowFirst4();
+
+            FirstLoop();
+            SecondLoop();
+            ThirdLoop();
+            t.join();
         }
-        void moveTest()
+        void FullBlockStrat()
         {
-            GoForward();
-            robot.ButtonPress();
-            GoBack();
+            thread t = Start();
+            ThrowFirst4();
+            t.join();
         }
-        void AgaintsBlitz()
+       
+        
+        void GoBack(const double dist = -30.0)
+        {
+            robot.ForwardCmToAngle(_STRAIGHT_SPEED, dist, 0, false);
+            robot.Deceleration(_STRAIGHT_SPEED, _COLOR_SPEED, -16.0, 0, false);
+            robot.RunBothMotorsTimed(-_COLOR_SPEED, 800);
+        }
+        void GoForward(const double dist = 35.0)
+        {
+            robot.ForwardCmToAngle(_STRAIGHT_SPEED, dist, 0, false);
+            robot.Deceleration(_STRAIGHT_SPEED, _COLOR_SPEED, 16.0, 0, false);
+            robot.ForwardUntilColorOrCm(_COLOR_SPEED, 15, robot.rearColorSensor, Color::Black);
+        }
+
+    private:
+        void resetGyro()
+        {
+            if(abs(robot.gyroSensor.get_angle()) < 5) robot.gyroSensor.calibrate_angle_and_rate();
+        }
+        thread Start()
         {
             Sound::beep();
+            robot.StartCamera();
             robot.touchSensor.TouchStart();
+            robot.StopCamera();
             // robot.ButtonPress();
             robot.StartMotors();
-            thread t([&]()
+            return thread([&]()
             {
                 robot.UtilityControl();
             });
-            
+        }
+        void ThrowFirst4()
+        {
             GoForward();
-            robot.TurnRightOneWheel(t_s, -20);
+            robot.TurnRightOneWheel(_TURN_SPEED, -20);
             GoBack();
-            robot.TurnRightOneWheel(t_s, 50);
-            robot.ForwardCm(d_s, 12);
-            robot.TurnLeftOneWheel(t_s, 50);
+            robot.TurnRightOneWheel(_TURN_SPEED, 50);
+            robot.ForwardCm(_STRAIGHT_SPEED, 12);
+            robot.TurnLeftOneWheel(_TURN_SPEED, 50);
             GoForward(21);
-
-            if(abs(robot.gyroSensor.get_angle()) > 10) robot.TurnRightOneWheel(t_s, abs(robot.gyroSensor.get_angle())-5);
+        }
+        
+        void AgaintsBlitz()
+        {
+            if(abs(robot.gyroSensor.get_angle()) > 10) robot.TurnRightOneWheel(_TURN_SPEED, abs(robot.gyroSensor.get_angle())-5);
             robot.ForwardCmToAngle(600, -12.0, 0);
             
             GoBack(-25.0);
         
             robot.ForwardCmToAngle(600, 10.0, 0);
-            robot.TurnLeftOneWheel(t_s, t_c);
+            robot.TurnLeftOneWheel(_TURN_SPEED, _TURN_AMOUNT);
             GoForward();
 
             GoBack();
-            robot.TurnLeftOneWheel(t_s, t_c);
+            robot.TurnLeftOneWheel(_TURN_SPEED, _TURN_AMOUNT);
             GoForward();
             sleep(120);
         }
+        void FirstLoop()
+        {
+            if(abs(robot.gyroSensor.get_angle()) > 10) robot.TurnRightOneWheel(_TURN_SPEED, abs(robot.gyroSensor.get_angle())-5);
+            robot.ForwardCmToAngle(600, -12.0, 0);
+            GoBack(-25.0);
+            for(int i = 0; i < 2; i++)
+            {
+                robot.ForwardCmToAngle(600, 10.0, 0);
+                robot.TurnLeftOneWheel(_TURN_SPEED, _TURN_AMOUNT);
+                GoForward();
+                robot.TurnLeftOneWheel(_TURN_SPEED, -_TURN_AMOUNT);
+                GoBack();
+            }
+            robot.ForwardCmToAngle(600, 30.0, 0);
+            robot.TurnLeftOneWheel(_TURN_SPEED, _TURN_AMOUNT);
+            robot.ForwardCm(_TURN_SPEED, 30, false);
+            // GoForward(10);
+            robot.ForwardUntilColorOrCm(_COLOR_SPEED, 30, robot.rearColorSensor, Color::Black);
+            if(abs(robot.gyroSensor.get_angle()) > 10) robot.TurnLeftOneWheel(_TURN_SPEED, abs(robot.gyroSensor.get_angle())-5);
+            
+            GoBack();
+            robot.TurnRightOneWheel(_TURN_SPEED, _TURN_RIGHT_NORMAL);
+            robot.TurnLeftOneWheel(_TURN_SPEED, _TURN_RIGHT_NORMAL);
+            GoForward();
+            robot.TurnRightOneWheel(_TURN_SPEED, -_TURN_AMOUNT);
+           
+            GoBack();
+            robot.TurnRightOneWheel(_TURN_SPEED, _TURN_RIGHT_AMOUNT);
+            GoForward();
+            robot.TurnRightOneWheel(_TURN_SPEED, -_TURN_RIGHT_AMOUNT);
+            sleep(10);
+
+            GoBack();
+            robot.TurnRightOneWheel(_TURN_SPEED, _TURN_RIGHT_AMOUNT);
+            robot.TurnLeftOneWheel(_TURN_SPEED, _TURN_RIGHT_AMOUNT);
+            GoForward();
+
+        }
+        void SecondLoop()
+        {
+            if(abs(robot.gyroSensor.get_angle()) > 10) robot.TurnRightOneWheel(_TURN_SPEED, abs(robot.gyroSensor.get_angle())-5);
+            
+            robot.ForwardCmToAngle(600, -12.0, 0);
+            robot.TurnLeftOneWheel(_TURN_SPEED, _TURN_RIGHT_NORMAL);
+            robot.TurnRightOneWheel(_TURN_SPEED, _TURN_RIGHT_NORMAL);
+
+            GoBack(-25.0);
+            robot.ForwardCmToAngle(600, 10.0, 0);
+            robot.TurnLeftOneWheel(_TURN_SPEED, _TURN_AMOUNT);
+            GoForward();
+            GoBack();
+
+            robot.ForwardCmToAngle(600, 30.0, 0);
+            robot.TurnLeftOneWheel(_TURN_SPEED, _TURN_AMOUNT);
+            robot.ForwardCm(_TURN_SPEED, 30, false);
+            robot.ForwardUntilColorOrCm(_COLOR_SPEED, 30, robot.rearColorSensor, Color::Black);
+            if(abs(robot.gyroSensor.get_angle()) > 10) robot.TurnLeftOneWheel(_TURN_SPEED, abs(robot.gyroSensor.get_angle())-5);
+            
+            GoBack();
+            robot.TurnRightOneWheel(_TURN_SPEED, _TURN_RIGHT_NORMAL);
+            robot.TurnLeftOneWheel(_TURN_SPEED, _TURN_RIGHT_NORMAL);
+            GoForward();
+            robot.TurnRightOneWheel(_TURN_SPEED, -_TURN_AMOUNT);
+           
+            GoBack();
+            robot.TurnRightOneWheel(_TURN_SPEED, _TURN_RIGHT_AMOUNT);
+            GoForward();
+            robot.TurnRightOneWheel(_TURN_SPEED, -_TURN_RIGHT_AMOUNT);
+            
+            sleep(10);
+            
+            GoBack();
+            robot.TurnRightOneWheel(_TURN_SPEED, _TURN_RIGHT_AMOUNT);
+            robot.TurnLeftOneWheel(_TURN_SPEED, _TURN_RIGHT_AMOUNT);
+            GoForward();
+        }
+        void ThirdLoop()
+        {
+            if(abs(robot.gyroSensor.get_angle()) > 10) robot.TurnRightOneWheel(_TURN_SPEED, abs(robot.gyroSensor.get_angle())-5);
+            robot.ForwardCmToAngle(600, -12.0, 0);
+           
+            robot.TurnLeftOneWheel(_TURN_SPEED, _TURN_RIGHT_NORMAL);
+            robot.TurnRightOneWheel(_TURN_SPEED, _TURN_RIGHT_NORMAL);
+            
+            GoBack(-25.0);
+            for(int i = 0; i < 2; i++)
+            {
+                robot.ForwardCmToAngle(600, 10.0, 0);
+                robot.TurnLeftOneWheel(_TURN_SPEED, _TURN_AMOUNT);
+                GoForward();
+                robot.TurnLeftOneWheel(_TURN_SPEED, -_TURN_AMOUNT);
+                GoBack();
+            }
+            robot.ForwardCmToAngle(600, 30.0, 0);
+            robot.TurnLeftOneWheel(_TURN_SPEED, _TURN_AMOUNT);
+            robot.ForwardCm(_TURN_SPEED, 30, false);
+
+            robot.ForwardUntilColorOrCm(_COLOR_SPEED, 30, robot.rearColorSensor, Color::Black);
+            if(abs(robot.gyroSensor.get_angle()) > 10) robot.TurnLeftOneWheel(_TURN_SPEED, abs(robot.gyroSensor.get_angle())-5);
+
+            GoBack();
+            robot.TurnRightOneWheel(_TURN_SPEED, _TURN_RIGHT_NORMAL);
+            robot.TurnLeftOneWheel(_TURN_SPEED, _TURN_RIGHT_NORMAL);
+            GoForward();
+            robot.TurnRightOneWheel(_TURN_SPEED, -_TURN_AMOUNT);
+           
+            GoBack();
+            robot.TurnRightOneWheel(_TURN_SPEED, _TURN_RIGHT_AMOUNT);
+            GoForward();
+            robot.TurnRightOneWheel(_TURN_SPEED, -_TURN_RIGHT_AMOUNT);
+        
+            GoBack();
+            robot.TurnRightOneWheel(_TURN_SPEED, _TURN_RIGHT_AMOUNT);
+            GoForward();
+            robot.TurnRightOneWheel(_TURN_SPEED, -_TURN_RIGHT_AMOUNT);           
+
+            GoBack();
+            robot.TurnRightOneWheel(_TURN_SPEED, _TURN_RIGHT_AMOUNT);
+            robot.TurnLeftOneWheel(_TURN_SPEED, _TURN_RIGHT_AMOUNT);
+            GoForward();
+
+        }
         void startReset()
         {
-            robot.RunBothMotorsTimed(-c_s, 300);
+            robot.RunBothMotorsTimed(-_COLOR_SPEED, 300);
             resetGyro();
         }
         void AgaintsBlack()
@@ -92,174 +240,43 @@ class RobosportTests
             });
 
             GoForward();
-            robot.TurnRightOneWheel(t_s, -20);
+            robot.TurnRightOneWheel(_TURN_SPEED, -20);
             GoBack();
-            robot.TurnRightOneWheel(t_s, 50);
-            robot.ForwardCm(d_s, 12);
-            robot.TurnLeftOneWheel(t_s, 50);
-            robot.ForwardCm(d_s, 30);
-            robot.TurnLeftOneWheel(t_s, 75);
-            robot.ForwardCm(d_s, 15);
-            robot.TurnRightOneWheel(t_s, 30);
-            robot.TurnLeftOneWheel(t_s, -45);
+            robot.TurnRightOneWheel(_TURN_SPEED, 50);
+            robot.ForwardCm(_STRAIGHT_SPEED, 12);
+            robot.TurnLeftOneWheel(_TURN_SPEED, 50);
+            robot.ForwardCm(_STRAIGHT_SPEED, 30);
+            robot.TurnLeftOneWheel(_TURN_SPEED, 75);
+            robot.ForwardCm(_STRAIGHT_SPEED, 15);
+            robot.TurnRightOneWheel(_TURN_SPEED, 30);
+            robot.TurnLeftOneWheel(_TURN_SPEED, -45);
             Sound::beep();
             t.join();
 
         }
-        void FullRunTest()
-        {
-            Sound::beep();
-            robot.touchSensor.TouchStart();
-            // robot.ButtonPress();
-            robot.StartMotors();
-            thread t([&]()
-            {
-                robot.UtilityControl();
-            });
-            
-            GoForward();
-            robot.TurnRightOneWheel(t_s, -20);
-            GoBack();
-            robot.TurnRightOneWheel(t_s, 50);
-            robot.ForwardCm(d_s, 12);
-            robot.TurnLeftOneWheel(t_s, 50);
-            GoForward(21);
-            
-            
-            while(true)
-            {
-               Loop();
-               l_c++;
-            }
-            t.join();
-        }
-        void resetGyro()
-        {
-            if(abs(robot.gyroSensor.get_angle()) < 5) robot.gyroSensor.calibrate_angle_and_rate();
-        }
-        void Touchtest()
-        {
-            while(true)
-            {
-                cerr << robot.touchSensor.isPressed() << "\n";
-            }
-        }
-        void Loop()
-        {
-            if(abs(robot.gyroSensor.get_angle()) > 10) robot.TurnRightOneWheel(t_s, abs(robot.gyroSensor.get_angle())-5);
-            robot.ForwardCmToAngle(600, -12.0, 0);
-            if(l_c != 0)
-            {
-                robot.TurnLeftOneWheel(t_s, t_r);
-                robot.TurnRightOneWheel(t_s, t_r);
-            }
-            
-            GoBack(-25.0);
-            for(int i = 0; i < 2; i++)
-            {
-                if(l_c == 1 && i == 1) break;
-                robot.ForwardCmToAngle(600, 10.0, 0);
-                robot.TurnLeftOneWheel(t_s, t_c);
-                GoForward();
-                
-                if(l_c != 1) robot.TurnLeftOneWheel(t_s, -t_c);
-                GoBack();
-            }
-            robot.ForwardCmToAngle(600, 30.0, 0);
-            robot.TurnLeftOneWheel(t_s, t_c);
-            robot.ForwardCm(t_s, 30, false);
-            // GoForward(10);
-            robot.ForwardUntilColorOrCm(c_s, 30, robot.rearColorSensor, Color::Black);
-            if(abs(robot.gyroSensor.get_angle()) > 10) robot.TurnLeftOneWheel(t_s, abs(robot.gyroSensor.get_angle())-5);
-            
-            GoBack();
-            robot.TurnRightOneWheel(t_s, t_r);
-            robot.TurnLeftOneWheel(t_s, t_r);
-            GoForward();
-            robot.TurnRightOneWheel(t_s, -t_c);
-           
-            
-            // if(l_c == 1) sleep(12);
-            GoBack();
-            robot.TurnRightOneWheel(t_s, t_r_c);
-            GoForward();
-            robot.TurnRightOneWheel(t_s, -t_r_c);
-            if(l_c < 2) sleep(10);
-            else if(l_c == 1)
-            {
-                GoBack();
-                robot.TurnRightOneWheel(t_s, t_r_c);
-                GoForward();
-                robot.TurnRightOneWheel(t_s, -t_r_c);
-            }
-           
 
-            GoBack();
-            robot.TurnRightOneWheel(t_s, t_r_c);
-            robot.TurnLeftOneWheel(t_s, t_r_c);
-            GoForward();
-            
-            // for(int i = 0; i < 2; i++)
-            // {
-            //     GoBack();
-            //     robot.TurnRightOneWheel(t_s, t_r_c);
-            //     GoForward();
-            //     if(i != 1) robot.TurnRightOneWheel(t_s, -t_r_c);
-            // }
-        }
-        void StallTest()
-        {
-            robot.StartMotors();
-            while(true)
-            {
-                cerr << robot.utilMotor1.get_state() << "\n";
-            }
-        }
-        void GoBack(const double dist = -30.0)
-        {
-            robot.ForwardCmToAngle(d_s, dist, 0, false);
-            robot.Deceleration(d_s, c_s, -16.0, 0, false);
-            robot.RunBothMotorsTimed(-c_s, 800);
-        }
-        void GoForward(const double dist = 35.0)
-        {
-            robot.ForwardCmToAngle(d_s, dist, 0, false);
-            robot.Deceleration(d_s, c_s, 16.0, 0, false);
-            robot.ForwardUntilColorOrCm(c_s, 15, robot.rearColorSensor, Color::Black);
-        }
-        void ColorMeres()
-        {
-            while(true)
-            {
-                cerr << robot.rearColorSensor.is_color(Color::Black) << "  ";
-                robot.rearColorSensor.print_rgb();
-                sleep(1);
-            }
-        }
-        void UntilColorTest()
-        {
-            robot.ForwardUntilColorOrCm(300, 50, robot.rearColorSensor, Color::Black);
-        }
-
-    private:
         RobosportRightRobot robot;
-        const int d_s = 1000;
-        const int t_s = 600;
-        const int c_s = 300;
 
-        const int t_c = 20;
-        const int t_r_c = 25;
-        const int t_r = 30;
-        const int gyro_tol = 5;
+        constexpr static int _STRAIGHT_SPEED = 1000;
+        constexpr static int _SLOW_STRAIGHT_SPEED = 600;
+        constexpr static int _SLOWEST_STRAIGHT_SPEED = 400;
+        constexpr static int _COLOR_SPEED = 300;
+        
+        constexpr static int _TURN_SPEED = 800;
+        constexpr static int _TURN_ONE_SPEED = 800;
+        constexpr static int _SLOW_TURN_SPEED = 500;
 
-        int l_c = 0;
+        constexpr static int _TURN_AMOUNT = 20;
+        constexpr static int _TURN_RIGHT_AMOUNT = 25;
+        constexpr static int _TURN_RIGHT_NORMAL = 30;
+        constexpr static int _GYRO_TOLERANCE = 5;
+
 };
 
 int main()
 {
     sleep(5);
-    RobosportTests test;
-    test.AgaintsBlack();
-    // test.AgaintsBlitz();
+    RightRobotTests test;
+    test.FullRun();
     return 0; 
 }
