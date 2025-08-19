@@ -40,6 +40,7 @@ class RightRobotTests
         {
             thread t = Start();
             ThrowFirst4();
+            
             t.join();
         }
        
