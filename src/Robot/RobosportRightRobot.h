@@ -31,6 +31,7 @@ namespace robot
             void UtilityControlAgaintsBlack();
             void StartCamera();
             void StopCamera();
+            void GatherData(const int run_count,PurpleDecision side);
 
             ev3fast::TouchSensor touchSensor;
             ev3fast::Pixy2Camera camera;

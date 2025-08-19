@@ -1,5 +1,7 @@
 #include "CameraProcessor.h"
 #include "EV3Fast/Funcs.h"
+#include <sstream>
+#include <cmath>
 
 namespace robot
 {
@@ -29,9 +31,33 @@ namespace robot
         }
     }
 
-    PurpleDecision CameraProcessor::GetDecision() const {
-        // ezt kell még
-        return decision;
+    PurpleDecision CameraProcessor::GetDecision() const 
+    {
+        std::vector<double> x = { 
+            (left_count - mean[0]) / stddev[0],
+            (right_count - mean[1]) / stddev[1],
+            (purple_count - mean[2]) / stddev[2],
+            (loop_count - mean[3]) / stddev[3],
+            (left_sum - mean[4]) / stddev[4],
+            (right_sum - mean[5]) / stddev[5]
+        };
+
+        double z = bias;
+        for (int i = 0; i < x.size(); ++i)
+            z += x[i] * weights_linear[i];
+
+        for (int i = 0; i < interaction_indices.size(); ++i)
+            z += x[interaction_indices[i].first] * x[interaction_indices[i].second] * weights_interaction[i];
+
+        for (int i = 0; i < squared_indices.size(); ++i)
+            z += x[squared_indices[i]] * x[squared_indices[i]] * weights_squared[i];
+
+        if (purple_count > 3 && loop_count < 2) z += 0.2;
+        if (left_count == 0 && right_count == 0) z -= 0.1;
+
+        double prob = 1.0 / (1.0 + std::exp(-z));
+
+        return (prob >= 0.5) ? PurpleDecision::Left : PurpleDecision::Right;
     }
 
     void* CameraProcessor::ThreadEntry(void* arg) {
@@ -76,5 +102,25 @@ namespace robot
         } 
     }
 
+    void CameraProcessor::ResetAttr()
+    {
+        left_count = 0;
+        right_count = 0;
+        purple_count = 0;
+        loop_count = 0;
+        left_sum = 0;
+        right_sum = 0;
+    }
+    std::string CameraProcessor::GetDataString() const
+    {
+        std::ostringstream oss;
+        oss << left_count << ";"
+        << right_count << ";"
+        << purple_count << ";"
+        << loop_count << ";"
+        << left_sum << ";"
+        << right_sum;
 
+        return oss.str();
+    }
 }

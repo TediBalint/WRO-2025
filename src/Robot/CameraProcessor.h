@@ -5,6 +5,7 @@
 #include <vector>
 #include "EV3Fast/Devices/I2CSensors/Pixy2Camera/Pixy2CameraObject.h"
 #include "EV3Fast/Devices/I2CSensors/Pixy2Camera/Pixy2Camera.h"
+#include <string>
 
 namespace robot
 {
@@ -21,12 +22,15 @@ namespace robot
 
         void Start();
         void Stop();
+        void ResetAttr();
+        std::string GetDataString() const;
 
         PurpleDecision GetDecision() const;
 
     private:
         static void* ThreadEntry(void* arg);
         void Run();
+        
 
         pthread_t camera_thread;
         volatile bool running; 
@@ -46,6 +50,17 @@ namespace robot
         constexpr static int _PURPLE_SIGMAP = 1;
         constexpr static int _MAX_PIXY_BLOCKS = 20;
         constexpr static int _DECISION_THRESHOLD = 10;
+
+        const std::vector<std::pair<int,int>> interaction_indices = {{0,1}, {2,3}};
+        const std::vector<int> squared_indices = {4};
+
+        // test weights
+        const std::vector<double> mean = {4.910000, 4.210000, 1.890000, 1.960000, 25.690000, 24.830000};
+        const std::vector<double> stddev = {2.871296, 2.900000, 1.384583, 1.441940, 14.243691, 14.051173};
+        const std::vector<double> weights_linear = {2.803183, 0.132196, 1.430892, 0.223856, 1.382872, -0.288851, 0.018750, -0.079131, 0.424715, -0.261301, 0.333921, 0.033685, -0.026114, -0.141698, 0.178043, 0.155200, 0.282447, -0.061096, 0.320915, -0.244241, 0.229457, 0.185818, -0.175064, -0.216409, -0.343109, -0.170834, 0.182159};
+        const std::vector<double> weights_interaction = {};
+        const std::vector<double> weights_squared = {0.018750, -0.026114, -0.061096, 0.185818, -0.343109, 0.182159};
+        const double bias = -0.366785;
     };
 
 

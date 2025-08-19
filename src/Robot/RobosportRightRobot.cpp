@@ -4,6 +4,8 @@
 #include "EV3Fast/Devices/Motors/Mediummotor.h"
 #include <cmath>
 #include <vector>
+#include <sstream>
+#include <string>
 
 namespace robot
 {
@@ -68,5 +70,23 @@ namespace robot
     {
         cameraProcessor.Stop();
         decision = cameraProcessor.GetDecision();
+    }
+    void RobosportRightRobot::GatherData(const int run_count, PurpleDecision side)
+    {
+        const std::string header = "left_count;right_count;purple_count;loop_count;left_sum;right_sum;y;pred_y\n";
+        DebugText(header);
+        for(int i = 0; i < run_count; i++)
+        {
+            StartCamera();
+            ButtonPress();
+            StopCamera();
+            cameraProcessor.GetDecision();
+            cameraProcessor.ResetAttr();
+            CacheText(cameraProcessor.GetDataString());
+            std::ostringstream oss;
+            oss << ";" << side << ";" << cameraProcessor.GetDecision() << "\n";
+            CacheText(oss.str());
+            DebugCachedText();
+        }       
     }
 }
