@@ -25,7 +25,7 @@ namespace ev3fast
         std::ifstream stream(Cache::CACHE_DIR_BASE + "/" + GYRO_SIGN_FILE_NAME + ".txt");
         if(!stream.is_open())
         {
-            fprintf(stderr, "WARNING: could not find gyro_sign in: %s -> DEFAULTING TO 1\n", (Cache::CACHE_DIR_BASE + "/" + GYRO_SIGN_FILE_NAME + ".txt").c_str());
+            fprintf(stderr, "WARNING: could not find GYRO SIGN in: %s -> DEFAULTING TO 1\n", (Cache::CACHE_DIR_BASE + "/" + GYRO_SIGN_FILE_NAME + ".txt").c_str());
             _sign = 1;
             return;
         }
@@ -34,7 +34,7 @@ namespace ev3fast
         if(!is_numeric(text))
         {
             _sign = 1;
-           fprintf(stderr, "WARNING: file %s does not contain numeric gyro sign -> DEFAULTING TO 1\n", (Cache::CACHE_DIR_BASE + "/" + GYRO_SIGN_FILE_NAME + ".txt").c_str());
+           fprintf(stderr, "WARNING: file %s does not contain numeric GYRO SIGN -> DEFAULTING TO 1\n", (Cache::CACHE_DIR_BASE + "/" + GYRO_SIGN_FILE_NAME + ".txt").c_str());
         }
         else
         {

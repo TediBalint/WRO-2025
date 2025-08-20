@@ -8,7 +8,7 @@ namespace robot
 
     CameraProcessor::CameraProcessor(ev3fast::Pixy2Camera& camera_ref)
         : camera(camera_ref), running(false),
-        decision(Undecided),
+        decision(None),
         left_count(0),
         right_count(0)
     {}
@@ -20,7 +20,7 @@ namespace robot
     void CameraProcessor::Start() {
         if (!running) {
             running = true;
-            pthread_create(&camera_thread, NULL, CameraProcessor::ThreadEntry, this);
+            pthread_create(&camera_thread, NULL, CameraProcessor::thread_entry, this);
         }
     }
 
@@ -57,18 +57,22 @@ namespace robot
 
         double prob = 1.0 / (1.0 + std::exp(-z));
 
-        return (prob >= 0.5) ? PurpleDecision::Left : PurpleDecision::Right;
+        return (prob >= 0.5) ? PurpleDecision::TopLeft : PurpleDecision::TopRight;
     }
 
-    void* CameraProcessor::ThreadEntry(void* arg) {
-        ((CameraProcessor*)arg)->Run();
+    void CameraProcessor::Calib()
+    {
+    }
+
+    void* CameraProcessor::thread_entry(void* arg) {
+        ((CameraProcessor*)arg)->run();
         return NULL;
     }
 
-    void CameraProcessor::Run() {
+    void CameraProcessor::run() {
         const int middle = camera.GetResolution().first/2;
 
-        PurpleDecision decision = PurpleDecision::Undecided;
+        PurpleDecision decision = PurpleDecision::None;
 
         while(running)
         {
@@ -96,8 +100,8 @@ namespace robot
                 right_sum++;
                 left_count = 0;
             }
-            if(left_count >= _DECISION_THRESHOLD) decision = PurpleDecision::Left;
-            else if(right_count >= _DECISION_THRESHOLD) decision = PurpleDecision::Right;
+            if(left_count >= _DECISION_THRESHOLD) decision = PurpleDecision::TopLeft;
+            else if(right_count >= _DECISION_THRESHOLD) decision = PurpleDecision::TopRight;
 
         } 
     }

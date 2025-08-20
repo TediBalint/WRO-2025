@@ -35,7 +35,7 @@ namespace robot
 
             ev3fast::TouchSensor touchSensor;
             ev3fast::Pixy2Camera camera;
-            PurpleDecision decision = PurpleDecision::Undecided;
+            PurpleDecision decision = PurpleDecision::None;
             
 
         private: 

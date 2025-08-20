@@ -16,6 +16,11 @@ namespace ev3fast
             std::string ToString() const;
             const bool IsValid() const;
 
+            const int GetLeft() const;
+            const int GetRight() const;
+            const int GetBot() const;
+            const int GetTop() const;
+
             std::pair<int, int> position;
             std::pair<int, int> rect_size;
             int angle;

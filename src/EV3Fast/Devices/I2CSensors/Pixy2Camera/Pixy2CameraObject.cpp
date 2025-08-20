@@ -26,6 +26,25 @@ namespace ev3fast
         age = *reinterpret_cast<const uint8_t*>(buffer + 12);   
         tracking_index = *reinterpret_cast<const uint8_t*>(buffer + 13);  
     }
+    const int Pixy2CameraObject::GetLeft() const 
+    {
+        return position.first - rect_size.first / 2;
+    }
+
+    const int Pixy2CameraObject::GetRight() const
+    {
+        return position.first + rect_size.first / 2;
+    }
+    const int Pixy2CameraObject::GetBot() const 
+    {
+        return position.second + rect_size.second / 2;
+    }
+
+    const int Pixy2CameraObject::GetTop() const 
+    {
+        return position.second - rect_size.second / 2;
+    }
+
     std::string Pixy2CameraObject::ToString() const
     {
         std::stringstream ss;
