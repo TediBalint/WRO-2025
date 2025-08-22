@@ -50,10 +50,10 @@ class LeftRobotRun
         {
             robot.ForwardCm(_STRAIGHT_SPEED, -10.0);
             robot.TurnLeft(_TURN_SPEED, 90);
-            robot.RunBothMotorsTimed(_SLOW_SPEED, 1000);
+            robot.RunBothMotorsTimed(_SLOW_STRAIGHT_SPEED, 1000);
             robot.ForwardCm(_STRAIGHT_SPEED, x_cord);
             robot.TurnRightOneWheel(_TURN_ONE_SPEED, 90);
-            robot.RunBothMotorsTimed(_SLOW_SPEED, 1000);
+            robot.RunBothMotorsTimed(_SLOW_STRAIGHT_SPEED, 1000);
             robot.Lift();
         }
         void BlockLoop()
@@ -68,25 +68,25 @@ class LeftRobotRun
         void ThrowFirst4()
         {
             robot.ForwardCm(900, 82.0, false);
-            robot.Deceleration(900, _SLOW_SPEED, 20.0, 0);
+            robot.Deceleration(900, _SLOW_STRAIGHT_SPEED, 20.0, 0);
             robot.Lift();
             robot.Down();
             robot.ForwardCm(400, 5);
             robot.ForwardCm(_STRAIGHT_SPEED, -80.0);
             robot.TurnRightOneWheel(_TURN_ONE_SPEED, 90);
-            robot.ForwardCm(_SLOW_SPEED, 3.5);
+            robot.ForwardCm(_SLOW_STRAIGHT_SPEED, 3.5);
             robot.TurnLeftOneWheel(_TURN_ONE_SPEED, 85);
             robot.ForwardCm(800, 50.0, false);
-            robot.Deceleration(800, _SLOW_SPEED, 20.0, 0);
+            robot.Deceleration(800, _SLOW_STRAIGHT_SPEED, 20.0, 0);
             robot.Lift();
             robot.Down();
         }
         void SecondLoop()
         {
-            robot.ForwardCm(_SLOW_SPEED, -12.0);
+            robot.ForwardCm(_SLOW_STRAIGHT_SPEED, -12.0);
             robot.TurnLeftOneWheel(_TURN_ONE_SPEED, 90);
             robot.Lift();
-            robot.ForwardCm(_SLOW_SPEED, 4.0);
+            robot.ForwardCm(_SLOW_STRAIGHT_SPEED, 4.0);
             robot.TurnLeftOneWheel(_TURN_ONE_SPEED, 90);
             robot.ForwardCm(_STRAIGHT_SPEED, 42, false);
             robot.Deceleration(_STRAIGHT_SPEED, 300, 15, robot.gyroSensor.get_angle(), false);
@@ -98,7 +98,7 @@ class LeftRobotRun
             BallThrow();
             // BallThrow();
             // robot.ForwardCm(_STRAIGHT_SPEED, 90);
-            // robot.ForwardCm(_SLOW_SPEED, -6);
+            // robot.ForwardCm(_SLOW_STRAIGHT_SPEED, -6);
             // robot.Down();
             // robot.Down();
         }
@@ -147,12 +147,13 @@ class LeftRobotRun
         }
 
         constexpr static int _STRAIGHT_SPEED = 1000;
+        constexpr static int _SLOW_STRAIGHT_SPEED = 600;
+        constexpr static int _SLOWEST_STRAIGHT_SPEED = 400;
+        constexpr static int _COLOR_SPEED = 300;
+
         constexpr static int _TURN_SPEED = 800;
         constexpr static int _TURN_ONE_SPEED = 800;
         constexpr static int _SLOW_TURN_SPEED = 500;
-        constexpr static int _SLOW_SPEED = 600;
-        constexpr static int _SLOWEST_SPEED = 400;
-        constexpr static int _COLOR_SPEED = 300;
 
         RobosportLeftRobot robot;
 };

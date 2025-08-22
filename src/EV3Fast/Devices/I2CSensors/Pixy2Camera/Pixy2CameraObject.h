@@ -15,13 +15,18 @@ namespace ev3fast
             Pixy2CameraObject(const uint8_t* buffer);
             std::string ToString() const;
             const bool IsValid() const;
-        private:
-            std::pair<int, int> _position;
-            std::pair<int, int> _rect_size;
-            int _angle;
-            int _age;
-            int _tracking_index;
-            int _signiture;
+
+            const int GetLeft() const;
+            const int GetRight() const;
+            const int GetBot() const;
+            const int GetTop() const;
+
+            std::pair<int, int> position;
+            std::pair<int, int> rect_size;
+            int angle;
+            int age;
+            int tracking_index;
+            int signiture;
     };
 }
 

@@ -11,36 +11,55 @@
 namespace ev3fast
 {
     Pixy2CameraObject::Pixy2CameraObject(GetBlocksResponse response)
-    : _position(std::pair<int,int>(static_cast<int>(response.xCenter), static_cast<int>(response.yCenter))), _rect_size(std::pair<int,int>(static_cast<int>(response.width),  static_cast<int>(response.height))),
-    _angle(static_cast<int>(response.angle)), _age(static_cast<int>(response.age)), _tracking_index(static_cast<int>(response.trackingIndex)), _signiture(static_cast<int>( response.signature))
+    : position(std::pair<int,int>(static_cast<int>(response.xCenter), static_cast<int>(response.yCenter))), rect_size(std::pair<int,int>(static_cast<int>(response.width),  static_cast<int>(response.height))),
+    angle(static_cast<int>(response.angle)), age(static_cast<int>(response.age)), tracking_index(static_cast<int>(response.trackingIndex)), signiture(static_cast<int>( response.signature))
     {
     }
     Pixy2CameraObject::Pixy2CameraObject(const uint8_t *buffer)
     {
-        _signiture = *reinterpret_cast<const uint16_t*>(buffer);
-        _position.first = *reinterpret_cast<const uint16_t*>(buffer + 2);  
-        _position.second = *reinterpret_cast<const uint16_t*>(buffer + 4); 
-        _rect_size.first = *reinterpret_cast<const uint16_t*>(buffer + 6); 
-        _rect_size.second = *reinterpret_cast<const uint16_t*>(buffer + 8);
-        _angle = *reinterpret_cast<const uint16_t*>(buffer + 10); 
-        _age = *reinterpret_cast<const uint8_t*>(buffer + 12);   
-        _tracking_index = *reinterpret_cast<const uint8_t*>(buffer + 13);  
+        signiture = *reinterpret_cast<const uint16_t*>(buffer);
+        position.first = *reinterpret_cast<const uint16_t*>(buffer + 2);  
+        position.second = *reinterpret_cast<const uint16_t*>(buffer + 4); 
+        rect_size.first = *reinterpret_cast<const uint16_t*>(buffer + 6); 
+        rect_size.second = *reinterpret_cast<const uint16_t*>(buffer + 8);
+        angle = *reinterpret_cast<const uint16_t*>(buffer + 10); 
+        age = *reinterpret_cast<const uint8_t*>(buffer + 12);   
+        tracking_index = *reinterpret_cast<const uint8_t*>(buffer + 13);  
     }
+    const int Pixy2CameraObject::GetLeft() const 
+    {
+        return position.first - rect_size.first / 2;
+    }
+
+    const int Pixy2CameraObject::GetRight() const
+    {
+        return position.first + rect_size.first / 2;
+    }
+    const int Pixy2CameraObject::GetBot() const 
+    {
+        return position.second + rect_size.second / 2;
+    }
+
+    const int Pixy2CameraObject::GetTop() const 
+    {
+        return position.second - rect_size.second / 2;
+    }
+
     std::string Pixy2CameraObject::ToString() const
     {
         std::stringstream ss;
-        ss << "x: " << _position.first << " y: " << _position.second << " width: " << _rect_size.first << " height: " << _rect_size.second << " angle: " << _angle << " age: " << _age << " tracking_index: " << _tracking_index << " signiature: " << _signiture;
+        ss << "x: " << position.first << " y: " << position.second << " width: " << rect_size.first << " height: " << rect_size.second << " angle: " << angle << " age: " << age << " tracking_index: " << tracking_index << " signiature: " << signiture;
         return ss.str();
     }
     const bool Pixy2CameraObject::IsValid() const
     {
-        return  _signiture <= MAX_SIGNITURE && _signiture >= 0 &&
-        _position.first <= MAX_WIDTH - 1 && _position.first >= 0 &&
-        _position.second <= MAX_HEIGHT - 1 && _position.second >= 0 &&
-        _rect_size.first <= MAX_WIDTH && _rect_size.first >= 0 &&
-        _rect_size.second <= MAX_HEIGHT && _rect_size.second >= 0 &&
-        _angle <= ANGLE_LIMIT && _angle >= -ANGLE_LIMIT &&
-        _tracking_index <= MAX_TRACKING_INDEX && _tracking_index >= 0 &&
-        _age <= MAX_AGE && _age >= 0;
+        return  signiture <= MAX_SIGNITURE && signiture >= 0 &&
+        position.first <= MAX_WIDTH - 1 && position.first >= 0 &&
+        position.second <= MAX_HEIGHT - 1 && position.second >= 0 &&
+        rect_size.first <= MAX_WIDTH && rect_size.first >= 0 &&
+        rect_size.second <= MAX_HEIGHT && rect_size.second >= 0 &&
+        angle <= ANGLE_LIMIT && angle >= -ANGLE_LIMIT &&
+        tracking_index <= MAX_TRACKING_INDEX && tracking_index >= 0 &&
+        age <= MAX_AGE && age >= 0;
     }
 }

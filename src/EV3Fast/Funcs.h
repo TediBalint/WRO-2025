@@ -23,6 +23,11 @@ namespace ev3fast
     constexpr char OUTPUT_C[] = "ev3-ports:outC"; // Motor port C
     constexpr char OUTPUT_D[] = "ev3-ports:outD"; // Motor port D
 
+    constexpr int CAMERA_1 = 1;
+    constexpr int CAMERA_2 = 1;
+    constexpr int CAMERA_3 = 1;
+    constexpr int CAMERA_4 = 1;
+
     std::string rstrip(const std::string& str);
     char* rstrip(const char* str);
     std::vector<std::string> split(const std::string &s, char delimiter);
