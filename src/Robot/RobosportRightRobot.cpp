@@ -2,6 +2,8 @@
 #include "EV3Fast/Color/Color.h"
 #include "EV3Fast/Funcs.h"
 #include "EV3Fast/Devices/Motors/Mediummotor.h"
+#include "Movements/TurnOneWheelHandlers/TurnOneWheelLinearRightRobot.h"
+#include "Movements/TurnTwoWheelHandlers/TurnTwoWheelLinearRightRobot.h"
 #include <cmath>
 #include <vector>
 #include <sstream>
@@ -23,6 +25,8 @@ namespace robot
         leftColorSensor.SetMax(400);
         rightColorSensor.SetMax(400);
         utilMotor1.set_polarity(ev3fast::MediumMotor::POLARITY_INVERSED);
+        SetTurnOneWheelHandler<TurnOneWheelLinearRightRobot>();
+        SetTurnTwoWheelHandler<TurnTwoWheelLinearRightRobot>();
     }
 
     RobosportRightRobot::RobosportRightRobot
@@ -36,6 +40,8 @@ namespace robot
     RobosportUtilityMotors(util_motor1_port, util_motor2_port), touchSensor(touch_sensor_port), camera(camera_port), cameraProcessor(camera)
     {
         utilMotor1.set_polarity(ev3fast::MediumMotor::POLARITY_INVERSED);
+        SetTurnOneWheelHandler<TurnOneWheelLinearRightRobot>();
+        SetTurnTwoWheelHandler<TurnTwoWheelLinearRightRobot>();
     }
 
     void RobosportRightRobot::UtilityControl()
