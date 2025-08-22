@@ -11,7 +11,9 @@ using namespace std;
 using namespace ev3fast;
 using namespace robot;
 
+// main strat:
 // arm-linux-gnueabi-g++ -Wno-psabi -o leftmainstrat $(find src -name "*.cpp") RobosportRuns/LeftRobotRun.cpp -I./src -I./Fonts -lpthread
+// block strat
 // arm-linux-gnueabi-g++ -Wno-psabi -o leftblockstrat $(find src -name "*.cpp") RobosportRuns/LeftRobotRun.cpp -I./src -I./Fonts -lpthread
 
 class LeftRobotRun

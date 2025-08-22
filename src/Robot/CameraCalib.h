@@ -15,7 +15,7 @@ namespace robot
             bool IsInside(ev3fast::Pixy2CameraObject obj, double RatioToRect = RatioToRect) const;
         private:
             void load_calib();
-            bool is_valid_calib() inline {return left_calib >= 0 && right_calib >= 0 && top_calib >= 0 && bot_calib >= 0;}
+            inline bool is_valid_calib() const {return left_calib >= 0 && right_calib >= 0 && top_calib >= 0 && bot_calib >= 0;}
 
             int left_calib = 1;
             int right_calib = -1;
@@ -24,10 +24,10 @@ namespace robot
 
             static const std::string CAMERA_CALIB_FILE_NAME;
             // ratio to the actual rect of the object (smaller means smaller rectangle)
-            constexpr double RatioToRect = 0.5;
+            constexpr static double RatioToRect = 0.5;
 
 
-    }
+    };
 }
 
 #endif // !CAMERACALIB_H

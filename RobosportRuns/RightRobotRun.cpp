@@ -10,8 +10,10 @@ using namespace std;
 using namespace ev3fast;
 using namespace robot;
 
-// main strat: arm-linux-gnueabi-g++ -Wno-psabi -o rightmainstrat $(find src -name "*.cpp") RobosportRuns/RightRobotRun.cpp -I./src -I./Fonts -lpthread
-// block strat: arm-linux-gnueabi-g++ -Wno-psabi -o rightblockstrat $(find src -name "*.cpp") RobosportRuns/RightRobotRun.cpp -I./src -I./Fonts -lpthread
+// main strat:
+// arm-linux-gnueabi-g++ -Wno-psabi -o rightmainstrat $(find src -name "*.cpp") RobosportRuns/RightRobotRun.cpp -I./src -I./Fonts -lpthread
+// block strat:
+// arm-linux-gnueabi-g++ -Wno-psabi -o rightblockstrat $(find src -name "*.cpp") RobosportRuns/RightRobotRun.cpp -I./src -I./Fonts -lpthread
 
 class RightRobotTests
 {
