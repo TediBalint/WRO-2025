@@ -1,5 +1,5 @@
-#ifndef ROBOSPORTROBOT2_H
-#define ROBOSPORTROBOT2_H 
+#ifndef ROBOSPORTLEFTROBOT_H
+#define ROBOSPORTLEFTROBOT_H 
 
 #include "Robot.h"
 #include "EV3Fast/Devices/Motors/Largemotor.h"
@@ -49,4 +49,4 @@ namespace robot
 }
 
 
-#endif // !ROBOSPORTROBOT2_H
+#endif // !ROBOSPORTLEFTROBOT_H

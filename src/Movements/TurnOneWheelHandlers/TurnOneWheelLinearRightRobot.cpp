@@ -12,7 +12,7 @@ namespace robot
 
     void TurnOneWheelLinearRightRobot::turn_degrees_signed(ev3fast::MediumMotor &motor, const int speed, const int degrees, const int speed_sign, const int motor_sign)
     {
-         const int SLOWDOWNDEGREE = std::min(static_cast<int>(std::abs(static_cast<double>(degrees)) / 3.0 * 2.65), 30);
+        const int SLOWDOWNDEGREE = std::min(static_cast<int>(std::abs(static_cast<double>(degrees)) / 3.0 * 2.65), 30);
         const int MIN_SPEED = 55;
         const int ERROR_MARGIN = 1;
         const int target_angle = get_target_angle(degrees, speed_sign, motor_sign);

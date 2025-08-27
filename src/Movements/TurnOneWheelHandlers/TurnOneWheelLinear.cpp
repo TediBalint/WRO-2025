@@ -13,8 +13,6 @@ namespace robot
 
     void TurnOneWheelLinear::turn_degrees_signed(ev3fast::MediumMotor &motor, const int speed, const int degrees, const int speed_sign, const int motor_sign)
     {
-        
-
         const int SLOWDOWNDEGREE = std::min(static_cast<int>(std::abs(static_cast<double>(degrees)) / 3.0 * 2.65), 30);
         const int MIN_SPEED = 55;
         const int ERROR_MARGIN = 1;
@@ -22,8 +20,6 @@ namespace robot
         motor.run_forever(speed * speed_sign);
         while (get_gyro_diff(target_angle, speed_sign, motor_sign) > SLOWDOWNDEGREE)
         {
-            motor.stop();
-            break;   
         }
         MathFunctions::LinearFunction func = MathFunctions::LinearFunction::From2PointsAbs(static_cast<double>(std::abs(target_angle - _robot.gyroSensor.get_angle())), 0.0, static_cast<double>(motor.get_speed()), static_cast<double>(MIN_SPEED));
         while (true)
