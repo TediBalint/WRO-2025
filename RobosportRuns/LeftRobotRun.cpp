@@ -12,9 +12,9 @@ using namespace ev3fast;
 using namespace robot;
 
 // main strat:
-// arm-linux-gnueabi-g++ -Wno-psabi -o leftmainstrat $(find src -name "*.cpp") RobosportRuns/LeftRobotRun.cpp -I./src -I./Fonts -lpthread
+// arm-linux-gnueabi-g++ -Wno-psabi -o main $(find src -name "*.cpp") RobosportRuns/LeftRobotRun.cpp -I./src -I./Fonts -lpthread
 // block strat
-// arm-linux-gnueabi-g++ -Wno-psabi -o leftblockstrat $(find src -name "*.cpp") RobosportRuns/LeftRobotRun.cpp -I./src -I./Fonts -lpthread
+// arm-linux-gnueabi-g++ -Wno-psabi -o block $(find src -name "*.cpp") RobosportRuns/LeftRobotRun.cpp -I./src -I./Fonts -lpthread
 
 class LeftRobotRun
 {
@@ -33,6 +33,7 @@ class LeftRobotRun
             {
                 SecondLoop();
                 ThirdLoop();
+                Sound::play
             }
         }
         void BlockStrat(const double x_cord)
@@ -51,10 +52,11 @@ class LeftRobotRun
         void MoveToBlock(const double x_cord)
         {
             robot.ForwardCm(_STRAIGHT_SPEED, -10.0);
-            robot.TurnLeft(_TURN_SPEED, 90);
+            robot.TurnToNextAngleLeft(_TURN_SPEED, 90);
+            robot.ForwardCm(_STRAIGHT_SPEED, 15, false);
             robot.RunBothMotorsTimed(_SLOW_STRAIGHT_SPEED, 1000);
-            robot.ForwardCm(_STRAIGHT_SPEED, x_cord);
-            robot.TurnRightOneWheel(_TURN_ONE_SPEED, 90);
+            robot.ForwardCm(_STRAIGHT_SPEED, -x_cord);
+            robot.TurnToNextAngleRight(_TURN_SPEED, 90);
             robot.RunBothMotorsTimed(_SLOW_STRAIGHT_SPEED, 1000);
             robot.Lift();
         }
@@ -78,7 +80,7 @@ class LeftRobotRun
             robot.TurnRightOneWheel(_TURN_ONE_SPEED, 90);
             robot.ForwardCm(_SLOW_STRAIGHT_SPEED, 3.5);
             robot.TurnLeftOneWheel(_TURN_ONE_SPEED, 85);
-            robot.ForwardCm(800, 50.0, false);
+            robot.ForwardCm(800, 65.0, false);
             robot.Deceleration(800, _SLOW_STRAIGHT_SPEED, 20.0, 0);
             robot.Lift();
             robot.Down();
@@ -159,10 +161,10 @@ class LeftRobotRun
 
         RobosportLeftRobot robot;
 };
-
 int main()
 {
     LeftRobotRun test;
     test.FullRun();
+    // test.BlockStrat(40);
     return 0; 
 }
