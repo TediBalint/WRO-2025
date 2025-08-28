@@ -118,4 +118,12 @@ namespace robot
     {
         fprintf(stderr, "leftPosAngle: %d rightPosAngle: %d leftPosCm: %f rightPosCm: %f\n", leftMotor.get_position_angle(), rightMotor.get_position_angle(), leftMotor.get_position_cm(), rightMotor.get_position_cm());
     }
+    void MoveMotors::RunBothMotorsForCm(const int speed, const double distance_cm, const bool stop)
+    {
+        leftMotor.run_to_rel_pos(distance_cm*ev3fast::MediumMotor::_ANGLE_TO_CM, speed);
+        rightMotor.run_to_rel_pos(distance_cm*ev3fast::MediumMotor::_ANGLE_TO_CM, speed);
+        ev3fast::sleep(0.3);
+        if(stop) waitUntilNotMoving2();
+        else RunBothMotors(speed, speed);
+    }
 }

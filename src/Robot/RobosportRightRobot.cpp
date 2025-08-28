@@ -2,6 +2,7 @@
 #include "EV3Fast/Color/Color.h"
 #include "EV3Fast/Funcs.h"
 #include "EV3Fast/Devices/Motors/Mediummotor.h"
+#include <cmath>
 #include "Movements/TurnOneWheelHandlers/TurnOneWheelLinearRightRobot.h"
 #include "Movements/TurnTwoWheelHandlers/TurnTwoWheelLinearRightRobot.h"
 
@@ -45,7 +46,13 @@ namespace robot
         utilMotor1.run_forever(_SENDSPEED);
         while (true)
         {
-            if(gyroSensor.get_angle() > 10)
+            int abs_mod = std::abs(gyroSensor.get_angle()) % 360; 
+            if(abs_mod > 110 && abs_mod < 200)
+            {
+                utilMotor1.stop();
+                ev3fast::sleep(0.3);
+            }
+            else if(gyroSensor.get_angle() > 10)
             {
                 utilMotor1.run_forever(_SENDSPEED);
             }
@@ -53,6 +60,7 @@ namespace robot
             {
                 utilMotor1.run_forever(_SENDSPEED);
             }
+
         }
     }
     void RobosportRightRobot::UtilityControlAgaintsBlack()

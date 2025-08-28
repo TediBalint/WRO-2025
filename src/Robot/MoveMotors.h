@@ -50,6 +50,7 @@ namespace robot
             inline int GetSpeedAbsAvg(){return (std::abs(leftMotor.get_speed()) + std::abs(rightMotor.get_speed())) / 2;}
             inline bool IsMoving() {return leftMotor.is_moving() || rightMotor.is_moving();}
             
+            
             inline void waitUntilNotMoving()
             {
                 leftMotor.wait_until_not_moving();
@@ -62,6 +63,8 @@ namespace robot
             }
             void PrintMotorSpeedInfo();
             void PrintMotorPositionInfo();
+
+            void RunBothMotorsForCm(const int speed, const double distance_cm, const bool stop = true);
             
         protected:
             void SetTimeSp(const int time_sp);

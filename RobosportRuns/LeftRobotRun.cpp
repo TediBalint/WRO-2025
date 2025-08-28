@@ -33,7 +33,6 @@ class LeftRobotRun
             {
                 SecondLoop();
                 ThirdLoop();
-                Sound::play
             }
         }
         void BlockStrat(const double x_cord)
