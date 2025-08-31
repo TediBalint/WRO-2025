@@ -83,12 +83,13 @@ namespace robot
             void ForwardMiddle(const int speed, const double distance_cm, const int target_angle);
 
             void Deceleration(const int start_speed, const int min_speed, const double distance_cm, const int target_angle, const bool stop = true);
-
+            
             void ForwardCmToAngle(const int speed, const double distance_cm, const int target_angle, const bool stop = true);
-
+            
             void ForwardCm(const int speed, const double distance_cm, const bool stop = true, const int offset = 0);
             // positive offset -> right     negative offset -> left
-
+            
+            void DecelerationRoundAngle(const int start_speed, const int min_speed, const double distance_cm, const bool stop = true, const int round_angle = 90);
             void ForwardCmRoundAngle(const int speed, const double distance_cm, const bool stop = true, const int round_angle = 90);
 
             void ForwardSecs(const int speed, const double time, const bool calibrate = true);

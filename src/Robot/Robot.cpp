@@ -154,6 +154,11 @@ namespace robot
         ForwardCmToAngle(speed, distance_cm, gyroSensor.get_angle() + offset, stop);
     }
 
+    void Robot::DecelerationRoundAngle(const int start_speed, const int min_speed, const double distance_cm, const bool stop, const int round_angle)
+    {
+        _forward_handler->Deceleration(start_speed, min_speed, distance_cm, gyroSensor.get_rounded_angle(round_angle), stop);
+    }
+
     void Robot::ForwardCmRoundAngle(const int speed, const double distance_cm, const bool stop, const int round_angle)
     {
         ForwardCmToAngle(speed, distance_cm, gyroSensor.get_rounded_angle(round_angle), stop);
