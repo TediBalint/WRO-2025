@@ -135,8 +135,6 @@ class RightRobotTests
 
             robot.ForwardUntilColorOrCm(_COLOR_SPEED, 30, robot.rearColorSensor, Color::Black);
 
-            robot.TurnToAngle(_TURN_SPEED, 0);
-
             GoBack();
             robot.TurnRightOneWheel(_TURN_SPEED, _TURN_RIGHT_NORMAL);
             robot.TurnLeftOneWheel(_TURN_SPEED, _TURN_RIGHT_NORMAL);
