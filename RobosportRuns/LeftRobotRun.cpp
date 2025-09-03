@@ -12,9 +12,9 @@ using namespace ev3fast;
 using namespace robot;
 
 // main strat:
-// arm-linux-gnueabi-g++ -Wno-psabi -o main $(find src -name "*.cpp") RobosportRuns/LeftRobotRun.cpp -I./src -I./Fonts -lpthread
+// arm-linux-gnueabi-g++ -Wno-psabi -o leftmain $(find src -name "*.cpp") RobosportRuns/LeftRobotRun.cpp -I./src -I./Fonts -lpthread
 // block strat
-// arm-linux-gnueabi-g++ -Wno-psabi -o block $(find src -name "*.cpp") RobosportRuns/LeftRobotRun.cpp -I./src -I./Fonts -lpthread
+// arm-linux-gnueabi-g++ -Wno-psabi -o leftblock $(find src -name "*.cpp") RobosportRuns/LeftRobotRun.cpp -I./src -I./Fonts -lpthread
 
 class LeftRobotRun
 {
@@ -25,15 +25,26 @@ class LeftRobotRun
             robot.lifterMotor.reset_position();
             robot.lifterMotor.set_polarity(LargeMotor::POLARITY_INVERSED);
         }
+        void FullRunSleep()
+        {
+            Start();
+            sleep(5.0);
+            ThrowFirst4();
+            SecondPart();
+            ThirdPart();
+            SecondPart();
+            ThirdPart();
+            Ending();
+        }
         void FullRun()
         {
             Start();
             ThrowFirst4();
-            while(true)
-            {
-                SecondLoop();
-                ThirdLoop();
-            }
+            SecondPart();
+            ThirdPartSleep();
+            SecondPart();
+            ThirdPart();
+            Ending();
         }
         void BlockStrat(const double x_cord)
         {
@@ -84,7 +95,7 @@ class LeftRobotRun
             robot.Lift();
             robot.Down();
         }
-        void SecondLoop()
+        void SecondPart()
         {
             robot.ForwardCm(_SLOW_STRAIGHT_SPEED, -12.0);
             robot.TurnLeftOneWheel(_TURN_ONE_SPEED, 90);
@@ -92,8 +103,8 @@ class LeftRobotRun
             robot.ForwardCm(_SLOW_STRAIGHT_SPEED, 4.0);
             robot.TurnLeftOneWheel(_TURN_ONE_SPEED, 90);
             robot.ForwardCm(_STRAIGHT_SPEED, 42, false);
-            robot.Deceleration(_STRAIGHT_SPEED, 300, 15, robot.gyroSensor.get_angle(), false);
             robot.Down(false);
+            robot.Deceleration(_STRAIGHT_SPEED, 300, 15, robot.gyroSensor.get_angle(), false);
             robot.Deceleration(300, 60, 5, robot.gyroSensor.get_angle());
             robot.TurnLeftOneWheel(_TURN_ONE_SPEED, 168);
             robot.Lift();
@@ -105,7 +116,7 @@ class LeftRobotRun
             // robot.Down();
             // robot.Down();
         }
-        void ThirdLoop()
+        void ThirdPartSleep()
         {
             robot.ForwardCm(_STRAIGHT_SPEED, -12);
             robot.TurnLeftOneWheel(_TURN_ONE_SPEED, 90);
@@ -123,7 +134,43 @@ class LeftRobotRun
             robot.TurnRight(_TURN_SPEED, 90);
             // robot.TurnLeftOneWheel(_TURN_ONE_SPEED, 90);
             robot.Lift();
-            robot.ForwardCm(_STRAIGHT_SPEED, 47.5, false);
+            robot.ForwardCm(_STRAIGHT_SPEED, 52.5, false);
+            robot.Deceleration(_STRAIGHT_SPEED, 300, 15, robot.gyroSensor.get_angle(), false);
+            robot.Down(false);
+            robot.Deceleration(300, 60, 5, robot.gyroSensor.get_angle());
+            robot.TurnToNextLeftAngleWithRightWheel(_TURN_ONE_SPEED, 90);
+            sleep(5);
+            // robot.TurnLeftOneWheel(_TURN_ONE_SPEED, 90);
+            robot.Lift();
+            robot.ForwardCm(_STRAIGHT_SPEED, 110);
+            robot.Down(false);
+            robot.ForwardCm(_STRAIGHT_SPEED, -71);
+            robot.RunLiftForTime(-300, 300);
+            robot.TurnLeftOneWheel(_TURN_ONE_SPEED, 90);
+            robot.Lift();
+            robot.ForwardCm(_STRAIGHT_SPEED, 100);
+            
+            BallThrow();
+        }
+        void ThirdPart()
+        {
+            robot.ForwardCm(_STRAIGHT_SPEED, -12);
+            robot.TurnLeftOneWheel(_TURN_ONE_SPEED, 90);
+            robot.Lift();
+            robot.ForwardCm(_STRAIGHT_SPEED, 35);
+            robot.Down();
+            robot.TurnLeftOneWheel(_TURN_SPEED, -90);
+            robot.Lift();
+            robot.ForwardCm(_STRAIGHT_SPEED, 10);
+            BallThrow();
+            robot.ForwardCm(_STRAIGHT_SPEED, -10);
+            robot.rightMotor.run_timed(1000, -800);
+            sleep(0.2);
+            robot.rightMotor.wait_until_not_moving2();
+            robot.TurnRight(_TURN_SPEED, 90);
+            // robot.TurnLeftOneWheel(_TURN_ONE_SPEED, 90);
+            robot.Lift();
+            robot.ForwardCm(_STRAIGHT_SPEED, 52.5, false);
             robot.Deceleration(_STRAIGHT_SPEED, 300, 15, robot.gyroSensor.get_angle(), false);
             robot.Down(false);
             robot.Deceleration(300, 60, 5, robot.gyroSensor.get_angle());
@@ -132,18 +179,33 @@ class LeftRobotRun
             robot.Lift();
             robot.ForwardCm(_STRAIGHT_SPEED, 110);
             robot.Down(false);
-            robot.ForwardCm(_STRAIGHT_SPEED, -70);
+            robot.ForwardCm(_STRAIGHT_SPEED, -71);
+            robot.RunLiftForTime(-300, 300);
             robot.TurnLeftOneWheel(_TURN_ONE_SPEED, 90);
             robot.Lift();
             robot.ForwardCm(_STRAIGHT_SPEED, 100);
             BallThrow();
-            // BallThrow();
+            BallThrow();
+        }
+        
+        void Ending()
+        {
+            robot.ForwardCm(_STRAIGHT_SPEED, -11.5);
+            robot.TurnLeftOneWheel(_TURN_ONE_SPEED, 90);
+            robot.Lift();
+            robot.ForwardCm(_STRAIGHT_SPEED, 35);
+            robot.Down();
+            robot.TurnLeftOneWheel(_TURN_SPEED, -90);
+            robot.Lift();
+            robot.ForwardCm(_STRAIGHT_SPEED, 10);
+            BallThrow();
+            BallThrow();
         }
         void BallThrow()
         {
             robot.ForwardCm(_STRAIGHT_SPEED, -10);
             robot.Down();
-            robot.RunBothMotorsTimed2(1000, 600);
+            robot.RunBothMotorsTimed2(_STRAIGHT_SPEED, 600);
             robot.Lift();
             robot.Down();
             // robot.ForwardCm(_STRAIGHT_SPEED, 3);
@@ -164,6 +226,7 @@ int main()
 {
     LeftRobotRun test;
     test.FullRun();
+    // test.FullRunSleep();
     // test.BlockStrat(40);
     return 0; 
 }

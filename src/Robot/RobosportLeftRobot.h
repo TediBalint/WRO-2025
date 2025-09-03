@@ -39,6 +39,10 @@ namespace robot
                 }
                 // if(wait) lifterMotor.wait_until_not_moving2();
             }
+            inline void RunLiftForTime(const int speed, const int time)
+            {
+                lifterMotor.run_timed(time, speed);
+            }
             ev3fast::LargeMotor lifterMotor;
         private:
             constexpr static int _LIFT_SPEED = 1000;
